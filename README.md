@@ -92,3 +92,7 @@ The regression suite covers accounting reconciliation, product launch, hiring, t
 ## Current scope
 
 This is a playable career release focused on one operating company. IPO execution, a public-company stock market, a simultaneous multi-company investment portfolio, and playable careers after board removal are not implemented. War Room outcomes are hypothetical game scenarios, not business forecasts. Character animation uses articulated vector shapes, procedural gestures and facial expressions.
+
+### Cinematic Deal Day
+
+The default negotiation view presents real engine dialogue, confidence, the offer, six tactics and concessions directly over the 3D boardroom. Switch to the detailed workspace for the complete commentary transcript, financial terms and automated negotiation speed, then return to the cinematic view without restarting the meeting.

@@ -1425,9 +1425,9 @@ const viewFor={overview:0,talent:1,deal:2,market:3,title:4,products:0,employees:
 function shotFor(mode='overview',zoom=1,orbit=0,tilt=0){
  const q=frame(viewFor[mode]??0);
  if(['products','employees','operations'].includes(mode)){const center={products:[-3.25,1,-1.35],employees:[-3.6,1,2.4],operations:[3.9,.95,3.3]}[mode];q.splice(0,3,...center);q[5]=Math.max(8.7,5.5/(width/height));q[6]=35;q[7]=0;q[8]=0}
- if(mode==='market')q[7]=portrait()?0:.18;if(mode==='title')q[7]=0;
+ if(mode==='market')q[7]=portrait()?0:-.18;if(mode==='title')q[7]=0;
  if(mode==='talent'){q[7]=portrait()?0:.19;q[8]=portrait()?-.15:0}
- if(mode==='deal'||mode==='sales'||mode==='investors'){q[7]=0;q[8]=0}
+ if(mode==='deal'||mode==='sales'||mode==='investors'){q[7]=mode==='sales'&&!portrait()?.13:0;q[8]=mode==='deal'&&opts.cinematic?(portrait()?-.07:-.12):0;if(mode==='deal'&&opts.cinematic)q[3]+=opts.speaker==='counterparty'?-.07:opts.speaker==='founder'?.07:0;}
  q[3]+=orbit;q[4]=clamp(q[4]+tilt,.045,1.15);q[5]*=zoom;return q;
 }
 function project(point){const v=V(...point).project(camera);return {x:(v.x+1)*width/2,y:(1-v.y)*height/2,visible:v.z>-1&&v.z<1&&Math.abs(v.x)<.98&&Math.abs(v.y)<.93}}

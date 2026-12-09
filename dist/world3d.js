@@ -2,7 +2,7 @@ import {mountCampus,mountBoardroom} from './scenes.js?v=1.2.0';
 
 // One renderer, one WebGL context. The app may rebuild its DOM after every
 // turn, but the geometry and camera survive those rebuilds.
-let world=null,surface=null,loading=null,previousShot=null,owner=null,failed=false;
+let world=null,surface=null,loading=null,previousShot=null,owner=null,failed=false,lastGraphics=null;
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 function releaseWorld(){if(world){world.destroy();world=null;}surface?.remove();surface=null;previousShot=null;}
 export function mountImmersive(canvas,initial={}){
@@ -53,7 +53,8 @@ export function mountImmersive(canvas,initial={}){
  function setFocus(next){mode=next||'overview';zoom=1;orbit=0;tilt=0;opts.mode=mode;if(active){world.setOptions(opts);refresh()}else fallback?.setFocus?.(mode);}
  function changeZoom(amount){zoom=clamp(zoom+amount,.6,1.7);refresh()}
  async function boot(){
-   if(opts.graphics==='2d'||failed){showFallback();return}
+   if(lastGraphics!==opts.graphics&&opts.graphics!=='2d')failed=false;lastGraphics=opts.graphics;
+   if(opts.graphics==='2d'){releaseWorld();showFallback();return}if(failed){showFallback();return}
    try{
      if(!loading)loading=import('./world3d-core.js');
      const {createWorld}=await loading;
