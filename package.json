@@ -1,6 +1,6 @@
 {
   "name": "startup-manager-2027",
-  "version": "2.1.1",
+  "version": "2.1.2",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,6 +8,7 @@
     "audit": "node tests/integration-audit.mjs",
     "test:3d": "node tests/world3d-test.mjs",
     "test:browser": "node tests/browser-3d.mjs",
-    "test:scene-status": "node tests/scene-status-test.mjs"
+    "test:scene-status": "node tests/scene-status-test.mjs",
+    "test:advisor": "node tests/advisor-test.mjs"
   }
 }

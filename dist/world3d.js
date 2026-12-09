@@ -34,7 +34,7 @@ export function mountImmersive(canvas,initial={}){
  function request(){if(alive&&active&&visible&&!raf&&!document.hidden)raf=requestAnimationFrame(draw)}
  function draw(now){
    raf=0;if(!alive||!active||!visible||document.hidden)return;
-   const elapsed=last?Math.max(0,(now-last)/1000):0,dt=Math.min(.05,elapsed);last=now;
+   const elapsed=last?Math.max(0,(now-last)/1000):0;const fps=opts.renderQuality==='low'?24:opts.renderQuality==='medium'?30:60;if(last&&elapsed<1/fps-.003&&!dirty){request();return}const dt=Math.min(.05,elapsed);last=now;
    if(!still())worldTime+=dt;
    try{
      const target=world.shotFor(mode,zoom,orbit,tilt);
@@ -42,7 +42,7 @@ export function mountImmersive(canvas,initial={}){
      const moving=shot.some((v,i)=>Math.abs(v-target[i])>.001);
      if(dirty||moving||!still()){
        world.draw(worldTime,shot,!!opts.celebrate,opts.status==='won');
-       frames++;if(frames===1)setStatus(opts.eco?'3D · Performance':'3D · Live','ready');surface.dataset.renderedFrames=String(frames);surface.dataset.worldTier=String(world.profile.tier);surface.dataset.district=world.district.name;surface.dataset.sceneMode=mode;
+       frames++;if(frames===1)setStatus('3D · '+(opts.renderQuality||'high'),'ready');surface.dataset.graphics=opts.renderQuality||'high';surface.dataset.renderedFrames=String(frames);surface.dataset.worldTier=String(world.profile.tier);surface.dataset.district=world.district.name;surface.dataset.sceneMode=mode;
        if(elapsed>0){fpsSeconds+=elapsed;fpsSamples++;if(fpsSamples>=30){surface.dataset.fps=String(Math.round(fpsSamples/fpsSeconds));fpsSamples=0;fpsSeconds=0;}}
        previousShot=shot.slice();dirty=false;
        for(const p of pins()){
@@ -50,7 +50,7 @@ export function mountImmersive(canvas,initial={}){
          p.classList.remove('world-pin-fallback');p.style.left=v.x+'px';p.style.top=v.y+'px';
        }
      }
-     if(!still()&&opts.graphics!=='high'&&!autoEco){slow=elapsed>.039?slow+1:Math.max(0,slow-1);if(slow>25){autoEco=true;world.setOptions({eco:true});opts.eco=true;setStatus('3D · Performance','ready');dirty=true}}
+     if(!still()&&opts.graphics==='auto'&&!autoEco){slow=elapsed>.039?slow+1:Math.max(0,slow-1);if(slow>25){autoEco=true;opts.renderQuality='low';opts.eco=true;world.setOptions({eco:true,renderQuality:'low'});setStatus('3D · Low (Auto)','ready');dirty=true}}
      if(!still()||moving||dirty)request();
    }catch(error){console.warn('3D rendering unavailable; using compatibility mode.',error);failed=true;releaseWorld();if(!canvas.isConnected&&host?.isConnected)host.prepend(canvas);showFallback();}
  }
@@ -61,7 +61,7 @@ export function mountImmersive(canvas,initial={}){
    if(lastGraphics!==opts.graphics){autoEco=false;if(opts.graphics!=='2d')failed=false;}lastGraphics=opts.graphics;
    if(opts.graphics==='2d'){releaseWorld();showFallback();return}if(failed){showFallback();return}
    try{
-     if(!loading)loading=import('./world3d-core.js?v=2.1.1').catch(e=>{loading=null;throw e});
+     if(!loading)loading=import('./world3d-core.js?v=2.1.2').catch(e=>{loading=null;throw e});
      let timeout;const {createWorld}=await Promise.race([loading,new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('3D module timed out')),12000)})]).finally(()=>clearTimeout(timeout));
      if(!alive||owner!==api||!canvas.isConnected)return;
      if(!surface)surface=document.createElement('canvas');
@@ -72,7 +72,7 @@ export function mountImmersive(canvas,initial={}){
      if(opts.interactive!==false)surface.tabIndex=0;
      if(opts.workspace)surface.style.touchAction='pan-y';
      canvas.replaceWith(surface);
-     opts.eco=opts.graphics==='eco'||(opts.graphics!=='high'&&(autoEco||(navigator.deviceMemory||8)<=4||window.innerWidth<620));
+     opts.renderQuality=opts.graphics==='auto'?(autoEco?'low':((navigator.deviceMemory||8)<=4||window.innerWidth<620)?'medium':'high'):opts.graphics==='eco'?'low':opts.graphics;opts.eco=opts.renderQuality==='low';
      if(!world)world=createWorld(surface,opts);else{world.setOptions(opts);world.resize()}
      active=true;shot=previousShot?.slice()||world.shotFor(mode);setStatus('Rendering scene…','loading');
      if(typeof ResizeObserver!=='undefined'){observer=new ResizeObserver(()=>{if(!alive||!active)return;world.resize();refresh()});observer.observe(surface)}

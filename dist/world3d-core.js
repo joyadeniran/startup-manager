@@ -1489,7 +1489,9 @@ function setup3D(){
 }
 function resize(){
  width=Math.max(1,cnv.clientWidth);height=Math.max(1,cnv.clientHeight);
- pix=Math.min(devicePixelRatio||1,opts.eco?1:1.5,Math.sqrt((opts.eco?450000:1800000)/width/height));
+ const preset=opts.renderQuality||(opts.eco?'low':'high');const config={high:[1.5,1800000,1536],medium:[1,850000,768],low:[.8,360000,0]}[preset]||[1,850000,768];
+ pix=Math.min(devicePixelRatio||1,config[0],Math.sqrt(config[1]/width/height));
+ if(renderer.shadowMap){renderer.shadowMap.enabled=config[2]>0;renderer.shadowMap.needsUpdate=true;}if(light){light.castShadow=config[2]>0;if(config[2]&&light.shadow.mapSize.x!==config[2]){light.shadow.map?.dispose();light.shadow.map=null;light.shadow.mapSize.setScalar(config[2]);light.shadow.needsUpdate=true;}}
  const w=Math.max(1,Math.round(width*pix)),h=Math.max(1,Math.round(height*pix));
  renderer.setSize(w,h,false);buffer.setSize(w,h);stage.uniforms.iRes.value.set(w,h);camera.aspect=width/height;camera.updateProjectionMatrix();
 }
@@ -1506,8 +1508,8 @@ function draw3D(t,shot,celebrate,won){
  runner.position.x=-.56+.09*Math.sin(phase*tau);runner.position.z=-.96-1.98*Math.cos(phase*tau);
  runner.rotation.y=PI*(smooth(step(.45,.53,phase))+smooth(step(.92,1,phase)));
  lead.rotation.y=.28+.05*Math.sin(t*1.9);
- stage.uniforms.focal.value=buffer.height/(2*Math.tan(fov*PI/360));stage.uniforms.dist.value=d;stage.uniforms.aperture.value=opts.eco?0:ap;
- stage.uniforms.quality.value=opts.eco?0:1;
+ stage.uniforms.focal.value=buffer.height/(2*Math.tan(fov*PI/360));stage.uniforms.dist.value=d;const preset=opts.renderQuality||(opts.eco?'low':'high');stage.uniforms.aperture.value=preset==='low'?0:preset==='medium'?ap*.35:ap;
+ stage.uniforms.quality.value=preset==='high'?1:0;
  renderer.setRenderTarget(buffer);renderer.render(scene,camera);renderer.setRenderTarget(null);renderer.render(post,quadCam);
 }
 
@@ -1540,7 +1542,7 @@ function setActor(i,avatar,visible,personId=null,speaking=false){
  a.visible=true;a.userData.personId=personId;a.userData.speaking=speaking;
 }
 function setOptions(next={}){
- const oldEco=opts.eco;opts={...opts,...next};
+ const oldEco=opts.eco,oldQuality=opts.renderQuality;opts={...opts,...next};
  const company=String(opts.company||'Startup Manager');
  if(C.company!==company&&brandTexture){C.company=company;paintBrand(brandTexture.image.getContext('2d'));brandTexture.needsUpdate=true}
  syncEvolution();
@@ -1552,7 +1554,7 @@ function setOptions(next={}){
    const people=[opts.counterpartyAvatar,opts.advisorAvatar,opts.teamAvatar,opts.founderAvatar];
    const order=[4,6,7,5];const speakers=['counterparty','advisor','team','founder'];
    for(let i=4;i<9;i++)setActor(i,0,false);
-   for(let i=0;i<people.length;i++)setActor(order[i],people[i],true,null,speakers[i]===opts.speaker||i===3&&opts.speaker===opts.founderName||i===0&&opts.speaker===opts.counterpartyName);
+   for(let i=0;i<people.length;i++)setActor(order[i],people[i],true,'deal:'+speakers[i],speakers[i]===opts.speaker||i===3&&opts.speaker===opts.founderName||i===0&&opts.speaker===opts.counterpartyName);
  }else{
    for(let i=4;i<9;i++){const p=list[i];setActor(i,personAvatar(p,i),demo||!!p,p?.id)}
  }
@@ -1561,7 +1563,7 @@ function setOptions(next={}){
  setActor(10,personAvatar(list[9],9),demo||!!list[9],list[9]?.id);
  for(let i=0;i<evolution.extraSlots.length;i++){const p=list[10+i];setActor(evolution.extraSlots[i],personAvatar(p,10+i),profile.annex&&!!p,p?.id)}
  if(mode==='deal') {lead.visible=false;runner.visible=false;}
- if(oldEco!==opts.eco&&renderer)resize();
+ if((oldEco!==opts.eco||oldQuality!==opts.renderQuality)&&renderer)resize();
 }
 const viewFor={overview:0,talent:1,deal:2,market:3,title:4,products:0,employees:0,sales:2,investors:2,operations:0,finance:2,marketing:0,tower:4,district:4};
 function shotFor(mode='overview',zoom=1,orbit=0,tilt=0){
