@@ -48,6 +48,8 @@ try{
  const first=await page.locator('.world-person h2').textContent();
  await click(page,'[data-action="worldNextCandidate"]');
  await frame(page,'#world-canvas','talent');assert.notEqual(await page.locator('.world-person h2').textContent(),first);
+ await click(page,'[data-action="worldPrevCandidate"]');await frame(page,'#world-canvas','talent');assert.equal(await page.locator('.world-person h2').textContent(),first);
+ await click(page,'[data-action="worldNextCandidate"]');await frame(page,'#world-canvas','talent');
  await click(page,'.world-card [data-modal="hire"]');
  await click(page,'#modal-root form[data-form="hire"] button[type="submit"]');
  await page.waitForFunction(old=>JSON.parse(localStorage.getItem('startup-manager-2027:autosave')).state.employees.length===old+1,old);
@@ -58,6 +60,7 @@ try{
  await click(page,'.world-card [data-action="beginDeal"]');
  await screenshot(page,'05-deal','#world-canvas','deal');
  const round=(await saved(page)).deal.round;
+ await click(page,'[data-world-role="counterparty"]');await page.waitForSelector('.participant-profile');assert.equal((await saved(page)).deal.round,round);await click(page,'#modal-root [data-action="closeModal"]');await frame(page,'#world-canvas','deal');
  await click(page,'.world-tactics [data-id="listen"]');
  await click(page,'.world-deal [data-action="dealNext"]');
  await page.waitForFunction(round=>JSON.parse(localStorage.getItem('startup-manager-2027:autosave')).state.deal.round>round,round);
@@ -74,10 +77,15 @@ try{
  await click(page,'[data-action="toggleWorldDock"]');assert.equal(await page.locator('#workspace-canvas').count(),0);
  await click(page,'[data-action="toggleWorldDock"]');await frame(page,'#workspace-canvas','finance');
  await click(page,'.department-actions [data-page="home"]');await frame(page,'#world-canvas','overview');
- await click(page,'[data-action="toggleGraphics"]');await frame(page,'#world-canvas','overview');
- await click(page,'[data-action="toggleGraphics"]');await frame(page,'#world-canvas','overview');
- await click(page,'[data-action="toggleGraphics"]');await page.waitForSelector('#world-canvas[data-renderer="2d"]');await page.screenshot({path:out+'07-2d-compatibility.png'});
- await click(page,'[data-action="toggleGraphics"]');await frame(page,'#world-canvas','overview');
+ await click(page,'[data-action="toggleGraphics"]');await page.locator('#modal-root select[data-action="setGraphics"]').selectOption('medium');await frame(page,'#world-canvas','overview');await page.waitForSelector('#world-canvas[data-graphics="medium"]');await click(page,'#modal-root [data-action="closeModal"]');
+ await click(page,'[data-action="toggleGraphics"]');await page.locator('#modal-root select[data-action="setGraphics"]').selectOption('low');await page.waitForSelector('#world-canvas[data-graphics="low"]');await click(page,'#modal-root [data-action="closeModal"]');
+ await click(page,'[data-action="toggleGraphics"]');await page.locator('#modal-root select[data-action="setGraphics"]').selectOption('2d');await page.waitForSelector('#world-canvas[data-renderer="2d"]');await click(page,'#modal-root [data-action="closeModal"]');await page.screenshot({path:out+'07-2d-compatibility.png'});
+ await click(page,'[data-action="toggleGraphics"]');await page.locator('#modal-root select[data-action="setGraphics"]').selectOption('medium');await frame(page,'#world-canvas','overview');await click(page,'#modal-root [data-action="closeModal"]');
+ await worldMode(page,'talent');await click(page,'.world-card [data-page="talent"]');await frame(page,'#workspace-canvas','talent');
+ const search=page.locator('input[data-ui-key="talentSearch"]');await page.locator('#workspace-canvas').evaluate(c=>c.dataset.qaIdentity='same');
+ await search.fill('no-candidate-xyz');await page.waitForSelector('.v-candidate-grid .v-talent-count');assert.equal(await page.locator('.v-candidate').count(),0);
+ await search.fill('');assert.ok(await page.locator('.v-candidate').count()>0);assert.equal(await page.locator('#workspace-canvas').getAttribute('data-qa-identity'),'same');
+ await click(page,'.sidebar [data-page="inbox"]');await click(page,'[data-action="requestAdvice"]');const advice=page.locator('[data-action="applyAdvice"][data-key="infrastructure"]');if(await advice.count()){const before=(await saved(page)).accounts.cash;await advice.click();assert.equal((await saved(page)).accounts.cash,before-6000)}
  await desktop.close();
  const expanded=createGame({companyName:'Growth Test',location:'Dubai',capital:2000000,seed:74});
  for(const key of ['engineering','sales','operations','boardroom'])assert.ok(act(expanded,'upgradeFacility',{facility:key}).ok);
