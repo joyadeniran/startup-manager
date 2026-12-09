@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "test": "node tests/engine-test.mjs",
-    "audit": "node tests/integration-audit.mjs"
+    "audit": "node tests/integration-audit.mjs",
+    "test:3d": "node tests/world3d-test.mjs"
   }
 }
