@@ -4,6 +4,11 @@ All notable user-visible changes to Startup Manager 2027 are tracked here. Versi
 
 ## [Unreleased]
 
+### Founder League v2.2 (development branch)
+- Cloudflare Workers + SQLite Durable Object API, locked season, private invitations, server-owned state, revision/idempotency checks, public provisional/final standings.
+- Responsive competition cockpit, public company profiles, engine-backed commands, procedural 3D reuse and separate offline career.
+- Fixed 90-day scenario, 50-invitation pilot, organizer moderation/finalization, unit and HTTP integration tests. Deployment/live acceptance pending.
+
 ### Documentation
 - Establish the product specification, release history, explicit feature status and proposed Founder League MVP.
 - Clarify that the Market/Competitors league is local AI competition, not a shared online player leaderboard.

@@ -119,3 +119,7 @@ npm install --no-save playwright
 npx playwright install chromium
 npm run test:browser
 ```
+
+## Founder League development
+
+The v2.2 branch adds an invite-only competition cockpit and Cloudflare Worker + SQLite Durable Object backend. Offline career still works on static hosts. See [DEPLOY-LEAGUE.md](DEPLOY-LEAGUE.md). No season opens before organizer provisioning.

@@ -166,3 +166,7 @@ A supervised first demo of v2.1.3 is suitable now; a scored multi-user event is 
 3. Decide invitation flow, public alias and season visibility.
 4. Specify organizer permissions, disqualification/dispute process, and whether any prize will exist.
 5. Set measurable latency/load/performance targets and physical-device test matrix.
+
+## 9. v2.2 implementation decision — development branch
+
+Selected Cloudflare Workers static assets + SQLite Durable Objects for free-tier pilot. Individual random 256-bit invitation credentials (digest at rest, HttpOnly SameSite cookie) serve as pilot identity and recovery. One official run per invite, not verified person-level identity. Dedicated cockpit exposes curated engine operations and reuses procedural 3D. Fixed seed/economics, strict command schemas, transactional revision/idempotency checks, public-only standings, organizer deadline/finalization/disqualification and 90-day horizon. Pilot limits: 50 invites, 500 accepted actions per entry, 1 MB state. Score: founder equity value in cents, net cash tie-break then equal rank (cumulative-profit tie-break deferred). Offline Career stays independent. See [DEPLOY-LEAGUE.md](DEPLOY-LEAGUE.md). Development candidate, not deployed or approved for public competition. CPU/load, abuse/recovery, fairness, physical-device and operational checks remain open. Full offline feature parity is not assumed.
