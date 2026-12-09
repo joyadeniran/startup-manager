@@ -2,13 +2,14 @@ import {mountCampus,mountBoardroom} from './scenes.js?v=1.2.0';
 
 // One renderer, one WebGL context. The app may rebuild its DOM after every
 // turn, but the geometry and camera survive those rebuilds.
-let world=null,surface=null,loading=null,previousShot=null,owner=null,failed=false,lastGraphics=null;
+let world=null,surface=null,loading=null,previousShot=null,owner=null,failed=false,lastGraphics=null,worldTime=0,autoEco=false,cameraState=null;
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
-function releaseWorld(){if(world){world.destroy();world=null;}surface?.remove();surface=null;previousShot=null;}
+function releaseWorld(){if(world){world.destroy();world=null;}surface?.remove();surface=null;previousShot=null;cameraState=null;worldTime=0;}
 export function mountImmersive(canvas,initial={}){
  if(!canvas)return {destroy(){},setFocus(){},zoom(){}};
  let opts={...initial},alive=true,raf=0,observer=null,cleanup=[],fallback=null;
- let mode=opts.mode||'overview',zoom=1,orbit=0,tilt=0,last=0,time=0,shot=null,dirty=true,slow=0,autoEco=false,drag=null,active=false;
+ let mode=opts.mode||'overview',zoom=1,orbit=0,tilt=0,last=0,shot=null,dirty=true,slow=0,drag=null,active=false;
+ if(cameraState?.mode===mode){({zoom,orbit,tilt}=cameraState)}
  const prefers=window.matchMedia?.('(prefers-reduced-motion: reduce)');
  const still=()=>!!opts.reduceMotion||!!prefers?.matches;
  const host=canvas.parentElement;
@@ -32,13 +33,13 @@ export function mountImmersive(canvas,initial={}){
  function draw(now){
    raf=0;if(!alive||!active||document.hidden)return;
    const dt=last?Math.min(.05,(now-last)/1000):0;last=now;
-   if(!still())time+=dt;
+   if(!still())worldTime+=dt;
    try{
      const target=world.shotFor(mode,zoom,orbit,tilt);
      shot=(!shot||still())?target:shot.map((v,i)=>v+(target[i]-v)*(1-Math.exp(-7*Math.max(dt,.016))));
      const moving=shot.some((v,i)=>Math.abs(v-target[i])>.001);
      if(dirty||moving||!still()){
-       world.draw(time,shot,!!opts.celebrate,opts.status==='won');
+       world.draw(worldTime,shot,!!opts.celebrate,opts.status==='won');
        previousShot=shot.slice();dirty=false;
        for(const p of pins()){
          const v=world.project(p.dataset.worldPoint.split(',').map(Number));p.hidden=!v.visible;
@@ -53,7 +54,7 @@ export function mountImmersive(canvas,initial={}){
  function setFocus(next){mode=next||'overview';zoom=1;orbit=0;tilt=0;opts.mode=mode;if(active){world.setOptions(opts);refresh()}else fallback?.setFocus?.(mode);}
  function changeZoom(amount){zoom=clamp(zoom+amount,.6,1.7);refresh()}
  async function boot(){
-   if(lastGraphics!==opts.graphics&&opts.graphics!=='2d')failed=false;lastGraphics=opts.graphics;
+   if(lastGraphics!==opts.graphics){autoEco=false;if(opts.graphics!=='2d')failed=false;}lastGraphics=opts.graphics;
    if(opts.graphics==='2d'){releaseWorld();showFallback();return}if(failed){showFallback();return}
    try{
      if(!loading)loading=import('./world3d-core.js');
@@ -66,7 +67,7 @@ export function mountImmersive(canvas,initial={}){
      surface.setAttribute('aria-label',canvas.getAttribute('aria-label')||'Interactive 3D headquarters');
      if(opts.interactive!==false)surface.tabIndex=0;
      canvas.replaceWith(surface);
-     opts.eco=opts.graphics==='eco'||(opts.graphics!=='high'&&((navigator.deviceMemory||8)<=4||window.innerWidth<620));
+     opts.eco=opts.graphics==='eco'||(opts.graphics!=='high'&&(autoEco||(navigator.deviceMemory||8)<=4||window.innerWidth<620));
      if(!world)world=createWorld(surface,opts);else{world.setOptions(opts);world.resize()}
      active=true;shot=previousShot?.slice()||world.shotFor(mode);setStatus(opts.eco?'3D · Performance':'3D · Live');
      if(typeof ResizeObserver!=='undefined'){observer=new ResizeObserver(()=>{if(!alive||!active)return;world.resize();refresh()});observer.observe(surface)}
@@ -84,7 +85,7 @@ export function mountImmersive(canvas,initial={}){
      refresh();
    }catch(error){console.warn('3D initialisation unavailable; using compatibility mode.',error);failed=true;if(surface?.parentElement===host)surface.replaceWith(canvas);releaseWorld();showFallback()}
  }
- const api={setFocus,zoom:changeZoom,reset(){zoom=1;orbit=tilt=0;refresh()},destroy(){alive=false;active=false;cancelAnimationFrame(raf);observer?.disconnect();cleanup.splice(0).forEach(fn=>fn());fallback?.destroy?.();if(owner===api)owner=null;},get renderer(){return active?'webgl':fallback?'2d':'loading'}};
+ const api={setFocus,zoom:changeZoom,reset(){zoom=1;orbit=tilt=0;refresh()},destroy(){if(alive&&active)cameraState={mode,zoom,orbit,tilt};alive=false;active=false;cancelAnimationFrame(raf);observer?.disconnect();cleanup.splice(0).forEach(fn=>fn());fallback?.destroy?.();if(owner===api)owner=null;},get renderer(){return active?'webgl':fallback?'2d':'loading'}};
  owner=api;setStatus('Preparing your world…');boot();return api;
 }
 window.addEventListener('pagehide',e=>{if(!e.persisted)releaseWorld()});

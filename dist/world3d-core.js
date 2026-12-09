@@ -1393,7 +1393,7 @@ function setActor(i,avatar,visible,personId=null,speaking=false){
  const pose=a.name.split('_').at(-1);
  if(a.userData.identity!==identity){
    const old=a,next=makeCrew(identity,pose);
-   next.position.copy(old.position);next.rotation.copy(old.rotation);next.userData.identity=identity;
+   next.position.copy(old.position);next.rotation.copy(old.rotation);next.userData.identity=identity;next.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
    scene.add(next);slots[i]=next;if(old===lead)lead=next;if(old===runner)runner=next;
    disposeActor(old);a=next;
  }

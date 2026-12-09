@@ -28,7 +28,7 @@ python3 -m http.server 8080 --directory dist
 
 Then open `http://localhost:8080`. Native JavaScript modules require HTTP or HTTPS; opening the HTML file directly is not supported. The game has no runtime API keys, external image requests, paid services, or application-account requirements.
 
-## Drawn in 2D
+## 2D compatibility renderer and vector portraits
 
 - Twelve distinct adult vector characters: individual facial features, hairstyles, skin tones, outfits and accessories, with a direct founder portrait selector.
 - Shared path geometry for SVG portraits and animated Canvas figures, keeping identities consistent across profiles, recruitment, rival dossiers and Deal Day.
@@ -54,7 +54,7 @@ SaaS, Fintech and E-commerce have distinct unit economics. Additional industries
 
 ## Saves
 
-Progress is stored locally in the current browser and website origin. Export a JSON save from Settings & saves to move a career between devices or deployments, or to keep a backup. The 2D edition retains the existing save format and stored avatar indices.
+Progress is stored locally in the current browser and website origin. Export a JSON save from Settings & saves to move a career between devices or deployments, or to keep a backup. The immersive edition retains the existing save format and stored avatar indices.
 
 No gameplay or personal save data is sent to a server. Your career file is not part of the source repository.
 
@@ -82,6 +82,9 @@ The regression suite covers accounting reconciliation, product launch, hiring, t
 | `dist/engine.js` | Authoritative game state, simulation, finance, actions and negotiations |
 | `dist/data.js` | Industries, locations, people, rivals and event definitions |
 | `dist/app.js` | Application shell, founder setup, overview, Deal Day, controls and shared character identity |
+| `dist/world3d-core.js` | Procedural waterfront, animated cast, camera rigs, lighting and postprocessing |
+| `dist/world3d.js`, `dist/world3d.css` | Persistent 3D renderer, responsive command HUD and 2D fallback |
+| `dist/vendor/three.min.js` | Locally bundled Three.js r160 (MIT license alongside) |
 | `dist/views.js`, `dist/views.css` | Department screens, recruitment and detailed dossiers |
 | `dist/characters.js` | Shared vector character geometry, SVG portraits and articulated Canvas figures |
 | `dist/scenes.js`, `dist/scenes.css` | Vector headquarters and boardroom, room interactions, animation and responsive framing |
