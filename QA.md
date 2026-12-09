@@ -1,7 +1,7 @@
 # Independent integration audit
 
 {
-  "generatedAt": "2026-12-09T19:25:10.397Z",
+  "generatedAt": "2026-12-09T20:10:00.774Z",
   "passed": 12,
   "failed": 0,
   "outcomes": [
@@ -166,18 +166,3 @@
   "failures": [],
   "notes": []
 }
-
-
-## Illustrated edition browser review
-
-The updated art was checked in the running game on 9 December 2026.
-
-- All twelve founder portraits render; selecting portrait 12 updates the preview and selected state without resetting form fields.
-- The partner profile and Deal Day both show the same contact portrait.
-- A negotiation turn changes the active speaker from counterparty to founder and back. Completing the meeting updates its result and stops active speech markers.
-- The boardroom layers full upper bodies behind the real tabletop, pitcher and microphone.
-- HQ uses complete full-body staff sprites with shoes aligned to the floor, and department controls focus the corresponding office area.
-- Talent cards, employment-offer dialogs, rival cards and rival dossiers were reviewed at a 390px viewport. The measured document width remained390px.
-- Existing saved careers load with the new artwork. The save format is unchanged.
-- The12-group regression suite and12-group independent integration audit passed, including three-year simulation strategies and deterministic save continuation.
-- Scene lifecycle checks covered all12portrait indices,5room hit regions, full-body atlas usage, initial click/touch selection, DPRlimit2, reduced motion without continuous animation, and listener/observer cleanup.
