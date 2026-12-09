@@ -9,6 +9,7 @@ export function mountImmersive(canvas,initial={}){
  if(!canvas)return {destroy(){},setFocus(){},zoom(){}};
  let opts={...initial},alive=true,raf=0,observer=null,intersection=null,cleanup=[],fallback=null;
  let mode=opts.mode||'overview',zoom=1,orbit=0,tilt=0,last=0,shot=null,dirty=true,slow=0,drag=null,active=false,visible=true,frames=0,fpsSamples=0,fpsSeconds=0;
+ const pointers=new Map();let pinch=null;
  if(cameraState?.mode===mode){({zoom,orbit,tilt}=cameraState)}
  const prefers=window.matchMedia?.('(prefers-reduced-motion: reduce)');
  const still=()=>!!opts.reduceMotion||!!prefers?.matches;
@@ -78,11 +79,31 @@ export function mountImmersive(canvas,initial={}){
      on(document,'visibilitychange',()=>{last=0;if(document.hidden){cancelAnimationFrame(raf);raf=0}else refresh()});
      on(surface,'webglcontextlost',e=>{e.preventDefault();failed=true;active=false;cancelAnimationFrame(raf);raf=0;surface.replaceWith(canvas);releaseWorld();showFallback()});
      if(opts.interactive!==false){
-       on(surface,'pointerdown',e=>{if(e.button!==0)return;drag={x:e.clientX,y:e.clientY,id:e.pointerId,moved:false,orbit,tilt};surface.setPointerCapture?.(e.pointerId)});
-       on(surface,'pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>5)drag.moved=true;if(!drag.moved)return;orbit=clamp(drag.orbit-dx*.006,-1.4,1.4);tilt=clamp(drag.tilt+dy*.004,-.4,.55);refresh()});
-       on(surface,'pointercancel',()=>{drag=null});
-       on(surface,'pointerup',e=>{if(!drag||drag.id!==e.pointerId)return;const moved=drag.moved;drag=null;if(moved)return;const r=surface.getBoundingClientRect();const pick=world.pick(e.clientX-r.left,e.clientY-r.top);if(pick?.personId&&opts.onSelectPerson)opts.onSelectPerson(pick.personId);else if(pick?.zone&&opts.onSelect)opts.onSelect(pick.zone)});
-       on(surface,'wheel',e=>{e.preventDefault();changeZoom(Math.sign(e.deltaY)*.09)},{passive:false});
+       const distance=()=>{const [a,b]=[...pointers.values()];return a&&b?Math.hypot(a.x-b.x,a.y-b.y):0};
+       on(surface,'pointerdown',e=>{
+         if(e.button!==0)return;
+         pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});surface.setPointerCapture?.(e.pointerId);
+         if(pointers.size===2){pinch={distance:Math.max(1,distance()),zoom};if(drag)drag.moved=true;return}
+         if(pointers.size===1)drag={x:e.clientX,y:e.clientY,id:e.pointerId,moved:false,orbit,tilt};
+       });
+       on(surface,'pointermove',e=>{
+         if(!pointers.has(e.pointerId))return;
+         pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+         if(pinch&&pointers.size>=2){zoom=clamp(pinch.zoom*pinch.distance/Math.max(1,distance()),.6,1.7);refresh();return}
+         if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+         if(Math.hypot(dx,dy)>5)drag.moved=true;if(!drag.moved)return;
+         orbit=clamp(drag.orbit-dx*.006,-1.4,1.4);tilt=clamp(drag.tilt+dy*.004,-.4,.55);refresh();
+       });
+       on(surface,'pointercancel',e=>{pointers.delete(e.pointerId);if(pointers.size<2)pinch=null;drag=null});
+       on(surface,'pointerup',e=>{
+         const wasPinching=!!pinch;pointers.delete(e.pointerId);if(pointers.size<2)pinch=null;
+         if(wasPinching){drag=null;return}if(!drag||drag.id!==e.pointerId)return;
+         const moved=drag.moved;drag=null;if(moved)return;
+         const r=surface.getBoundingClientRect(),pick=world.pick(e.clientX-r.left,e.clientY-r.top);
+         if(pick?.personId&&opts.onSelectPerson)opts.onSelectPerson(pick.personId);
+         else if(pick?.zone&&opts.onSelect)opts.onSelect(pick.zone);
+       });
+       on(surface,'wheel',e=>{if(opts.workspace&&!e.ctrlKey&&!e.metaKey)return;e.preventDefault();changeZoom(Math.sign(e.deltaY)*.09)},{passive:false});
        on(surface,'keydown',e=>{if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','-','Home'].includes(e.key))return;e.preventDefault();e.stopPropagation();if(e.key==='ArrowLeft')orbit=clamp(orbit-.14,-1.4,1.4);if(e.key==='ArrowRight')orbit=clamp(orbit+.14,-1.4,1.4);if(e.key==='ArrowUp')tilt=clamp(tilt+.08,-.4,.55);if(e.key==='ArrowDown')tilt=clamp(tilt-.08,-.4,.55);if(e.key==='+')changeZoom(-.1);if(e.key==='-')changeZoom(.1);if(e.key==='Home'){orbit=tilt=0;zoom=1}refresh()});
      }
      if(prefers?.addEventListener)on(prefers,'change',refresh);

@@ -101,3 +101,13 @@ This is a playable career release focused on one operating company. IPO executio
 ### Cinematic Deal Day
 
 The default negotiation view presents real engine dialogue, confidence, the offer, six tactics and concessions directly over the 3D boardroom. Switch to the detailed workspace for the complete commentary transcript, financial terms and automated negotiation speed, then return to the cinematic view without restarting the meeting.
+
+### Browser acceptance suite
+
+The release gate uses Playwright and Chromium (software WebGL is supported) and stores screenshots in `artifacts/3d-browser/`. No Playwright dependency is shipped with the game.
+
+```sh
+npm install --no-save playwright
+npx playwright install chromium
+npm run test:browser
+```

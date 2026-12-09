@@ -6,6 +6,7 @@
   "scripts": {
     "test": "node tests/engine-test.mjs",
     "audit": "node tests/integration-audit.mjs",
-    "test:3d": "node tests/world3d-test.mjs"
+    "test:3d": "node tests/world3d-test.mjs",
+    "test:browser": "node tests/browser-3d.mjs"
   }
 }

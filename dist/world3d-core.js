@@ -1468,6 +1468,7 @@ void main(){
 function setup3D(){
  renderer=new T.WebGLRenderer({canvas:cnv,alpha:false,antialias:false,powerPreference:'high-performance',preserveDrawingBuffer:videoMode});
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
+ if(renderer.debug)renderer.debug.onShaderError=(gl,program,vertex,fragment)=>{throw Error('3D shader compilation failed: '+[gl.getProgramInfoLog(program),gl.getShaderInfoLog(vertex),gl.getShaderInfoLog(fragment)].filter(Boolean).join(' | '))};
  scene.background=new T.Color(0xffe7c4);scene.fog=new T.FogExp2(0xffecd3,.0057);
  ambient=new T.HemisphereLight(0xfff6e7,0xffc999,1.49);scene.add(ambient);
  function sun(col,power,x,y,z){let l=new T.DirectionalLight(col,power);l.position.set(x,y,z);scene.add(l);return l}
@@ -1524,7 +1525,7 @@ function frame(i,t=0){
 }
 /* Presentation-only state. The simulation remains authoritative in engine.js. */
 const slots=actors;
-function disposeActor(actor){actor.traverse(o=>{if(o.isMesh)o.geometry?.dispose()});actor.removeFromParent()}
+function disposeActor(actor){const gs=new Set();actor.traverse(o=>{if(o.isMesh&&o.geometry)gs.add(o.geometry)});for(const g of gs)g.dispose();actor.removeFromParent()}
 function setActor(i,avatar,visible,personId=null,speaking=false){
  let a=slots[i];if(!a)return;
  if(!visible){a.visible=false;a.userData.personId=null;return}

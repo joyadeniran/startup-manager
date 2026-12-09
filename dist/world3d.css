@@ -170,3 +170,15 @@
 @media(max-width:850px){.department-window{height:240px}.department-copy{max-width:43%}.department-scene{left:10%}.department-shade{background:linear-gradient(90deg,#0b272c 0%,#0c292cce 24%,#0c292c33 53%,transparent 70%),linear-gradient(0deg,#0a22286b,transparent 25%)}.world-growth{width:158px;padding:10px 12px;top:calc(max(var(--world-edge),env(safe-area-inset-top)) + 68px)}.world-growth>strong{font-size:15px}}
 @media(max-width:620px) and (orientation:portrait){.world-growth{top:calc(max(10px,env(safe-area-inset-top)) + 117px);width:137px;padding:8px 10px;gap:3px}.world-growth .world-kicker{font-size:8px;letter-spacing:.1em}.world-growth>strong{font-size:13px}.world-growth>span{font-size:9px}.world-growth button{font-size:9px}.world-growth-meter{margin:2px 0}.department-workspace{gap:14px}.department-window{height:215px;min-height:215px;border-radius:15px}.department-window.is-expanded{height:340px}.department-copy{left:12px;top:15px;transform:none;max-width:74%}.department-copy h2{font-size:24px;margin-top:7px}.department-copy p{font-size:11px;max-width:200px}.department-live-number{font-size:16px;margin-top:7px}.department-location{font-size:9px}.department-scene{inset:0}.department-shade{background:linear-gradient(180deg,#0b272cce,transparent 72%),linear-gradient(90deg,#0b272c89,transparent 65%)}.department-actions{right:8px;bottom:8px;gap:4px}.department-control{font-size:10px;min-height:31px;padding:6px 8px}.department-status{font-size:9px}.department-window.is-collapsed .department-copy{top:12px;max-width:55%}.department-window.is-collapsed .department-copy h2{font-size:17px}.department-window.is-collapsed .department-actions{gap:3px}.department-window.is-collapsed .department-control{font-size:9px;padding:5px 6px}}
 @media(max-height:560px) and (orientation:landscape){.world-growth{top:63px;width:140px;padding:7px 9px;gap:2px}.world-growth>strong{font-size:13px}.world-growth>span,.world-growth button{font-size:9px}.world-growth .world-kicker{font-size:8px}.world-growth-meter{margin:2px 0}.department-window{height:210px;min-height:210px}}
+
+/* Interaction polish: ordinary scroll belongs to a management page, not its preview. */
+.world-screen:has(.world-alert) .world-growth{margin-top:46px}
+.world-menu[open] .world-menu-content{overscroll-behavior:contain}
+.world-card,.world-overlay{overscroll-behavior:contain}
+.department-window .department-control:focus-visible,.world-growth button:focus-visible{outline:2px solid #c9ff64;outline-offset:3px}
+@media(max-width:620px) and (orientation:portrait){
+ .world-screen:has(.world-alert) .world-growth{margin-top:40px}
+ .world-nav>button,.world-menu summary{min-height:44px}
+ .world-camera .world-icon,.world-tools .world-icon{min-width:38px;min-height:40px}
+ .world-card .world-primary,.world-card .world-button{min-height:42px}
+}
