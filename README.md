@@ -1,0 +1,86 @@
+# Startup Manager 2027
+
+A browser business-management game about building a company, backing your people, and closing the deals that shape your career. The illustrated edition combines detailed 2D characters and environments with a deterministic operating-company simulation.
+
+![The illustrated headquarters](dist/assets/hq.png)
+
+## Play
+
+The game starts in January 2027. Create a founder or quick-start Aster Labs in Lagos. Hire your team, launch products, grow revenue, manage cash and negotiate with customers, investors and business partners. Eight rival CEOs make their own decisions as the world advances.
+
+**Controls:** Space advances time or the current negotiation; **I** opens the inbox; **H** returns to Overview; **Escape** closes a dialog or pauses automatic simulation. Use the Continue menu to advance a day, week, calendar month, or until a significant event. Sound and reduced motion are optional.
+
+## Run locally
+
+There are no dependencies to install and no build step. Serve the `dist` directory using an HTTP server, for example:
+
+```sh
+python3 -m http.server 8080 --directory dist
+```
+
+Then open `http://localhost:8080`. Native JavaScript modules require HTTP or HTTPS; opening the HTML file directly is not supported. The game has no runtime API keys, external image requests, paid services, or application-account requirements.
+
+## Illustrated edition
+
+- Twelve detailed adult character portraits and matching full-body sprites, with a direct founder portrait selector.
+- Shared character identities across profile cards, recruitment, rival dossiers and Deal Day.
+- A furnished, illustrated headquarters with room hotspots, department navigation and ambient staff movement.
+- A layered boardroom: full character torsos, real furniture and tabletop occlusion, subtle conversational movement and speaker emphasis.
+- Larger people profiles, richer recruiting and CEO dossiers, and small 2D product and department illustrations.
+- Responsive desktop and mobile layouts; optional reduced motion and cached scene artwork.
+
+The original game illustrations in `dist/assets` were created specifically for this project with image generation. Character names and biographies belong to the fictional game world; the images do not depict the user's employees or real counterparties. Integration notes are in `ASSET-DIRECTION.md`.
+
+## Connected game systems
+
+- Seeded simulation with developing employees, companies, rivals and market conditions.
+- Journal-backed cash, receivables, payroll, operating costs, debt, equity and financial statements.
+- Employee abilities, training, morale, contracts, promotion promises, and salary/equity negotiation.
+- Product development, shared engineering capacity, pricing, retention and marketing.
+- Deal Day negotiations for enterprise sales, investment, partnerships and acquisitions; selectable tactics, progressive dialogue, custom concessions and meaningful outcomes.
+- Contextual events, macroeconomic changes, boards, geographic expansion and achievements.
+- War Room starting conditions, shocks, repeatable baselines and saved strategy comparisons.
+- Browser autosave, eight manual slots, JSON export and validated JSON import.
+
+SaaS, Fintech and E-commerce have distinct unit economics. Additional industries share the general operating-company framework. All financial figures are game USD.
+
+## Saves
+
+Progress is stored locally in the current browser and website origin. Export a JSON save from Settings & saves to move a career between devices or deployments, or to keep a backup. The illustrated edition retains the existing save format and stored avatar indices.
+
+No gameplay or personal save data is sent to a server. Your career file is not part of the source repository.
+
+## Deploy
+
+Upload the contents of `dist` to a static host. All game asset paths are relative, so the same directory works at a domain root or inside a project subpath.
+
+For GitHub Pages with a repository branch as the publishing source, the repository-root `index.html` redirects to `dist/`. Select the repository's main branch and root folder in **Settings → Pages**, or configure your chosen static host to publish `dist` directly. Hosting configuration can require repository-owner access.
+
+## Verification
+
+Node.js is required only for the checks:
+
+```sh
+npm test
+npm run audit
+```
+
+The regression suite covers accounting reconciliation, product launch, hiring, training, promotion commitments, payment timing, dilution, deal settlement, cash crises, save restoration and three-year simulations. The independent integration audit checks multiple strategies, seeded replay, financial integrity and screen rendering.
+
+## Source map
+
+| File | Responsibility |
+| --- | --- |
+| `dist/engine.js` | Authoritative game state, simulation, finance, actions and negotiations |
+| `dist/data.js` | Industries, locations, people, rivals and event definitions |
+| `dist/app.js` | Application shell, founder setup, overview, Deal Day, controls and shared character identity |
+| `dist/views.js`, `dist/views.css` | Department screens, recruitment and detailed dossiers |
+| `dist/scenes.js`, `dist/scenes.css` | Canvas scenes, portrait cropping, animation and image caching |
+| `dist/assets/` | Original cast atlas and illustrated environments |
+| `dist/persistence.js` | Autosave, manual saves, portable JSON import/export |
+| `dist/audio.js` | Optional procedural sound |
+| `tests/` | Simulation regression and integration audit |
+
+## Current scope
+
+This is a playable career release focused on one operating company. IPO execution, a public-company stock market, a simultaneous multi-company investment portfolio, and playable careers after board removal are not implemented. War Room outcomes are hypothetical game scenarios, not business forecasts. Character animation is layered 2D illustration rather than skeletal 3D or frame-by-frame facial performance.
