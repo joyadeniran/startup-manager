@@ -1,0 +1,89 @@
+import {mountCampus,mountBoardroom} from './scenes.js?v=1.2.0';
+
+// One renderer, one WebGL context. The app may rebuild its DOM after every
+// turn, but the geometry and camera survive those rebuilds.
+let world=null,surface=null,loading=null,previousShot=null,owner=null,failed=false;
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+function releaseWorld(){if(world){world.destroy();world=null;}surface?.remove();surface=null;previousShot=null;}
+export function mountImmersive(canvas,initial={}){
+ if(!canvas)return {destroy(){},setFocus(){},zoom(){}};
+ let opts={...initial},alive=true,raf=0,observer=null,cleanup=[],fallback=null;
+ let mode=opts.mode||'overview',zoom=1,orbit=0,tilt=0,last=0,time=0,shot=null,dirty=true,slow=0,autoEco=false,drag=null,active=false;
+ const prefers=window.matchMedia?.('(prefers-reduced-motion: reduce)');
+ const still=()=>!!opts.reduceMotion||!!prefers?.matches;
+ const host=canvas.parentElement;
+ const setStatus=message=>{if(host){host.dataset.renderStatus=message;const badge=host.querySelector('[data-render-status]');if(badge)badge.textContent=message}};
+ const pins=()=>Array.from(host?.querySelectorAll('[data-world-point]')||[]);
+ const showFallback=()=>{
+   if(!alive||fallback)return;
+   active=false;cancelAnimationFrame(raf);raf=0;
+   observer?.disconnect();observer=null;
+   cleanup.splice(0).forEach(fn=>fn());
+   if(surface?.parentElement===host)surface.replaceWith(canvas);
+   if(!canvas.isConnected)return;
+   setStatus('2D · Compatibility mode');
+   canvas.dataset.renderer='2d';
+   fallback=(mode==='deal'?mountBoardroom:mountCampus)(canvas,{...opts,interactive:opts.interactive!==false});
+   if(mode!=='overview'&&mode!=='deal'&&mode!=='title')fallback?.setFocus?.(mode);
+   for(const p of pins()){p.hidden=false;p.style.left='';p.style.top='';p.classList.add('world-pin-fallback')}
+ };
+ const on=(el,type,fn,options)=>{el.addEventListener(type,fn,options);cleanup.push(()=>el.removeEventListener(type,fn,options))};
+ function request(){if(alive&&active&&!raf&&!document.hidden)raf=requestAnimationFrame(draw)}
+ function draw(now){
+   raf=0;if(!alive||!active||document.hidden)return;
+   const dt=last?Math.min(.05,(now-last)/1000):0;last=now;
+   if(!still())time+=dt;
+   try{
+     const target=world.shotFor(mode,zoom,orbit,tilt);
+     shot=(!shot||still())?target:shot.map((v,i)=>v+(target[i]-v)*(1-Math.exp(-7*Math.max(dt,.016))));
+     const moving=shot.some((v,i)=>Math.abs(v-target[i])>.001);
+     if(dirty||moving||!still()){
+       world.draw(time,shot,!!opts.celebrate,opts.status==='won');
+       previousShot=shot.slice();dirty=false;
+       for(const p of pins()){
+         const v=world.project(p.dataset.worldPoint.split(',').map(Number));p.hidden=!v.visible;
+         p.classList.remove('world-pin-fallback');p.style.left=v.x+'px';p.style.top=v.y+'px';
+       }
+     }
+     if(!still()&&opts.graphics!=='high'&&!autoEco){slow=dt>.039?slow+1:Math.max(0,slow-1);if(slow>25){autoEco=true;world.setOptions({eco:true});setStatus('3D · Performance');dirty=true}}
+     if(!still()||moving||dirty)request();
+   }catch(error){console.warn('3D rendering unavailable; using compatibility mode.',error);failed=true;releaseWorld();if(!canvas.isConnected&&host?.isConnected)host.prepend(canvas);showFallback();}
+ }
+ function refresh(){dirty=true;last=0;request()}
+ function setFocus(next){mode=next||'overview';zoom=1;orbit=0;tilt=0;opts.mode=mode;if(active){world.setOptions(opts);refresh()}else fallback?.setFocus?.(mode);}
+ function changeZoom(amount){zoom=clamp(zoom+amount,.6,1.7);refresh()}
+ async function boot(){
+   if(opts.graphics==='2d'||failed){showFallback();return}
+   try{
+     if(!loading)loading=import('./world3d-core.js');
+     const {createWorld}=await loading;
+     if(!alive||owner!==api||!canvas.isConnected)return;
+     if(!surface)surface=document.createElement('canvas');
+     for(const a of [...surface.attributes])surface.removeAttribute(a.name);
+     for(const a of [...canvas.attributes])surface.setAttribute(a.name,a.value);
+     surface.classList.add('immersive-surface');surface.dataset.renderer='webgl';
+     surface.setAttribute('aria-label',canvas.getAttribute('aria-label')||'Interactive 3D headquarters');
+     if(opts.interactive!==false)surface.tabIndex=0;
+     canvas.replaceWith(surface);
+     opts.eco=opts.graphics==='eco'||(opts.graphics!=='high'&&((navigator.deviceMemory||8)<=4||window.innerWidth<620));
+     if(!world)world=createWorld(surface,opts);else{world.setOptions(opts);world.resize()}
+     active=true;shot=previousShot?.slice()||world.shotFor(mode);setStatus(opts.eco?'3D · Performance':'3D · Live');
+     if(typeof ResizeObserver!=='undefined'){observer=new ResizeObserver(()=>{if(!alive||!active)return;world.resize();refresh()});observer.observe(surface)}
+     on(document,'visibilitychange',()=>{last=0;if(document.hidden){cancelAnimationFrame(raf);raf=0}else refresh()});
+     on(surface,'webglcontextlost',e=>{e.preventDefault();failed=true;active=false;cancelAnimationFrame(raf);raf=0;surface.replaceWith(canvas);releaseWorld();showFallback()});
+     if(opts.interactive!==false){
+       on(surface,'pointerdown',e=>{if(e.button!==0)return;drag={x:e.clientX,y:e.clientY,id:e.pointerId,moved:false,orbit,tilt};surface.setPointerCapture?.(e.pointerId)});
+       on(surface,'pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>5)drag.moved=true;if(!drag.moved)return;orbit=clamp(drag.orbit-dx*.006,-1.4,1.4);tilt=clamp(drag.tilt+dy*.004,-.4,.55);refresh()});
+       on(surface,'pointercancel',()=>{drag=null});
+       on(surface,'pointerup',e=>{if(!drag||drag.id!==e.pointerId)return;const moved=drag.moved;drag=null;if(moved)return;const r=surface.getBoundingClientRect();const pick=world.pick(e.clientX-r.left,e.clientY-r.top);if(pick?.personId&&opts.onSelectPerson)opts.onSelectPerson(pick.personId);else if(pick?.zone&&opts.onSelect)opts.onSelect(pick.zone)});
+       on(surface,'wheel',e=>{e.preventDefault();changeZoom(Math.sign(e.deltaY)*.09)},{passive:false});
+       on(surface,'keydown',e=>{if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','-','Home'].includes(e.key))return;e.preventDefault();e.stopPropagation();if(e.key==='ArrowLeft')orbit=clamp(orbit-.14,-1.4,1.4);if(e.key==='ArrowRight')orbit=clamp(orbit+.14,-1.4,1.4);if(e.key==='ArrowUp')tilt=clamp(tilt+.08,-.4,.55);if(e.key==='ArrowDown')tilt=clamp(tilt-.08,-.4,.55);if(e.key==='+')changeZoom(-.1);if(e.key==='-')changeZoom(.1);if(e.key==='Home'){orbit=tilt=0;zoom=1}refresh()});
+     }
+     if(prefers?.addEventListener)on(prefers,'change',refresh);
+     refresh();
+   }catch(error){console.warn('3D initialisation unavailable; using compatibility mode.',error);failed=true;if(surface?.parentElement===host)surface.replaceWith(canvas);releaseWorld();showFallback()}
+ }
+ const api={setFocus,zoom:changeZoom,reset(){zoom=1;orbit=tilt=0;refresh()},destroy(){alive=false;active=false;cancelAnimationFrame(raf);observer?.disconnect();cleanup.splice(0).forEach(fn=>fn());fallback?.destroy?.();if(owner===api)owner=null;},get renderer(){return active?'webgl':fallback?'2d':'loading'}};
+ owner=api;setStatus('Preparing your world…');boot();return api;
+}
+window.addEventListener('pagehide',e=>{if(!e.persisted)releaseWorld()});

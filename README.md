@@ -1,6 +1,14 @@
 # Startup Manager 2027
 
-A browser business-management game about building a company, backing your people, and closing the deals that shape your career. The 2D edition combines original vector-drawn characters and environments with a deterministic operating-company simulation.
+A browser business-management game about building a company, backing your people, and closing the deals that shape your career. The immersive edition combines a procedural 3D waterfront headquarters, animated people and cinematic deal rooms with the original deterministic operating-company simulation. A 2D compatibility renderer remains available.
+
+## Immersive edition (2.0 development branch)
+
+- The living HQ is the default command centre; the Management menu preserves every existing department and the detailed CEO dashboard.
+- Recruit live candidates, enter real negotiations, inspect real market rankings, and advance the actual company simulation from the world HUD.
+- Drag to orbit, scroll or use the zoom buttons, and select people and rooms. Graphics cycles Auto / High / Eco / 2D; reduced motion is respected. All 3D assets are procedural and the Three.js runtime is vendored locally. No remote art, external CDN or new runtime dependencies.
+- The waterfront headquarters is a visual setting, not a precise model of a player's chosen city or a physically growing building. The number of visible employees is limited to the available scene positions.
+- The 3D build is on `edition/immersive-3d`; the public Pages URL may still serve the previous edition until this branch is merged/deployed.
 
 ## Play
 

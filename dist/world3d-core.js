@@ -1425,8 +1425,8 @@ const viewFor={overview:0,talent:1,deal:2,market:3,title:4,products:0,employees:
 function shotFor(mode='overview',zoom=1,orbit=0,tilt=0){
  const q=frame(viewFor[mode]??0);
  if(['products','employees','operations'].includes(mode)){const center={products:[-3.25,1,-1.35],employees:[-3.6,1,2.4],operations:[3.9,.95,3.3]}[mode];q.splice(0,3,...center);q[5]=Math.max(8.7,5.5/(width/height));q[6]=35;q[7]=0;q[8]=0}
- if(mode==='market'||mode==='title')q[7]=0;
- if(mode==='talent'){q[7]=0;q[8]=portrait()?-.15:0}
+ if(mode==='market')q[7]=portrait()?0:.18;if(mode==='title')q[7]=0;
+ if(mode==='talent'){q[7]=portrait()?0:.19;q[8]=portrait()?-.15:0}
  if(mode==='deal'||mode==='sales'||mode==='investors'){q[7]=0;q[8]=0}
  q[3]+=orbit;q[4]=clamp(q[4]+tilt,.045,1.15);q[5]*=zoom;return q;
 }
