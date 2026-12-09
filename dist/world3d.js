@@ -15,6 +15,7 @@ export function mountImmersive(canvas,initial={}){
  const prefers=window.matchMedia?.('(prefers-reduced-motion: reduce)');
  const still=()=>!!opts.reduceMotion||!!prefers?.matches;
  const host=canvas.parentElement;
+ const stackedLayout=()=>!!host?.closest('.world-screen')&&!!window.matchMedia?.('(max-width: 850px) and (orientation: portrait)').matches;
  const setStatus=(message,state='loading')=>setSceneStatus(host,message,state);
  const pins=()=>Array.from(host?.querySelectorAll('[data-world-point],[data-world-role]')||[]);
  const showFallback=()=>{
@@ -45,9 +46,11 @@ export function mountImmersive(canvas,initial={}){
        frames++;if(frames===1)setStatus('3D · '+(opts.renderQuality||'high'),'ready');surface.dataset.graphics=opts.renderQuality||'high';surface.dataset.renderedFrames=String(frames);surface.dataset.worldTier=String(world.profile.tier);surface.dataset.district=world.district.name;surface.dataset.sceneMode=mode;
        if(elapsed>0){fpsSeconds+=elapsed;fpsSamples++;if(fpsSamples>=30){surface.dataset.fps=String(Math.round(fpsSamples/fpsSeconds));fpsSamples=0;fpsSeconds=0;}}
        previousShot=shot.slice();dirty=false;
+       const occupied=[];const compact=surface.clientWidth<850;
        for(const p of pins()){
          const v=p.dataset.worldRole?world.projectRole(p.dataset.worldRole):world.project(p.dataset.worldPoint.split(',').map(Number));p.hidden=!v?.visible;if(!v?.visible)continue;
-         p.classList.remove('world-pin-fallback');p.style.left=v.x+'px';p.style.top=v.y+'px';
+         p.classList.remove('world-pin-fallback');const w=p.offsetWidth,h=p.offsetHeight,x=clamp(v.x,w/2+4,Math.max(w/2+4,surface.clientWidth-w/2-4)),y=clamp(v.y,p.dataset.worldRole?h+4:h/2+4,surface.clientHeight-h/2-4),top=y-(p.dataset.worldRole?h:h/2),r=[x-w/2,top,x+w/2,top+h];
+         if(compact&&occupied.some(a=>r[0]<a[2]+4&&r[2]>a[0]-4&&r[1]<a[3]+4&&r[3]>a[1]-4)){p.hidden=true;continue;}occupied.push(r);p.style.left=x+'px';p.style.top=y+'px';
        }
      }
      if(!still()&&opts.graphics==='auto'&&!autoEco){slow=elapsed>.039?slow+1:Math.max(0,slow-1);if(slow>25){autoEco=true;opts.renderQuality='low';opts.eco=true;world.setOptions({eco:true,renderQuality:'low'});setStatus('3D · Low (Auto)','ready');dirty=true}}
@@ -61,7 +64,7 @@ export function mountImmersive(canvas,initial={}){
    if(lastGraphics!==opts.graphics){autoEco=false;if(opts.graphics!=='2d')failed=false;}lastGraphics=opts.graphics;
    if(opts.graphics==='2d'){releaseWorld();showFallback();return}if(failed){showFallback();return}
    try{
-     if(!loading)loading=import('./world3d-core.js?v=2.1.2').catch(e=>{loading=null;throw e});
+     if(!loading)loading=import('./world3d-core.js?v=2.1.3').catch(e=>{loading=null;throw e});
      let timeout;const {createWorld}=await Promise.race([loading,new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('3D module timed out')),12000)})]).finally(()=>clearTimeout(timeout));
      if(!alive||owner!==api||!canvas.isConnected)return;
      if(!surface)surface=document.createElement('canvas');
@@ -72,10 +75,10 @@ export function mountImmersive(canvas,initial={}){
      if(opts.interactive!==false)surface.tabIndex=0;
      if(opts.workspace)surface.style.touchAction='pan-y';
      canvas.replaceWith(surface);
-     opts.renderQuality=opts.graphics==='auto'?(autoEco?'low':((navigator.deviceMemory||8)<=4||window.innerWidth<620)?'medium':'high'):opts.graphics==='eco'?'low':opts.graphics;opts.eco=opts.renderQuality==='low';
+     opts.renderQuality=opts.graphics==='auto'?(autoEco?'low':((navigator.deviceMemory||8)<=4||window.innerWidth<620)?'medium':'high'):opts.graphics==='eco'?'low':opts.graphics;opts.eco=opts.renderQuality==='low';opts.stacked=stackedLayout();
      if(!world)world=createWorld(surface,opts);else{world.setOptions(opts);world.resize()}
      active=true;shot=previousShot?.slice()||world.shotFor(mode);setStatus('Rendering scene…','loading');
-     if(typeof ResizeObserver!=='undefined'){observer=new ResizeObserver(()=>{if(!alive||!active)return;world.resize();refresh()});observer.observe(surface)}
+     if(typeof ResizeObserver!=='undefined'){observer=new ResizeObserver(()=>{if(!alive||!active)return;const stacked=stackedLayout();if(opts.stacked!==stacked){opts.stacked=stacked;world.setOptions({stacked})}world.resize();refresh()});observer.observe(surface)}
      if(typeof IntersectionObserver!=='undefined'){intersection=new IntersectionObserver(entries=>{visible=entries.some(e=>e.isIntersecting);if(!visible){cancelAnimationFrame(raf);raf=0;last=0;}else refresh()});intersection.observe(surface)}
      on(document,'visibilitychange',()=>{last=0;if(document.hidden){cancelAnimationFrame(raf);raf=0}else refresh()});
      on(surface,'webglcontextlost',e=>{e.preventDefault();failed=true;active=false;cancelAnimationFrame(raf);raf=0;surface.replaceWith(canvas);releaseWorld();showFallback()});

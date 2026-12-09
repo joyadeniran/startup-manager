@@ -6,10 +6,10 @@ A browser business-management game about building a company, backing your people
 
 - The living HQ is the default command centre; the Management menu preserves every existing department and the detailed CEO dashboard.
 - Recruit live candidates, enter real negotiations, inspect real market rankings, and advance the actual company simulation from the world HUD.
-- Drag to orbit, scroll or use the zoom buttons, and select people and rooms. Graphics cycles Auto / High / Eco / 2D; reduced motion is respected. All 3D assets are procedural and the Three.js runtime is vendored locally. No remote art, external CDN or new runtime dependencies.
+- Drag to orbit, scroll or use the zoom buttons, and select people and rooms. Graphics offers Auto / High / Medium / Low / 2D; reduced motion is respected. All 3D assets are procedural and the Three.js runtime is vendored locally. No remote art, external CDN or new runtime dependencies.
 - Five campus tiers grow from hiring and facility investments. Additional tower floors, a furnished terrace, extra crew slots and independent department upgrades are procedural geometry. The scene represents a limited number of employees; larger teams are managed through the existing detailed views.
 - Twenty management workspaces include live, contextual 3D scenes that can be expanded or hidden. Ten location-inspired districts are stylized environments rather than literal geographic replicas. Live company metrics appear on an in-world boardroom screen.
-- The 3D build is on `edition/immersive-3d`; the public Pages URL may still serve the previous edition until this branch is merged/deployed.
+- Portrait layouts reserve independent space for the HUD, 3D canvas, scrollable cards and touch controls. Landscape phones retain the side-panel cinematic layout. Meeting participants can be inspected from the roster even when projected labels are not visible. [Play the production edition](https://startupmanager-one.vercel.app/).
 
 ## Play
 

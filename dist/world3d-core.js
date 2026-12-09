@@ -1571,9 +1571,10 @@ function shotFor(mode='overview',zoom=1,orbit=0,tilt=0){
  if(['products','employees','operations','marketing','finance'].includes(mode)){const center={products:[-3.25,1,-1.35],employees:[-3.6,1,2.4],operations:[3.9,.95,3.3],marketing:profile.annex?[8.4,1,.35]:[-3.1,1,1.8],finance:[3.48,1.25,-1.73]}[mode];q.splice(0,3,...center);q[5]=Math.max(8.7,5.5/(width/height));q[6]=35;q[7]=0;q[8]=0}
  if(mode==='market')q[7]=portrait()?0:-.18;if(mode==='title')q[7]=0;
  if(mode==='talent'){q[7]=portrait()?0:.19;q[8]=portrait()?-.15:0}
- if(mode==='deal'||mode==='sales'||mode==='investors'){q[7]=mode==='sales'&&!portrait()?.13:0;q[8]=0;if(mode==='deal'&&opts.cinematic){const side=width>=760&&width/height>1.05&&!opts.dealPanelHidden;q[7]=side?-.16:0;q[8]=side?-.045:0;q[5]*=side?1.13:1.06;q[3]+=opts.speaker==='counterparty'?-.07:opts.speaker==='founder'?.07:0;}}
+ if(mode==='deal'||mode==='sales'||mode==='investors'){q[7]=mode==='sales'&&!portrait()?.13:0;q[8]=0;if(mode==='deal'&&opts.cinematic){const side=!opts.stacked&&width>=600&&width/height>1.05&&!opts.dealPanelHidden;q[7]=side?-.16:0;q[8]=side?-.045:0;q[5]*=side?1.13:1.06;q[3]+=opts.speaker==='counterparty'?-.07:opts.speaker==='founder'?.07:0;}}
  if(mode==='overview'&&profile.annex){q[0]=1.65;q[5]*=1.16;}
  if(['tower','district'].includes(mode)){q[0]=profile.annex?1.6:0;q[1]=-(profile.extraFloors*1.1+1.8);q[3]=mode==='district'?.23:.53;q[4]=mode==='district'?.48:.42;q[5]=Math.max(mode==='district'?57:31+profile.extraFloors*3.1,(mode==='district'?25:18+profile.extraFloors*1.6)/(width/height));q[6]=35;q[7]=0;q[8]=0;q[9]=4;}
+ if(opts.stacked){q[7]=0;q[8]=0;if(mode==='talent'){q[1]=1.25;q[5]=Math.max(4.9,3.0/(width/height));}if(mode==='deal'||mode==='sales'){q[5]=Math.max(q[5],8.6,5.45/(width/height));}if(mode==='market')q[5]=Math.max(13,10/(width/height));}
  if(opts.workspace){q[7]=0;q[8]=0;}
  q[3]+=orbit;q[4]=clamp(q[4]+tilt,.045,1.15);q[5]*=zoom;return q;
 }
