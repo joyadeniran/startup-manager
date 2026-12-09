@@ -2,12 +2,13 @@
 
 A browser business-management game about building a company, backing your people, and closing the deals that shape your career. The immersive edition combines a procedural 3D waterfront headquarters, animated people and cinematic deal rooms with the original deterministic operating-company simulation. A 2D compatibility renderer remains available.
 
-## Immersive edition (2.0 development branch)
+## Immersive edition (2.1 — Living Enterprise)
 
 - The living HQ is the default command centre; the Management menu preserves every existing department and the detailed CEO dashboard.
 - Recruit live candidates, enter real negotiations, inspect real market rankings, and advance the actual company simulation from the world HUD.
 - Drag to orbit, scroll or use the zoom buttons, and select people and rooms. Graphics cycles Auto / High / Eco / 2D; reduced motion is respected. All 3D assets are procedural and the Three.js runtime is vendored locally. No remote art, external CDN or new runtime dependencies.
-- The waterfront headquarters is a visual setting, not a precise model of a player's chosen city or a physically growing building. The number of visible employees is limited to the available scene positions.
+- Five campus tiers grow from hiring and facility investments. Additional tower floors, a furnished terrace, extra crew slots and independent department upgrades are procedural geometry. The scene represents a limited number of employees; larger teams are managed through the existing detailed views.
+- Twenty management workspaces include live, contextual 3D scenes that can be expanded or hidden. Ten location-inspired districts are stylized environments rather than literal geographic replicas. Live company metrics appear on an in-world boardroom screen.
 - The 3D build is on `edition/immersive-3d`; the public Pages URL may still serve the previous edition until this branch is merged/deployed.
 
 ## Play
@@ -71,6 +72,7 @@ Node.js is required only for the checks:
 ```sh
 npm test
 npm run audit
+npm run test:3d
 ```
 
 The regression suite covers accounting reconciliation, product launch, hiring, training, promotion commitments, payment timing, dilution, deal settlement, cash crises, save restoration and three-year simulations. The independent integration audit checks multiple strategies, seeded replay, financial integrity and screen rendering.

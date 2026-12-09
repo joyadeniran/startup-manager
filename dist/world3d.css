@@ -135,3 +135,38 @@
 .world-menu-content{max-height:65dvh}
 }
 @media(max-height:560px) and (orientation:landscape){.mode-deal .world-overlay{align-items:flex-end;justify-content:flex-start;padding:61px 10px 66px}.world-card.world-deal{width:min(450px,54vw);padding:9px 12px}.world-deal-top h2{font-size:18px}.world-deal-confidence{width:115px}.world-deal-top .world-deal-offer{font-size:9px}.world-dialogue{padding:6px 8px;margin:5px 0}.world-dialogue p{font-size:10px;line-height:1.3}.world-tactics{grid-template-columns:repeat(3,minmax(0,1fr))}.world-deal .world-tactic{min-height:27px;padding:4px;flex-direction:row;font-size:9px}.world-deal .world-tactic svg{width:12px;height:12px}.world-deal-actions{margin-top:5px}.world-deal-secondary{margin-top:4px}.world-deal .world-text-link{margin-top:3px}}
+
+/* Living enterprise: the management suite is physically connected to the world. */
+.world-growth{position:absolute;z-index:3;top:calc(max(var(--world-edge),env(safe-area-inset-top)) + 88px);left:var(--world-edge);width:188px;padding:13px 14px 10px;border-radius:14px;display:flex;flex-direction:column;gap:5px;box-shadow:0 12px 32px #06191c4d}
+.world-growth>strong{font-size:18px;line-height:1.2;letter-spacing:-.045em;color:#fff}
+.world-growth>span{font-size:10px;color:#a4c3bd}
+.world-growth-meter{display:flex;gap:4px;margin:4px 0}
+.world-growth-meter i{height:4px;flex:1;background:#4d6866;border-radius:8px}
+.world-growth-meter i.earned{background:var(--world-lime);box-shadow:0 0 9px #b9ff5240}
+.world-growth button{display:flex;align-items:center;justify-content:space-between;padding:7px 0 0;color:var(--world-lime);font-size:11px;font-weight:700;text-align:left}
+.department-workspace{min-width:0;display:flex;flex-direction:column;gap:20px}
+.department-window{position:relative;isolation:isolate;overflow:hidden;min-height:235px;height:clamp(235px,31vh,330px);border:1px solid #294b4d;border-radius:20px;background:#18363c;box-shadow:0 14px 35px #071a1b44}
+.department-window.is-expanded{height:clamp(330px,55vh,610px)}
+.department-window.is-collapsed{height:83px;min-height:83px;background:linear-gradient(100deg,#14373a,#182b2c)}
+.department-scene{position:absolute;inset:0 0 0 21%;background:radial-gradient(ellipse at 60% 40%,#8bb4b0,#234a51)}
+.department-scene canvas{display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab;outline-offset:-3px}
+.department-shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#0b272c 0%,#0c292ce8 20%,#0c292c75 38%,transparent 58%),linear-gradient(0deg,#0a22286b,transparent 25%);z-index:1}
+.department-copy{position:absolute;left:clamp(15px,2.4vw,33px);top:50%;transform:translateY(-50%);max-width:38%;pointer-events:none;z-index:2}
+.department-kicker{display:flex;align-items:center;gap:6px;font-size:9px;letter-spacing:.14em;font-weight:760;color:#c9ff64}
+.department-kicker i{display:inline-block;width:6px;height:6px;border-radius:50%;background:#c9ff64;box-shadow:0 0 10px #baf5618c}
+.department-copy h2{font-size:clamp(23px,3vw,37px);letter-spacing:-.065em;color:#f6fff8;line-height:1.05;margin:10px 0 6px}
+.department-copy p{color:#b7d0c9;font-size:12px;line-height:1.4;max-width:240px}
+.department-live-number{font-size:clamp(15px,2vw,23px);letter-spacing:-.045em;font-weight:750;color:#c9ff64;margin-top:16px;font-variant-numeric:tabular-nums}
+.department-location{font-size:10px;color:#afc5c1;display:block;margin-top:3px}
+.department-actions{position:absolute;right:12px;bottom:12px;display:flex;gap:6px;align-items:center;z-index:3;flex-wrap:wrap;justify-content:flex-end}
+.department-control{display:flex;align-items:center;gap:6px;background:#0e2d34e6;border:1px solid #c0e9db30;border-radius:9px;min-height:35px;padding:7px 11px;font-size:11px;color:#e1f3ec;font-weight:650;backdrop-filter:blur(10px)}
+.department-control:hover{background:#245252}
+.department-control.department-primary{background:#c9ff64;color:#19372e;border-color:#d4ff9e}
+.department-status{font-size:10px;color:#d4e3dc;padding:3px 5px;text-shadow:0 1px 5px #0a262b}
+.department-window.is-collapsed .department-scene,.department-window.is-collapsed .department-shade,.department-window.is-collapsed .department-copy p,.department-window.is-collapsed .department-live-number,.department-window.is-collapsed .department-location{display:none}
+.department-window.is-collapsed .department-copy h2{font-size:21px;margin:4px 0}
+.department-window.is-collapsed .department-actions{bottom:50%;transform:translateY(50%)}
+.workspace-content{min-width:0}
+@media(max-width:850px){.department-window{height:240px}.department-copy{max-width:43%}.department-scene{left:10%}.department-shade{background:linear-gradient(90deg,#0b272c 0%,#0c292cce 24%,#0c292c33 53%,transparent 70%),linear-gradient(0deg,#0a22286b,transparent 25%)}.world-growth{width:158px;padding:10px 12px;top:calc(max(var(--world-edge),env(safe-area-inset-top)) + 68px)}.world-growth>strong{font-size:15px}}
+@media(max-width:620px) and (orientation:portrait){.world-growth{top:calc(max(10px,env(safe-area-inset-top)) + 117px);width:137px;padding:8px 10px;gap:3px}.world-growth .world-kicker{font-size:8px;letter-spacing:.1em}.world-growth>strong{font-size:13px}.world-growth>span{font-size:9px}.world-growth button{font-size:9px}.world-growth-meter{margin:2px 0}.department-workspace{gap:14px}.department-window{height:215px;min-height:215px;border-radius:15px}.department-window.is-expanded{height:340px}.department-copy{left:12px;top:15px;transform:none;max-width:74%}.department-copy h2{font-size:24px;margin-top:7px}.department-copy p{font-size:11px;max-width:200px}.department-live-number{font-size:16px;margin-top:7px}.department-location{font-size:9px}.department-scene{inset:0}.department-shade{background:linear-gradient(180deg,#0b272cce,transparent 72%),linear-gradient(90deg,#0b272c89,transparent 65%)}.department-actions{right:8px;bottom:8px;gap:4px}.department-control{font-size:10px;min-height:31px;padding:6px 8px}.department-status{font-size:9px}.department-window.is-collapsed .department-copy{top:12px;max-width:55%}.department-window.is-collapsed .department-copy h2{font-size:17px}.department-window.is-collapsed .department-actions{gap:3px}.department-window.is-collapsed .department-control{font-size:9px;padding:5px 6px}}
+@media(max-height:560px) and (orientation:landscape){.world-growth{top:63px;width:140px;padding:7px 9px;gap:2px}.world-growth>strong{font-size:13px}.world-growth>span,.world-growth button{font-size:9px}.world-growth .world-kicker{font-size:8px}.world-growth-meter{margin:2px 0}.department-window{height:210px;min-height:210px}}

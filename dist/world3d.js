@@ -7,18 +7,18 @@ const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 function releaseWorld(){if(world){world.destroy();world=null;}surface?.remove();surface=null;previousShot=null;cameraState=null;worldTime=0;}
 export function mountImmersive(canvas,initial={}){
  if(!canvas)return {destroy(){},setFocus(){},zoom(){}};
- let opts={...initial},alive=true,raf=0,observer=null,cleanup=[],fallback=null;
- let mode=opts.mode||'overview',zoom=1,orbit=0,tilt=0,last=0,shot=null,dirty=true,slow=0,drag=null,active=false;
+ let opts={...initial},alive=true,raf=0,observer=null,intersection=null,cleanup=[],fallback=null;
+ let mode=opts.mode||'overview',zoom=1,orbit=0,tilt=0,last=0,shot=null,dirty=true,slow=0,drag=null,active=false,visible=true,frames=0,fpsSamples=0,fpsSeconds=0;
  if(cameraState?.mode===mode){({zoom,orbit,tilt}=cameraState)}
  const prefers=window.matchMedia?.('(prefers-reduced-motion: reduce)');
  const still=()=>!!opts.reduceMotion||!!prefers?.matches;
  const host=canvas.parentElement;
- const setStatus=message=>{if(host){host.dataset.renderStatus=message;const badge=host.querySelector('[data-render-status]');if(badge)badge.textContent=message}};
+ const setStatus=message=>{if(host){host.dataset.renderStatus=message;const badge=host.querySelector('[data-render-status]')||host.parentElement?.querySelector('[data-render-status]');if(badge)badge.textContent=message}};
  const pins=()=>Array.from(host?.querySelectorAll('[data-world-point]')||[]);
  const showFallback=()=>{
    if(!alive||fallback)return;
    active=false;cancelAnimationFrame(raf);raf=0;
-   observer?.disconnect();observer=null;
+   observer?.disconnect();observer=null;intersection?.disconnect();intersection=null;
    cleanup.splice(0).forEach(fn=>fn());
    if(surface?.parentElement===host)surface.replaceWith(canvas);
    if(!canvas.isConnected)return;
@@ -29,10 +29,10 @@ export function mountImmersive(canvas,initial={}){
    for(const p of pins()){p.hidden=false;p.style.left='';p.style.top='';p.classList.add('world-pin-fallback')}
  };
  const on=(el,type,fn,options)=>{el.addEventListener(type,fn,options);cleanup.push(()=>el.removeEventListener(type,fn,options))};
- function request(){if(alive&&active&&!raf&&!document.hidden)raf=requestAnimationFrame(draw)}
+ function request(){if(alive&&active&&visible&&!raf&&!document.hidden)raf=requestAnimationFrame(draw)}
  function draw(now){
-   raf=0;if(!alive||!active||document.hidden)return;
-   const dt=last?Math.min(.05,(now-last)/1000):0;last=now;
+   raf=0;if(!alive||!active||!visible||document.hidden)return;
+   const elapsed=last?Math.max(0,(now-last)/1000):0,dt=Math.min(.05,elapsed);last=now;
    if(!still())worldTime+=dt;
    try{
      const target=world.shotFor(mode,zoom,orbit,tilt);
@@ -40,13 +40,15 @@ export function mountImmersive(canvas,initial={}){
      const moving=shot.some((v,i)=>Math.abs(v-target[i])>.001);
      if(dirty||moving||!still()){
        world.draw(worldTime,shot,!!opts.celebrate,opts.status==='won');
+       frames++;surface.dataset.renderedFrames=String(frames);surface.dataset.worldTier=String(world.profile.tier);surface.dataset.district=world.district.name;surface.dataset.sceneMode=mode;
+       if(elapsed>0){fpsSeconds+=elapsed;fpsSamples++;if(fpsSamples>=30){surface.dataset.fps=String(Math.round(fpsSamples/fpsSeconds));fpsSamples=0;fpsSeconds=0;}}
        previousShot=shot.slice();dirty=false;
        for(const p of pins()){
          const v=world.project(p.dataset.worldPoint.split(',').map(Number));p.hidden=!v.visible;
          p.classList.remove('world-pin-fallback');p.style.left=v.x+'px';p.style.top=v.y+'px';
        }
      }
-     if(!still()&&opts.graphics!=='high'&&!autoEco){slow=dt>.039?slow+1:Math.max(0,slow-1);if(slow>25){autoEco=true;world.setOptions({eco:true});setStatus('3D · Performance');dirty=true}}
+     if(!still()&&opts.graphics!=='high'&&!autoEco){slow=elapsed>.039?slow+1:Math.max(0,slow-1);if(slow>25){autoEco=true;world.setOptions({eco:true});setStatus('3D · Performance');dirty=true}}
      if(!still()||moving||dirty)request();
    }catch(error){console.warn('3D rendering unavailable; using compatibility mode.',error);failed=true;releaseWorld();if(!canvas.isConnected&&host?.isConnected)host.prepend(canvas);showFallback();}
  }
@@ -66,11 +68,13 @@ export function mountImmersive(canvas,initial={}){
      surface.classList.add('immersive-surface');surface.dataset.renderer='webgl';
      surface.setAttribute('aria-label',canvas.getAttribute('aria-label')||'Interactive 3D headquarters');
      if(opts.interactive!==false)surface.tabIndex=0;
+     if(opts.workspace)surface.style.touchAction='pan-y';
      canvas.replaceWith(surface);
      opts.eco=opts.graphics==='eco'||(opts.graphics!=='high'&&(autoEco||(navigator.deviceMemory||8)<=4||window.innerWidth<620));
      if(!world)world=createWorld(surface,opts);else{world.setOptions(opts);world.resize()}
      active=true;shot=previousShot?.slice()||world.shotFor(mode);setStatus(opts.eco?'3D · Performance':'3D · Live');
      if(typeof ResizeObserver!=='undefined'){observer=new ResizeObserver(()=>{if(!alive||!active)return;world.resize();refresh()});observer.observe(surface)}
+     if(typeof IntersectionObserver!=='undefined'){intersection=new IntersectionObserver(entries=>{visible=entries.some(e=>e.isIntersecting);if(!visible){cancelAnimationFrame(raf);raf=0;last=0;}else refresh()});intersection.observe(surface)}
      on(document,'visibilitychange',()=>{last=0;if(document.hidden){cancelAnimationFrame(raf);raf=0}else refresh()});
      on(surface,'webglcontextlost',e=>{e.preventDefault();failed=true;active=false;cancelAnimationFrame(raf);raf=0;surface.replaceWith(canvas);releaseWorld();showFallback()});
      if(opts.interactive!==false){
@@ -85,7 +89,7 @@ export function mountImmersive(canvas,initial={}){
      refresh();
    }catch(error){console.warn('3D initialisation unavailable; using compatibility mode.',error);failed=true;if(surface?.parentElement===host)surface.replaceWith(canvas);releaseWorld();showFallback()}
  }
- const api={setFocus,zoom:changeZoom,reset(){zoom=1;orbit=tilt=0;refresh()},destroy(){if(alive&&active)cameraState={mode,zoom,orbit,tilt};alive=false;active=false;cancelAnimationFrame(raf);observer?.disconnect();cleanup.splice(0).forEach(fn=>fn());fallback?.destroy?.();if(owner===api)owner=null;},get renderer(){return active?'webgl':fallback?'2d':'loading'}};
+ const api={setFocus,zoom:changeZoom,reset(){zoom=1;orbit=tilt=0;refresh()},destroy(){if(alive&&active)cameraState={mode,zoom,orbit,tilt};alive=false;active=false;cancelAnimationFrame(raf);observer?.disconnect();intersection?.disconnect();cleanup.splice(0).forEach(fn=>fn());fallback?.destroy?.();if(owner===api)owner=null;},get renderer(){return active?'webgl':fallback?'2d':'loading'}};
  owner=api;setStatus('Preparing your world…');boot();return api;
 }
 window.addEventListener('pagehide',e=>{if(!e.persisted)releaseWorld()});
