@@ -117,8 +117,8 @@ export function mountCampus(canvas,options={}){
     // Network cabinets with vents, cables, status lights and a technical bench.
     item(468,226,()=>{body(c,445,185,0,39,98,60,'#779180','#314e42','#476a54');for(let y=190;y<280;y+=17){body(c,484,y,7,1,13,46,'#5d7e68','#203e32','#365844');for(let k=0;k<5;k++){path(c,[project(486,y+2,16+k*6),project(486,y+11,16+k*6)],'#698d70',.75)}const p=project(486,y+8,50);oval(c,p[0],p[1],1.1,1.1,Math.sin(t*.8+y)>.3?'#d4dca2':'#8eb986')}path(c,[project(470,284,7),project(461,292,6),project(445,292,6)],'#44644f',1.5)});
     // People move along the clear corridor, never through furniture.
-    if(active>1){const phase=t*.18,yy=166+Math.sin(phase)*121;item(198,yy,()=>person(c,198,yy,identities[1%identities.length],t,'walking',71,Math.cos(phase)<0,1))}
-    if(active>3){const phase=t*.14+1,xx=242+((Math.sin(phase)+1)/2)*166;item(xx,170,()=>person(c,xx,170,identities[3%identities.length],t+2,'walking',69,Math.cos(phase)<0,3))}
+    if(active>1){const phase=t*.18,yy=166+Math.sin(phase)*121;const away=Math.cos(phase)<0;item(198,yy,()=>person(c,198,yy,identities[1%identities.length],t,'walking',71,!away,1,{back:away}))}
+    if(active>3){const phase=t*.14+1,xx=242+((Math.sin(phase)+1)/2)*166;const away=Math.cos(phase)<0;item(xx,170,()=>person(c,xx,170,identities[3%identities.length],t+2,'walking',69,away,3,{back:away}))}
     if(active>5)item(154,242,()=>person(c,154,242,identities[5%identities.length],t+1,'standing',71,false,5,{speaking:Math.sin(t*.4)>.2,look:-1}));
     for(const [x,y,s]of [[17,23,.85],[184,24,.74],[496,23,.95],[491,151,.76],[182,313,.75],[414,312,.82],[131,188,.6],[16,317,.7]])item(x,y,()=>{const p=project(x,y);plant(c,p[0],p[1],s,t)});
     q.sort((a,b)=>a.depth-b.depth).forEach(p=>p.draw());

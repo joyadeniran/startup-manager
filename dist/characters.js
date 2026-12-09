@@ -253,6 +253,25 @@ function trousers(v,p,{pose='standing',step=0}={}){
   }
 }
 
+// Rear view, used when a figure walks away from the camera.
+function backTorso(v,p){
+  const s=p.feminine?29:32;
+  v.path(`M-9 48L-${s} 56Q-36 61-33 76L-24 121L-24 135Q0 140 24 135L24 121L33 76Q36 61 ${s} 56L9 48Z`,p.coat,OUTLINE,1.05);
+  v.path('M-8 43L-9 53Q0 57 9 53L8 43Z',p.shade,OUTLINE,.75);
+  v.path('M-11 50Q0 56 11 50L12 55Q0 61-12 55Z',p.coatLight,OUTLINE,.7);
+  v.path('M0 58V134M-22 96Q0 101 22 96',null,p.coatShade,.9,.7);
+  v.path('M-27 64Q-14 70-10 92M27 64Q14 70 10 92',null,p.coatShade,.8,.5);
+}
+function backHead(v,p){
+  v.ellipse(-20.5,27.5,4.1,6.4,p.shade,OUTLINE,.8);v.ellipse(20.5,27.5,4.1,6.4,p.shade,OUTLINE,.8);
+  v.path('M-20 24C-21 6-12-5 0-5C12-5 21 6 20 24L19 36C17 44 10 48 0 48C-10 48-17 44-19 36Z',p.shade,OUTLINE,.95);
+  if(p.cut==='afro'||p.cut==='curls'||p.cut==='textured')v.ellipse(0,12,p.cut==='afro'?27:24,p.cut==='afro'?23:21,p.hair,OUTLINE,.9);
+  const nape=p.cut==='silver'?30:36;
+  v.path(`M-21 26C-23 5-12-6 0-6C12-6 23 5 21 26L19 ${nape}Q0 ${nape+6}-19 ${nape}Z`,p.cut==='silver'?'#b9b8a8':p.hair,OUTLINE,.9);
+  v.path('M-14 4Q0-2 14 4M-17 16Q0 10 17 16M-16 28Q0 23 16 28',null,p.hairLight,1.2,.7);
+  if(['bob','braids','waves','bun','curls'].includes(p.cut))hairBack(v,p);
+  if(p.earrings){v.ellipse(-21,33,2.2,3.2,'none',GOLD,1.2);v.ellipse(21,33,2.2,3.2,'none',GOLD,1.2);}
+}
 function torso(v,p){
   const s=p.feminine?29:32;
   v.path(`M-9 48L-${s} 56Q-36 61-33 76L-24 121L-24 135Q0 140 24 135L24 121L33 76Q36 61 ${s} 56L9 48Z`,p.coat,OUTLINE,1.05);
@@ -324,6 +343,8 @@ function character(v,index,options={}){
   v.group(0,offset);
   trousers(v,p,{pose,step});
   v.group(0,bob);
+  const back=Boolean(options.back);
+  if(back){arm(v,p,-1,leftUpper,leftLower,false);arm(v,p,1,rightUpper,rightLower,false);backTorso(v,p);v.group(0,moving?Math.abs(Math.sin(phase))*-.6:0);backHead(v,p);v.end();v.end();v.end();return;}
   hairBack(v,p);
   // Shoulder sleeves sit behind the torso; articulated forearms remain readable.
   arm(v,p,-1,leftUpper,leftLower,leftGesture);
