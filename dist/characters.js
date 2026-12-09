@@ -41,6 +41,7 @@ function escapeXML(value) {
   return String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
 function finite(value, fallback) { return Number.isFinite(Number(value)) ? Number(value) : fallback; }
+function clampLook(v){v=finite(v,0);return Math.max(-1,Math.min(1,v));}
 function num(value) { return Math.round(value * 1000) / 1000; }
 
 export function characterDetails(index = 0) {
@@ -312,7 +313,9 @@ function character(v,index,options={}){
   let leftUpper=4,rightUpper=4,leftLower=0,rightLower=0;
   let leftGesture=false,rightGesture=false;
   if(moving){leftUpper=step*.9;rightUpper=-step*.9;leftLower=-5;rightLower=-5;}
-  if(seated){leftUpper=8;rightUpper=8;leftLower=65;rightLower=65;}
+  if(seated){leftUpper=8;rightUpper=8;leftLower=65;rightLower=65;
+    // Typing: small alternating forearm strokes over the desk.
+    if(options.typing&&!options.reduceMotion){leftLower+=Math.sin(time*11+index)*5;rightLower+=Math.sin(time*12.5+index*1.7)*5;}}
   if(pose==='presenting'||speaking){
     rightUpper=17+Math.sin(time*2.3+index)*3;
     rightLower=-91-Math.sin(time*2.3+index)*8;
@@ -326,7 +329,10 @@ function character(v,index,options={}){
   arm(v,p,-1,leftUpper,leftLower,leftGesture);
   arm(v,p,1,rightUpper,rightLower,rightGesture);
   torso(v,p);
-  v.group(0,speaking?Math.sin(time*2.4)*.35:0,speaking?Math.sin(time*1.8)*.7:0);
+  // Listeners nod in agreement; gaze turns the head slightly toward a speaker.
+  const nod=options.nod&&!options.reduceMotion&&!speaking?Math.max(0,Math.sin(time*3.4+index))*1.6:0;
+  const look=options.reduceMotion?0:clampLook(options.look)*1.4;
+  v.group(look,(speaking?Math.sin(time*2.4)*.35:0)+nod,speaking?Math.sin(time*1.8)*.7:look*.6);
   face(v,p,{blink,speaking,mouth,expression});v.end();
   v.end();v.end();
 }
