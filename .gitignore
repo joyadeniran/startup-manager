@@ -5,3 +5,6 @@ coverage/
 playtest-saves/
 artifacts/
 node_modules/
+.wrangler/
+.dev.vars*
+.env*

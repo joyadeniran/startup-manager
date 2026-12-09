@@ -9,6 +9,10 @@
     "test:3d": "node tests/world3d-test.mjs",
     "test:browser": "node tests/browser-3d.mjs",
     "test:scene-status": "node tests/scene-status-test.mjs",
-    "test:advisor": "node tests/advisor-test.mjs"
+    "test:advisor": "node tests/advisor-test.mjs",
+    "test:league": "node tests/league-test.mjs",
+    "test:league:http": "node tests/league-http-test.mjs",
+    "dev:league": "npx wrangler@4 dev --local",
+    "deploy:league": "npx wrangler@4 deploy"
   }
 }
