@@ -1,6 +1,15 @@
 # Startup Manager 2027
 
-A browser business-management game about building a company, backing your people, and closing the deals that shape your career. The 2D edition combines original vector-drawn characters and environments with a deterministic operating-company simulation.
+A browser business-management game about building a company, backing your people, and closing the deals that shape your career. The immersive edition combines a procedural 3D waterfront headquarters, animated people and cinematic deal rooms with the original deterministic operating-company simulation. A 2D compatibility renderer remains available.
+
+## Immersive edition (2.1 — Living Enterprise)
+
+- The living HQ is the default command centre; the Management menu preserves every existing department and the detailed CEO dashboard.
+- Recruit live candidates, enter real negotiations, inspect real market rankings, and advance the actual company simulation from the world HUD.
+- Drag to orbit, scroll or use the zoom buttons, and select people and rooms. Graphics offers Auto / High / Medium / Low / 2D; reduced motion is respected. All 3D assets are procedural and the Three.js runtime is vendored locally. No remote art, external CDN or new runtime dependencies.
+- Five campus tiers grow from hiring and facility investments. Additional tower floors, a furnished terrace, extra crew slots and independent department upgrades are procedural geometry. The scene represents a limited number of employees; larger teams are managed through the existing detailed views.
+- Twenty management workspaces include live, contextual 3D scenes that can be expanded or hidden. Ten location-inspired districts are stylized environments rather than literal geographic replicas. Live company metrics appear on an in-world boardroom screen.
+- Portrait layouts reserve independent space for the HUD, 3D canvas, scrollable cards and touch controls. Landscape phones retain the side-panel cinematic layout. Meeting participants can be inspected from the roster even when projected labels are not visible. [Play the production edition](https://startupmanager-one.vercel.app/).
 
 ## Play
 
@@ -20,7 +29,7 @@ python3 -m http.server 8080 --directory dist
 
 Then open `http://localhost:8080`. Native JavaScript modules require HTTP or HTTPS; opening the HTML file directly is not supported. The game has no runtime API keys, external image requests, paid services, or application-account requirements.
 
-## Drawn in 2D
+## 2D compatibility renderer and vector portraits
 
 - Twelve distinct adult vector characters: individual facial features, hairstyles, skin tones, outfits and accessories, with a direct founder portrait selector.
 - Shared path geometry for SVG portraits and animated Canvas figures, keeping identities consistent across profiles, recruitment, rival dossiers and Deal Day.
@@ -46,7 +55,7 @@ SaaS, Fintech and E-commerce have distinct unit economics. Additional industries
 
 ## Saves
 
-Progress is stored locally in the current browser and website origin. Export a JSON save from Settings & saves to move a career between devices or deployments, or to keep a backup. The 2D edition retains the existing save format and stored avatar indices.
+Progress is stored locally in the current browser and website origin. Export a JSON save from Settings & saves to move a career between devices or deployments, or to keep a backup. The immersive edition retains the existing save format and stored avatar indices.
 
 No gameplay or personal save data is sent to a server. Your career file is not part of the source repository.
 
@@ -63,6 +72,7 @@ Node.js is required only for the checks:
 ```sh
 npm test
 npm run audit
+npm run test:3d
 ```
 
 The regression suite covers accounting reconciliation, product launch, hiring, training, promotion commitments, payment timing, dilution, deal settlement, cash crises, save restoration and three-year simulations. The independent integration audit checks multiple strategies, seeded replay, financial integrity and screen rendering.
@@ -74,6 +84,9 @@ The regression suite covers accounting reconciliation, product launch, hiring, t
 | `dist/engine.js` | Authoritative game state, simulation, finance, actions and negotiations |
 | `dist/data.js` | Industries, locations, people, rivals and event definitions |
 | `dist/app.js` | Application shell, founder setup, overview, Deal Day, controls and shared character identity |
+| `dist/world3d-core.js` | Procedural waterfront, animated cast, camera rigs, lighting and postprocessing |
+| `dist/world3d.js`, `dist/world3d.css` | Persistent 3D renderer, responsive command HUD and 2D fallback |
+| `dist/vendor/three.min.js` | Locally bundled Three.js r160 (MIT license alongside) |
 | `dist/views.js`, `dist/views.css` | Department screens, recruitment and detailed dossiers |
 | `dist/characters.js` | Shared vector character geometry, SVG portraits and articulated Canvas figures |
 | `dist/scenes.js`, `dist/scenes.css` | Vector headquarters and boardroom, room interactions, animation and responsive framing |
@@ -84,3 +97,17 @@ The regression suite covers accounting reconciliation, product launch, hiring, t
 ## Current scope
 
 This is a playable career release focused on one operating company. IPO execution, a public-company stock market, a simultaneous multi-company investment portfolio, and playable careers after board removal are not implemented. War Room outcomes are hypothetical game scenarios, not business forecasts. Character animation uses articulated vector shapes, procedural gestures and facial expressions.
+
+### Cinematic Deal Day
+
+The default negotiation view presents real engine dialogue, confidence, the offer, six tactics and concessions directly over the 3D boardroom. Switch to the detailed workspace for the complete commentary transcript, financial terms and automated negotiation speed, then return to the cinematic view without restarting the meeting.
+
+### Browser acceptance suite
+
+The release gate uses Playwright and Chromium (software WebGL is supported) and stores screenshots in `artifacts/3d-browser/`. No Playwright dependency is shipped with the game.
+
+```sh
+npm install --no-save playwright
+npx playwright install chromium
+npm run test:browser
+```
