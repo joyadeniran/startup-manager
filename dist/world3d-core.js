@@ -1569,13 +1569,14 @@ function shotFor(mode='overview',zoom=1,orbit=0,tilt=0){
  if(['products','employees','operations','marketing','finance'].includes(mode)){const center={products:[-3.25,1,-1.35],employees:[-3.6,1,2.4],operations:[3.9,.95,3.3],marketing:profile.annex?[8.4,1,.35]:[-3.1,1,1.8],finance:[3.48,1.25,-1.73]}[mode];q.splice(0,3,...center);q[5]=Math.max(8.7,5.5/(width/height));q[6]=35;q[7]=0;q[8]=0}
  if(mode==='market')q[7]=portrait()?0:-.18;if(mode==='title')q[7]=0;
  if(mode==='talent'){q[7]=portrait()?0:.19;q[8]=portrait()?-.15:0}
- if(mode==='deal'||mode==='sales'||mode==='investors'){q[7]=mode==='sales'&&!portrait()?.13:0;q[8]=mode==='deal'&&opts.cinematic?(portrait()?-.07:-.12):0;if(mode==='deal'&&opts.cinematic)q[3]+=opts.speaker==='counterparty'?-.07:opts.speaker==='founder'?.07:0;}
+ if(mode==='deal'||mode==='sales'||mode==='investors'){q[7]=mode==='sales'&&!portrait()?.13:0;q[8]=0;if(mode==='deal'&&opts.cinematic){const side=width>=760&&width/height>1.05&&!opts.dealPanelHidden;q[7]=side?-.16:0;q[8]=side?-.045:0;q[5]*=side?1.13:1.06;q[3]+=opts.speaker==='counterparty'?-.07:opts.speaker==='founder'?.07:0;}}
  if(mode==='overview'&&profile.annex){q[0]=1.65;q[5]*=1.16;}
  if(['tower','district'].includes(mode)){q[0]=profile.annex?1.6:0;q[1]=-(profile.extraFloors*1.1+1.8);q[3]=mode==='district'?.23:.53;q[4]=mode==='district'?.48:.42;q[5]=Math.max(mode==='district'?57:31+profile.extraFloors*3.1,(mode==='district'?25:18+profile.extraFloors*1.6)/(width/height));q[6]=35;q[7]=0;q[8]=0;q[9]=4;}
  if(opts.workspace){q[7]=0;q[8]=0;}
  q[3]+=orbit;q[4]=clamp(q[4]+tilt,.045,1.15);q[5]*=zoom;return q;
 }
 function project(point){const v=V(...point).project(camera);return {x:(v.x+1)*width/2,y:(1-v.y)*height/2,visible:v.z>-1&&v.z<1&&Math.abs(v.x)<.98&&Math.abs(v.y)<.93}}
+function projectRole(role){const index={counterparty:4,advisor:6,team:7,founder:5}[role],a=slots[index];return a?.visible?project([a.position.x,a.position.y+1.85,a.position.z]):{visible:false}}
 const ray=new T.Raycaster(),plane=new T.Plane(V(0,1,0),0);
 function pick(x,y){
  ray.setFromCamera(new T.Vector2(x/width*2-1,1-y/height*2),camera);
@@ -1593,5 +1594,5 @@ function destroy(){
  makeCrew.surface=undefined;
 }
 try{setup3D();setOptions(initial)}catch(e){destroy();throw e}
-return {resize,setOptions,shotFor,draw:draw3D,project,pick,destroy,get size(){return [width,height]},get revision(){return THREE.REVISION},get profile(){return profile},get district(){return district}};
+return {resize,setOptions,shotFor,draw:draw3D,project,projectRole,pick,destroy,get size(){return [width,height]},get revision(){return THREE.REVISION},get profile(){return profile},get district(){return district}};
 }

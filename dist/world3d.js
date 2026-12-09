@@ -1,4 +1,5 @@
 import {mountCampus,mountBoardroom} from './scenes.js?v=1.2.0';
+import {setSceneStatus} from './scene-status.js?v=2.1.1';
 
 // One renderer, one WebGL context. The app may rebuild its DOM after every
 // turn, but the geometry and camera survive those rebuilds.
@@ -14,8 +15,8 @@ export function mountImmersive(canvas,initial={}){
  const prefers=window.matchMedia?.('(prefers-reduced-motion: reduce)');
  const still=()=>!!opts.reduceMotion||!!prefers?.matches;
  const host=canvas.parentElement;
- const setStatus=message=>{if(host){host.dataset.renderStatus=message;const badge=host.querySelector('[data-render-status]')||host.parentElement?.querySelector('[data-render-status]');if(badge)badge.textContent=message}};
- const pins=()=>Array.from(host?.querySelectorAll('[data-world-point]')||[]);
+ const setStatus=(message,state='loading')=>setSceneStatus(host,message,state);
+ const pins=()=>Array.from(host?.querySelectorAll('[data-world-point],[data-world-role]')||[]);
  const showFallback=()=>{
    if(!alive||fallback)return;
    active=false;cancelAnimationFrame(raf);raf=0;
@@ -23,11 +24,11 @@ export function mountImmersive(canvas,initial={}){
    cleanup.splice(0).forEach(fn=>fn());
    if(surface?.parentElement===host)surface.replaceWith(canvas);
    if(!canvas.isConnected)return;
-   setStatus('2D · Compatibility mode');
+   setStatus('2D · Compatibility mode','fallback');
    canvas.dataset.renderer='2d';
    fallback=(mode==='deal'?mountBoardroom:mountCampus)(canvas,{...opts,interactive:opts.interactive!==false});
    if(mode!=='overview'&&mode!=='deal'&&mode!=='title')fallback?.setFocus?.(mode);
-   for(const p of pins()){p.hidden=false;p.style.left='';p.style.top='';p.classList.add('world-pin-fallback')}
+   for(const p of pins()){p.hidden=!!p.dataset.worldRole;p.style.left='';p.style.top='';p.classList.add('world-pin-fallback')}
  };
  const on=(el,type,fn,options)=>{el.addEventListener(type,fn,options);cleanup.push(()=>el.removeEventListener(type,fn,options))};
  function request(){if(alive&&active&&visible&&!raf&&!document.hidden)raf=requestAnimationFrame(draw)}
@@ -41,15 +42,15 @@ export function mountImmersive(canvas,initial={}){
      const moving=shot.some((v,i)=>Math.abs(v-target[i])>.001);
      if(dirty||moving||!still()){
        world.draw(worldTime,shot,!!opts.celebrate,opts.status==='won');
-       frames++;surface.dataset.renderedFrames=String(frames);surface.dataset.worldTier=String(world.profile.tier);surface.dataset.district=world.district.name;surface.dataset.sceneMode=mode;
+       frames++;if(frames===1)setStatus(opts.eco?'3D · Performance':'3D · Live','ready');surface.dataset.renderedFrames=String(frames);surface.dataset.worldTier=String(world.profile.tier);surface.dataset.district=world.district.name;surface.dataset.sceneMode=mode;
        if(elapsed>0){fpsSeconds+=elapsed;fpsSamples++;if(fpsSamples>=30){surface.dataset.fps=String(Math.round(fpsSamples/fpsSeconds));fpsSamples=0;fpsSeconds=0;}}
        previousShot=shot.slice();dirty=false;
        for(const p of pins()){
-         const v=world.project(p.dataset.worldPoint.split(',').map(Number));p.hidden=!v.visible;
+         const v=p.dataset.worldRole?world.projectRole(p.dataset.worldRole):world.project(p.dataset.worldPoint.split(',').map(Number));p.hidden=!v?.visible;if(!v?.visible)continue;
          p.classList.remove('world-pin-fallback');p.style.left=v.x+'px';p.style.top=v.y+'px';
        }
      }
-     if(!still()&&opts.graphics!=='high'&&!autoEco){slow=elapsed>.039?slow+1:Math.max(0,slow-1);if(slow>25){autoEco=true;world.setOptions({eco:true});setStatus('3D · Performance');dirty=true}}
+     if(!still()&&opts.graphics!=='high'&&!autoEco){slow=elapsed>.039?slow+1:Math.max(0,slow-1);if(slow>25){autoEco=true;world.setOptions({eco:true});opts.eco=true;setStatus('3D · Performance','ready');dirty=true}}
      if(!still()||moving||dirty)request();
    }catch(error){console.warn('3D rendering unavailable; using compatibility mode.',error);failed=true;releaseWorld();if(!canvas.isConnected&&host?.isConnected)host.prepend(canvas);showFallback();}
  }
@@ -60,8 +61,8 @@ export function mountImmersive(canvas,initial={}){
    if(lastGraphics!==opts.graphics){autoEco=false;if(opts.graphics!=='2d')failed=false;}lastGraphics=opts.graphics;
    if(opts.graphics==='2d'){releaseWorld();showFallback();return}if(failed){showFallback();return}
    try{
-     if(!loading)loading=import('./world3d-core.js');
-     const {createWorld}=await loading;
+     if(!loading)loading=import('./world3d-core.js?v=2.1.1').catch(e=>{loading=null;throw e});
+     let timeout;const {createWorld}=await Promise.race([loading,new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('3D module timed out')),12000)})]).finally(()=>clearTimeout(timeout));
      if(!alive||owner!==api||!canvas.isConnected)return;
      if(!surface)surface=document.createElement('canvas');
      for(const a of [...surface.attributes])surface.removeAttribute(a.name);
@@ -73,7 +74,7 @@ export function mountImmersive(canvas,initial={}){
      canvas.replaceWith(surface);
      opts.eco=opts.graphics==='eco'||(opts.graphics!=='high'&&(autoEco||(navigator.deviceMemory||8)<=4||window.innerWidth<620));
      if(!world)world=createWorld(surface,opts);else{world.setOptions(opts);world.resize()}
-     active=true;shot=previousShot?.slice()||world.shotFor(mode);setStatus(opts.eco?'3D · Performance':'3D · Live');
+     active=true;shot=previousShot?.slice()||world.shotFor(mode);setStatus('Rendering scene…','loading');
      if(typeof ResizeObserver!=='undefined'){observer=new ResizeObserver(()=>{if(!alive||!active)return;world.resize();refresh()});observer.observe(surface)}
      if(typeof IntersectionObserver!=='undefined'){intersection=new IntersectionObserver(entries=>{visible=entries.some(e=>e.isIntersecting);if(!visible){cancelAnimationFrame(raf);raf=0;last=0;}else refresh()});intersection.observe(surface)}
      on(document,'visibilitychange',()=>{last=0;if(document.hidden){cancelAnimationFrame(raf);raf=0}else refresh()});
@@ -107,10 +108,10 @@ export function mountImmersive(canvas,initial={}){
        on(surface,'keydown',e=>{if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','-','Home'].includes(e.key))return;e.preventDefault();e.stopPropagation();if(e.key==='ArrowLeft')orbit=clamp(orbit-.14,-1.4,1.4);if(e.key==='ArrowRight')orbit=clamp(orbit+.14,-1.4,1.4);if(e.key==='ArrowUp')tilt=clamp(tilt+.08,-.4,.55);if(e.key==='ArrowDown')tilt=clamp(tilt-.08,-.4,.55);if(e.key==='+')changeZoom(-.1);if(e.key==='-')changeZoom(.1);if(e.key==='Home'){orbit=tilt=0;zoom=1}refresh()});
      }
      if(prefers?.addEventListener)on(prefers,'change',refresh);
-     refresh();
+     if(!document.hidden&&surface.clientWidth>0&&surface.clientHeight>0)draw(performance.now());else refresh();
    }catch(error){console.warn('3D initialisation unavailable; using compatibility mode.',error);failed=true;if(surface?.parentElement===host)surface.replaceWith(canvas);releaseWorld();showFallback()}
  }
- const api={setFocus,zoom:changeZoom,reset(){zoom=1;orbit=tilt=0;refresh()},destroy(){if(alive&&active)cameraState={mode,zoom,orbit,tilt};alive=false;active=false;cancelAnimationFrame(raf);observer?.disconnect();intersection?.disconnect();cleanup.splice(0).forEach(fn=>fn());fallback?.destroy?.();if(owner===api)owner=null;},get renderer(){return active?'webgl':fallback?'2d':'loading'}};
+ const api={setFocus,zoom:changeZoom,reset(){zoom=1;orbit=tilt=0;shot=null;if(fallback)fallback.setFocus?.(mode);else refresh()},destroy(){if(alive&&active)cameraState={mode,zoom,orbit,tilt};alive=false;active=false;cancelAnimationFrame(raf);observer?.disconnect();intersection?.disconnect();cleanup.splice(0).forEach(fn=>fn());fallback?.destroy?.();if(owner===api)owner=null;},get renderer(){return active?'webgl':fallback?'2d':'loading'}};
  owner=api;setStatus('Preparing your world…');boot();return api;
 }
 window.addEventListener('pagehide',e=>{if(!e.persisted)releaseWorld()});

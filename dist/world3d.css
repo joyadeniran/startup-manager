@@ -182,3 +182,47 @@
  .world-camera .world-icon,.world-tools .world-icon{min-width:38px;min-height:40px}
  .world-card .world-primary,.world-card .world-button{min-height:42px}
 }
+
+/* v2.1.1: status labels never own the scene. */
+.scene-status{position:absolute;z-index:4;right:12px;bottom:12px;padding:4px 8px;border-radius:6px;background:#0a2329ad;color:#e6f5ee;font-size:10px;pointer-events:none;white-space:nowrap}
+.title-scene-status{right:24px;bottom:14px}
+.scene-tool{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 11px;border:1px solid #d1f6e438;border-radius:9px;background:#102e36bb;color:#ecf8ef;font-size:11px;font-weight:650;min-height:36px;backdrop-filter:blur(8px);white-space:nowrap}
+.scene-tool:hover{background:#275155}.scene-tool:focus-visible{outline:2px solid #c9ff64}
+.title-scene-tools{position:absolute;right:24px;top:15px;z-index:4;display:flex;gap:6px;pointer-events:auto}
+.title-art canvas{touch-action:none}.title-menu{min-height:0;max-height:100%;overflow:auto;scrollbar-width:thin;padding-block:16px}
+.campus-scene-status{bottom:62px}.campus-controls .btn{gap:5px}
+.hq-live-scene{position:relative;min-height:350px;flex:1}.hq-live-scene .scene-status{bottom:68px}.hq-reset{position:absolute;top:10px;right:10px;z-index:3}
+.deal-reset{position:absolute;top:12px;right:12px;z-index:4}.deal-scene-status{bottom:10px;right:12px}
+.world-reset{width:auto;display:flex;gap:4px;padding:0 8px;font-size:10px}.world-reset span{font-size:10px;font-weight:650}
+.world-pin-fallback{font-size:11px}.world-pin-fallback:nth-child(1){left:29%;top:38%}.world-pin-fallback:nth-child(2){left:40%;top:61%}.world-pin-fallback:nth-child(3){left:64%;top:42%}.world-pin-fallback:nth-child(4){left:74%;top:64%}.world-pin-fallback:nth-child(5){left:79%;top:28%}
+.deal-person-pin{color:#ecfaf3;background:#102d37ab;border:1px solid #d6f4ea50;backdrop-filter:blur(6px);font-size:11px;padding:6px 9px;box-shadow:0 3px 14px #06232955;transform:translate(-50%,-100%)}
+.deal-pins .deal-person-pin:first-child{background:#143d40c9;color:#daff97}.deal-person-pin:hover{color:#142d2f;transform:translate(-50%,-100%)}
+.mode-deal .world-overlay{inset:0;align-items:center;justify-content:flex-end;padding:100px var(--world-edge) 95px;overflow:visible}
+.world-card.world-deal{position:relative;width:clamp(310px,28vw,398px);padding:16px;max-height:100%;border-radius:17px;background:linear-gradient(145deg,rgba(12,38,44,.78),rgba(11,33,39,.71));backdrop-filter:blur(13px) saturate(1.2);-webkit-backdrop-filter:blur(13px) saturate(1.2);border:1px solid #d9f5e642;box-shadow:0 12px 40px #09232c55}
+.world-deal-top{display:flex;align-items:flex-start;flex-direction:column;gap:8px;padding-right:42px}
+.world-deal-top h2{font-size:22px}.world-deal-confidence{width:100%;max-width:230px}
+.deal-hide{position:absolute;right:9px;top:10px;display:flex;align-items:center;gap:4px;color:#c3e4da;font-size:10px;padding:6px;border-radius:8px;background:#102d3666}
+.deal-hide:hover{color:#d9ff9b;background:#24494c}
+.world-dialogue{background:#12343a9e;padding:10px 11px;margin:9px 0;border-left:2px solid #c9ff64}.world-dialogue p{font-size:12px;line-height:1.45}
+.world-tactics{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.world-deal .world-tactic{min-height:43px;flex-direction:row;gap:5px;padding:6px 4px;background:#183a409c}.world-deal .world-tactic.selected{background:#b7ff5630}
+.world-deal-actions{flex-wrap:wrap;gap:7px}.world-concession{flex:1 0 100%}.world-deal-actions>.world-primary{width:100%;min-height:38px}
+.world-deal-secondary{gap:9px}.deal-links{display:flex;gap:9px;flex-wrap:wrap;border-top:1px solid #d6f4e624;margin-top:8px;padding-top:4px}.deal-links .world-text-link{margin:0}
+.deal-reveal{pointer-events:auto;align-self:flex-end;padding-bottom:6px}
+.deal-panel-hidden .world-stage{bottom:0!important;top:0!important}.deal-panel-hidden .world-overlay{justify-content:flex-end;align-items:flex-end;overflow:visible;max-height:none}
+.deal-panel-hidden .deal-reveal .scene-tool{background:#102d36e8;color:#d5ff91}.mode-deal .world-camera{display:flex}
+@media(max-width:759px),(max-aspect-ratio:21/20){
+ .mode-deal:not(.deal-panel-hidden) .world-stage{top:0;bottom:43dvh}
+ .mode-deal:not(.deal-panel-hidden) .world-overlay{inset:auto 0 72px;max-height:40dvh;overflow:auto;display:block;padding:0 10px;pointer-events:auto}
+ .world-card.world-deal{width:100%;max-height:none;padding:12px;background:#102e38ce}
+ .world-deal-top{flex-direction:row;align-items:center;gap:10px;padding-right:46px}.world-deal-confidence{width:110px;flex:none}
+ .world-deal-top h2{font-size:19px}.world-deal .world-tactic{min-height:34px}
+ .world-deal-actions{flex-wrap:nowrap}.world-concession{flex:1 1 45%}.world-deal-actions>.world-primary{width:auto}
+ .mode-deal .world-camera{position:absolute;bottom:calc(43dvh + 4px);left:0;padding:3px}
+ .mode-deal .world-tools{display:none}.mode-deal .world-render-status{bottom:6px}
+ .deal-panel-hidden .world-camera{bottom:60px}.deal-panel-hidden .world-overlay{inset:auto 8px 75px;padding:0}
+}
+@media(max-height:560px) and (min-width:760px) and (min-aspect-ratio:21/20){
+ .mode-deal .world-overlay{padding:61px 9px 60px}.world-card.world-deal{width:330px;padding:10px;max-height:100%}.world-deal-top{gap:3px}.world-deal-top h2{font-size:17px}.world-dialogue{margin:5px 0;padding:6px 8px}.world-dialogue p{font-size:10px}.world-deal .world-tactic{min-height:28px}.world-deal-actions{flex-wrap:nowrap}.world-concession{flex:1 1 auto}.world-deal-actions>.world-primary{width:auto;min-height:32px}
+}
+@media(max-width:620px){.world-screen .world-camera{display:flex}.world-camera .world-reset span{display:none}.title-scene-tools{top:8px;right:8px}.title-scene-status{right:8px;bottom:8px}.world-pin{font-size:9px;padding:5px 8px}.department-actions{max-width:100%}.title-menu{overflow:visible}}
