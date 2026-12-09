@@ -1,0 +1,88 @@
+# Changelog
+
+All notable user-visible changes to Startup Manager 2027 are tracked here. Versions follow the repository's package version. Dates use WAT; older development commits are grouped by the recorded package version. Planned work is not a release. See [SPEC.md](SPEC.md) for the living scope and competition requirements.
+
+## [Unreleased]
+
+### Documentation
+- Establish the product specification, release history, explicit feature status and proposed Founder League MVP.
+- Clarify that the Market/Competitors league is local AI competition, not a shared online player leaderboard.
+- Record server-authoritative ranking, privacy, fairness, competition acceptance criteria and remaining release gates. No online functionality has shipped in this change.
+
+## [2.1.3] — 2026-12-10
+
+Production baseline: [merge 1286027](https://github.com/joyadeniran/startup-manager/pull/2); [mobile change 5a1315f](https://github.com/joyadeniran/startup-manager/commit/5a1315fc07b78add98b63eb3d3e19571ab8f9e6d).
+
+### Changed
+- Rebuilt mobile portrait layouts with dedicated HUD, 3D scene, scrollable action sheet and navigation regions; retained landscape cinematic panels.
+- Improved safe-area handling, compact navigation, title screen, dialogs, touch targets, department previews and camera framing.
+- Added meeting roster access even when 3D participant pins are out of view; reduced projected label overlap.
+- Merged the immersive feature branch into main and deployed main to https://startupmanager-one.vercel.app/.
+
+### Verification
+- Engine (12 groups), integration (12), scene geometry (10), scene-status (6 host cases) and advisor regression tests passed in the Vercel QA sandbox.
+- Final Chromium mobile audit: 91 compatibility-mode layout checks across seven phone/tablet sizes and 26 WebGL Low checks across portrait/landscape, with zero detected overlay collisions or final interaction failures. The audit was run as a temporary sandbox script; the repository's existing browser suite is separate.
+- Production HTTP 200 verified for the v2.1.3 build. Physical iOS Safari, Android GPU performance and dedicated client-side crash monitoring remain outstanding. This is a controlled demo release, not an online competition release.
+
+## [2.1.2] — 2026-12-10
+
+Commits [6372d07](https://github.com/joyadeniran/startup-manager/commit/6372d07) and [40f099d](https://github.com/joyadeniran/startup-manager/commit/40f099d).
+
+### Added
+- Previous and next controls in cinematic talent market.
+- Explicit Auto, High, Medium, Low and 2D quality settings, saved with career preferences.
+- Actionable advisor recommendations from the inbox, executing existing engine transactions immediately with eligibility and affordability checks; scheduled consequences remain scheduled.
+- Participant profile dialogs in Deal Day without navigating away from the meeting.
+
+### Fixed
+- Talent search and filters update results without remounting the scene; corrected filter bindings.
+- Keyboard input handling, stale or duplicate recommendations, invalid investor selection and participant inspection navigation.
+
+### Verification
+- Engine, integration, advisor, scene and loading regressions passed. Chromium rendered five principal 3D scenes; production compatibility-mode navigation and search checks passed.
+
+## [2.1.1] — 2026-12-10
+
+Commit [6b6b170](https://github.com/joyadeniran/startup-manager/commit/6b6b170).
+
+### Fixed
+- Prevented shared scene-status updates from overwriting the canvas container, which caused frozen loading states on title, campus and management previews.
+- Added dedicated scene labels, module-loading timeout and fallback behavior.
+- Reframed Deal Day and replaced the central conversation panel with a translucent side panel; added hide/show controls, camera reset and department/participant links.
+- Added six scene-host regression cases.
+
+## [2.1.0] — 2026-12-09
+
+Development milestone [99bb4bf](https://github.com/joyadeniran/startup-manager/commit/99bb4bf); initially deployed as the immersive branch preview.
+
+### Added
+- Five procedural campus growth tiers, facility-driven upgrades and ten stylized location districts.
+- Twenty contextual 3D workspaces integrated with detailed management screens.
+- Actual company metrics in the 3D world, quality adaptation, touch/pinch interaction and reduced motion.
+- Repeatable 3D geometry tests and a Playwright browser acceptance suite.
+- Vercel static deployment configuration; retained original engine and local save format.
+
+## [2.0.0] — 2026-12-09
+
+Development commits [7f03a60](https://github.com/joyadeniran/startup-manager/commit/7f03a60), [02587f4](https://github.com/joyadeniran/startup-manager/commit/02587f4), [8f229ec](https://github.com/joyadeniran/startup-manager/commit/8f229ec).
+
+### Added
+- Ported original procedural Three.js waterfront, character geometry, animation, furniture, lighting and camera rigs into the game.
+- Living HQ command centre, live candidate/sales/market panels and cinematic Deal Day connected to actual simulation state.
+- Persistent renderer, local bundled Three.js runtime, automatic 2D compatibility fallback.
+
+## [1.3.0] — 2026-12-09
+
+[Living office and smarter negotiations](https://github.com/joyadeniran/startup-manager/commit/211c4988caf41c52051979184aeb50f6359e32d5).
+
+### Changed
+- Extended original vector office, character consistency and negotiation behavior.
+- Preserved deterministic company simulation, accounting, seeded rivals and browser saves.
+
+## Earlier illustrated/vector edition — 2026-12-09
+
+Commits [1a4f0d2](https://github.com/joyadeniran/startup-manager/commit/1a4f0d2), [4229348](https://github.com/joyadeniran/startup-manager/commit/4229348), [16331b0](https://github.com/joyadeniran/startup-manager/commit/16331b0).
+
+### Added
+- Initial playable browser career: founder setup, company operations, financial statements, recruitment, products, AI competitors, negotiations, events, War Room and saves.
+- Original vector-drawn portraits and venues replaced generated artwork; established twelve character identities and furnished isometric headquarters.

@@ -2,6 +2,14 @@
 
 A browser business-management game about building a company, backing your people, and closing the deals that shape your career. The immersive edition combines a procedural 3D waterfront headquarters, animated people and cinematic deal rooms with the original deterministic operating-company simulation. A 2D compatibility renderer remains available.
 
+## Product and release documentation
+
+- [SPEC.md](SPEC.md) — living product scope, current release inventory, proposed competition mode and acceptance gates.
+- [CHANGELOG.md](CHANGELOG.md) — release history and upcoming changes.
+- [CONTRACT.md](CONTRACT.md) — engine/state interfaces; [QA.md](QA.md) and [QA-3D.md](QA-3D.md) — test evidence.
+
+**Current baseline: v2.1.3.** The Market league ranks your local career against AI rivals; it is not an online player leaderboard. Online Founder League is proposed in the spec, not yet implemented.
+
 ## Immersive edition (2.1 — Living Enterprise)
 
 - The living HQ is the default command centre; the Management menu preserves every existing department and the detailed CEO dashboard.
