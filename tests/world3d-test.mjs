@@ -2,6 +2,7 @@
 // but replace GPU rendering and canvas painting. This is not a pixel or WebGL test.
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
+import {campusProfile,districtProfile} from '../dist/world-state.js';
 
 const source = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 const vendor = source('../dist/vendor/three.min.js');
@@ -41,9 +42,9 @@ const ctx=new Proxy({
 },{get:(o,k)=>k in o?o[k]:(()=>{})});
 const canvas=()=>({width:1,height:1,clientWidth:960,clientHeight:540,getContext:()=>ctx});
 const cnv=canvas();
-const createWorld=new Function('globalThis','document','devicePixelRatio','innerWidth','console',
-  core.replace(/^import[^\n]+\n/m,'').replace(/^export /gm,'')+'\nreturn createWorld;'
-)({THREE},{createElement:canvas},1,960,console);
+const createWorld=new Function('globalThis','document','devicePixelRatio','innerWidth','console','campusProfile','districtProfile',
+  core.replace(/^import[^\n]+\n/gm,'').replace(/^export /gm,'')+'\nreturn createWorld;'
+)({THREE},{createElement:canvas},1,960,console,campusProfile,districtProfile);
 
 const world=createWorld(cnv,{company:'Test Co',mode:'overview',preview:true});
 try{
@@ -76,8 +77,14 @@ try{
       assert.ok(!people.includes('candidate-1'),'candidate does not leak into HQ');
     }
   }
+  world.setOptions({mode:'overview',location:'Nairobi',employees:16,facilities:{engineering:2,sales:2,operations:2,boardroom:2}});
+  assert.equal(world.profile.tier,2);assert.equal(world.profile.extraFloors,2);assert.equal(world.district.name,'Nairobi');world.draw(3,world.shotFor('tower'),false,false);
+  world.setOptions({location:'Dubai',employees:55,facilities:{engineering:5,sales:5,operations:5,boardroom:5}});
+  assert.equal(world.profile.tier,4);assert.equal(world.profile.floors,9);assert.equal(world.district.name,'Dubai');world.draw(4,world.shotFor('district'),false,false);
+  world.setOptions({location:'Lagos',employees:2,facilities:{engineering:1,sales:1,operations:1,boardroom:1}});
+  assert.equal(world.profile.tier,0);assert.equal(world.district.name,'Lagos');world.draw(5,world.shotFor('overview'),false,false);
 }finally{world.destroy()}
-assert.equal(frames,7);
+assert.equal(frames,10);
 assert.ok(meshes>0);
 assert.ok(disposed,'renderer disposed');
 console.log('PASS: '+frames+' scene cases; '+meshes+' mesh observations; Three.js r'+world.revision);
