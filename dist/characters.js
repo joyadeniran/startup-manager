@@ -41,6 +41,7 @@ function escapeXML(value) {
   return String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
 function finite(value, fallback) { return Number.isFinite(Number(value)) ? Number(value) : fallback; }
+function clampLook(v){v=finite(v,0);return Math.max(-1,Math.min(1,v));}
 function num(value) { return Math.round(value * 1000) / 1000; }
 
 export function characterDetails(index = 0) {
@@ -252,6 +253,77 @@ function trousers(v,p,{pose='standing',step=0}={}){
   }
 }
 
+// Profile view, facing +x (flip mirrors it). Used for figures walking across a room.
+function sideLeg(v,p,angle,dark){
+  v.group(0,127,angle);
+  v.path('M-10-4L10-4L8 48L6 109L-7 109L-10 48Z',p.pants,OUTLINE,1);
+  if(dark)v.path('M-10-4L10-4L8 48L6 109L-7 109L-10 48Z','#00000026',null);
+  v.path('M2 2L0 43L-1 99',null,'#91a08c',.8,.35);
+  v.path('M-8 106L6 106L8 114L19 117Q22 122 17 123H-9Q-11 119-8 106Z','#293b35',OUTLINE,1);
+  v.path('M-9 121H16',null,'#718178',.9);
+  v.end();
+}
+function sideArm(v,p,angle,dark){
+  v.group(-1,58,angle);
+  v.path('M-7-3C3-6 10-1 9 10L9 34L0 37L-7 33Z',p.coat,OUTLINE,.95);
+  if(dark)v.path('M-7-3C3-6 10-1 9 10L9 34L0 37L-7 33Z','#00000022',null);
+  v.group(1,33,Math.max(-6,-angle*.6)-8);
+  v.path('M-6-2L7-2L6 27L-5 29Z',p.coat,OUTLINE,.9);
+  v.path('M-5 24L6 23L6 29L-5 30Z',p.polo?p.coatLight:p.shirt,OUTLINE,.6);
+  v.path('M-5 29L6 29L6 37Q2 42-3 38Z',p.skin,OUTLINE,.8);
+  v.end();v.end();
+}
+function sideHead(v,p,{blink,speaking,mouth,expression}){
+  const hair=p.cut==='silver'?'#b9b8a8':p.hair;
+  if(p.cut==='afro'||p.cut==='curls'||p.cut==='textured')v.ellipse(-3,12,p.cut==='afro'?25:22,p.cut==='afro'?22:20,hair,OUTLINE,.9);
+  if(p.cut==='braids'||p.cut==='waves')v.path('M-17 18Q-24 50-20 84Q-13 88-8 82Q-10 52-4 30Z',hair,OUTLINE,.9);
+  if(p.cut==='bob')v.path('M-18 16Q-23 40-15 54L-1 53Q-6 40-4 30Z',hair,OUTLINE,.9);
+  if(p.cut==='bun')v.ellipse(-13,-3,11,10,hair,OUTLINE,.85);
+  v.path('M-6 42L-7 55L7 55L6 42Z',p.shade,OUTLINE,.75);
+  v.path('M-17 20C-19 4-8-5 3-5C14-5 19 5 19 15L20 22L25 30L20 32L20 37C19 44 13 48 5 48C-4 48-11 44-14 36C-18 32-18 26-17 20Z',p.skin,OUTLINE,.95);
+  v.path('M-12 36C-6 44 2 47 8 47C0 44-6 40-9 33Z',p.shade,null,0,.5);
+  v.ellipse(-2,27,4,6,p.shade,OUTLINE,.8);
+  if(p.beard){const b=p.beard==='silver'?'#999b8a':p.hair;v.path(p.beard==='goatee'?'M11 43Q15 48 19 42L19 39Q15 42 11 41Z':'M-1 33Q2 45 8 48Q16 48 20 40L19 36Q13 41 6 38Q2 36 1 31Z',b,null,0,.85);}
+  const concerned=expression==='concerned',happy=expression==='happy';
+  v.path(concerned?'M8 19L16 21':'M8 20Q12 18 16 20',null,p.hair,1.8);
+  if(blink)v.path('M10 26Q13 28 16 26',null,OUTLINE,1.1);
+  else{v.path('M10 26Q13 23 16 26Q13 28 10 26Z','#f3ebd9',OUTLINE,.7);v.ellipse(14,25.7,1.6,1.9,p.eyes);v.ellipse(14.4,25.1,.45,.45,'#fff8e7');}
+  const lip=p.feminine?'#965b53':'#704838';
+  if(speaking&&mouth>.35)v.path('M13 39Q17 38 20 39Q18 44 14 42Z','#533c35',lip,.7);
+  else v.path(happy?'M12 39Q16 42 19 38':concerned?'M12 41Q16 38 19 40':'M12 40Q16 41 19 39',null,lip,1.25);
+  v.path(`M-18 24C-21 4-9-7 4-6C15-6 21 2 20 13L15 11C9 12 4 11-1 15L-4 26L-11 ${p.cut==='crop'||p.cut==='fade'?30:36}Q-17 31-18 24Z`,hair,OUTLINE,.9);
+  v.path('M-12 6Q0 0 12 3M-15 16Q-6 10 2 12',null,p.hairLight,1.2,.7);
+  if(p.glasses){const wire=p.glasses==='round'?'#ad9871':'#374741';v.ellipse(14,26,4.6,4.2,'none',wire,1.1);v.path('M10 25L1 24',null,wire,1);}
+  if(p.earrings)v.ellipse(-2,34,2.2,3.2,'none',GOLD,1.2);
+}
+function sideFigure(v,p,o){
+  sideLeg(v,p,-o.step,true);sideArm(v,p,o.step*.9,true);
+  sideLeg(v,p,o.step,false);
+  v.path('M-15 50Q-21 58-20 74L-17 121L-17 136Q0 140 17 136L17 121L19 74Q21 56 11 50Z',p.coat,OUTLINE,1.05);
+  v.path('M5 48L13 52L11 62L4 55Z',p.polo?p.coatLight:p.shirt,OUTLINE,.7);
+  v.path('M11 56L16 84M-14 96Q0 100 17 96',null,p.coatShade,.9,.6);
+  v.group(0,o.headBob,o.speaking?Math.sin(o.time*1.8)*.7:0);sideHead(v,p,o);v.end();
+  sideArm(v,p,-o.step*.9,false);
+}
+// Rear view, used when a figure walks away from the camera.
+function backTorso(v,p){
+  const s=p.feminine?29:32;
+  v.path(`M-9 48L-${s} 56Q-36 61-33 76L-24 121L-24 135Q0 140 24 135L24 121L33 76Q36 61 ${s} 56L9 48Z`,p.coat,OUTLINE,1.05);
+  v.path('M-8 43L-9 53Q0 57 9 53L8 43Z',p.shade,OUTLINE,.75);
+  v.path('M-11 50Q0 56 11 50L12 55Q0 61-12 55Z',p.coatLight,OUTLINE,.7);
+  v.path('M0 58V134M-22 96Q0 101 22 96',null,p.coatShade,.9,.7);
+  v.path('M-27 64Q-14 70-10 92M27 64Q14 70 10 92',null,p.coatShade,.8,.5);
+}
+function backHead(v,p){
+  v.ellipse(-20.5,27.5,4.1,6.4,p.shade,OUTLINE,.8);v.ellipse(20.5,27.5,4.1,6.4,p.shade,OUTLINE,.8);
+  v.path('M-20 24C-21 6-12-5 0-5C12-5 21 6 20 24L19 36C17 44 10 48 0 48C-10 48-17 44-19 36Z',p.shade,OUTLINE,.95);
+  if(p.cut==='afro'||p.cut==='curls'||p.cut==='textured')v.ellipse(0,12,p.cut==='afro'?27:24,p.cut==='afro'?23:21,p.hair,OUTLINE,.9);
+  const nape=p.cut==='silver'?30:36;
+  v.path(`M-21 26C-23 5-12-6 0-6C12-6 23 5 21 26L19 ${nape}Q0 ${nape+6}-19 ${nape}Z`,p.cut==='silver'?'#b9b8a8':p.hair,OUTLINE,.9);
+  v.path('M-14 4Q0-2 14 4M-17 16Q0 10 17 16M-16 28Q0 23 16 28',null,p.hairLight,1.2,.7);
+  if(['bob','braids','waves','bun','curls'].includes(p.cut))hairBack(v,p);
+  if(p.earrings){v.ellipse(-21,33,2.2,3.2,'none',GOLD,1.2);v.ellipse(21,33,2.2,3.2,'none',GOLD,1.2);}
+}
 function torso(v,p){
   const s=p.feminine?29:32;
   v.path(`M-9 48L-${s} 56Q-36 61-33 76L-24 121L-24 135Q0 140 24 135L24 121L33 76Q36 61 ${s} 56L9 48Z`,p.coat,OUTLINE,1.05);
@@ -312,21 +384,29 @@ function character(v,index,options={}){
   let leftUpper=4,rightUpper=4,leftLower=0,rightLower=0;
   let leftGesture=false,rightGesture=false;
   if(moving){leftUpper=step*.9;rightUpper=-step*.9;leftLower=-5;rightLower=-5;}
-  if(seated){leftUpper=8;rightUpper=8;leftLower=65;rightLower=65;}
+  if(seated){leftUpper=8;rightUpper=8;leftLower=65;rightLower=65;
+    // Typing: small alternating forearm strokes over the desk.
+    if(options.typing&&!options.reduceMotion){leftLower+=Math.sin(time*11+index)*5;rightLower+=Math.sin(time*12.5+index*1.7)*5;}}
   if(pose==='presenting'||speaking){
     rightUpper=17+Math.sin(time*2.3+index)*3;
     rightLower=-91-Math.sin(time*2.3+index)*8;
     rightGesture=true;
   }
   v.group(0,offset);
+  if(options.side&&!seated){v.group(0,bob);sideFigure(v,p,{step:step*1.7,time,speaking,blink,mouth,expression,headBob:moving?-Math.abs(Math.sin(phase))*.6:0});v.end();v.end();return;}
   trousers(v,p,{pose,step});
   v.group(0,bob);
+  const back=Boolean(options.back);
+  if(back){arm(v,p,-1,leftUpper,leftLower,false);arm(v,p,1,rightUpper,rightLower,false);backTorso(v,p);v.group(0,moving?Math.abs(Math.sin(phase))*-.6:0);backHead(v,p);v.end();v.end();v.end();return;}
   hairBack(v,p);
   // Shoulder sleeves sit behind the torso; articulated forearms remain readable.
   arm(v,p,-1,leftUpper,leftLower,leftGesture);
   arm(v,p,1,rightUpper,rightLower,rightGesture);
   torso(v,p);
-  v.group(0,speaking?Math.sin(time*2.4)*.35:0,speaking?Math.sin(time*1.8)*.7:0);
+  // Listeners nod in agreement; gaze turns the head slightly toward a speaker.
+  const nod=options.nod&&!options.reduceMotion&&!speaking?Math.max(0,Math.sin(time*3.4+index))*1.6:0;
+  const look=options.reduceMotion?0:clampLook(options.look)*1.4;
+  v.group(look,(speaking?Math.sin(time*2.4)*.35:0)+nod,speaking?Math.sin(time*1.8)*.7:look*.6);
   face(v,p,{blink,speaking,mouth,expression});v.end();
   v.end();v.end();
 }

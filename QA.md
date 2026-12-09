@@ -1,7 +1,7 @@
 # Independent integration audit
 
 {
-  "generatedAt": "2026-12-09T20:10:00.774Z",
+  "generatedAt": "2026-12-09T20:27:33.386Z",
   "passed": 12,
   "failed": 0,
   "outcomes": [
@@ -69,66 +69,10 @@
       "detail": {
         "strategy": "prudent",
         "day": 1095,
-        "cash": 2769766.59,
-        "revenue": 175374.69,
-        "profit": 108620.02,
-        "customers": 774,
-        "employees": 3,
-        "ownership": 100,
-        "changedRivals": 8,
-        "rivalStatuses": [
-          "Nexa:active",
-          "Kora Systems:active",
-          "Flux:active",
-          "Arcstone:active",
-          "Swiftly:active",
-          "Orbit Works:active",
-          "Stratum:active",
-          "Bloom:active"
-        ],
-        "ledgerEntries": 5359,
-        "news": 220,
-        "achievements": 8
-      }
-    },
-    {
-      "test": "36-month growth strategy, daily accounting and market invariants",
-      "passed": true,
-      "detail": {
-        "strategy": "growth",
-        "day": 1095,
-        "cash": 4529417.67,
-        "revenue": 326078,
-        "profit": 203251.91,
-        "customers": 2229,
-        "employees": 5,
-        "ownership": 100,
-        "changedRivals": 8,
-        "rivalStatuses": [
-          "Nexa:active",
-          "Kora Systems:active",
-          "Flux:active",
-          "Arcstone:active",
-          "Swiftly:active",
-          "Orbit Works:active",
-          "Stratum:active",
-          "Bloom:active"
-        ],
-        "ledgerEntries": 5427,
-        "news": 220,
-        "achievements": 10
-      }
-    },
-    {
-      "test": "36-month stress strategy, daily accounting and market invariants",
-      "passed": true,
-      "detail": {
-        "strategy": "stress",
-        "day": 1095,
-        "cash": 1525899.77,
-        "revenue": 142074.25,
-        "profit": 44705.13,
-        "customers": 414,
+        "cash": 2893354.69,
+        "revenue": 155410.09,
+        "profit": 99522.09,
+        "customers": 723,
         "employees": 2,
         "ownership": 100,
         "changedRivals": 8,
@@ -142,7 +86,63 @@
           "Stratum:active",
           "Bloom:active"
         ],
-        "ledgerEntries": 5521,
+        "ledgerEntries": 5418,
+        "news": 220,
+        "achievements": 8
+      }
+    },
+    {
+      "test": "36-month growth strategy, daily accounting and market invariants",
+      "passed": true,
+      "detail": {
+        "strategy": "growth",
+        "day": 1095,
+        "cash": 4596237.81,
+        "revenue": 337437.23,
+        "profit": 202617.1,
+        "customers": 2305,
+        "employees": 7,
+        "ownership": 100,
+        "changedRivals": 8,
+        "rivalStatuses": [
+          "Nexa:active",
+          "Kora Systems:active",
+          "Flux:active",
+          "Arcstone:active",
+          "Swiftly:active",
+          "Orbit Works:active",
+          "Stratum:active",
+          "Bloom:active"
+        ],
+        "ledgerEntries": 5455,
+        "news": 220,
+        "achievements": 10
+      }
+    },
+    {
+      "test": "36-month stress strategy, daily accounting and market invariants",
+      "passed": true,
+      "detail": {
+        "strategy": "stress",
+        "day": 1095,
+        "cash": 1479918.51,
+        "revenue": 119827.67,
+        "profit": 34111.02,
+        "customers": 415,
+        "employees": 2,
+        "ownership": 100,
+        "changedRivals": 8,
+        "rivalStatuses": [
+          "Nexa:active",
+          "Kora Systems:active",
+          "Flux:active",
+          "Arcstone:active",
+          "Swiftly:bankrupt",
+          "Orbit Works:active",
+          "Stratum:active",
+          "Bloom:active"
+        ],
+        "ledgerEntries": 5489,
         "news": 220,
         "achievements": 7
       }
@@ -152,7 +152,7 @@
       "passed": true,
       "detail": {
         "day": 1095,
-        "cash": 2791358.96
+        "cash": 2561611.67
       }
     },
     {
