@@ -9,7 +9,8 @@
       "/",
       "/api/league/*",
       "/api/analytics",
-      "/api/superadmin/*"
+      "/api/superadmin/*",
+      "/api/player/*"
     ],
     "html_handling": "none"
   },
@@ -18,6 +19,10 @@
       {
         "name": "LEAGUE",
         "class_name": "FounderLeague"
+      },
+      {
+        "name": "PLAYER_ACCOUNTS",
+        "class_name": "PlayerCloud"
       }
     ]
   },
@@ -26,6 +31,12 @@
       "tag": "league-v1",
       "new_sqlite_classes": [
         "FounderLeague"
+      ]
+    },
+    {
+      "tag": "player-cloud-v1",
+      "new_sqlite_classes": [
+        "PlayerCloud"
       ]
     }
   ],
@@ -42,7 +53,11 @@
     "redact_query_string": true
   },
   "vars": {
-    "MIRA_TRACING": "enabled"
+    "MIRA_TRACING": "enabled",
+    "PLAYER_ACCOUNTS_ORIGIN": "https://startupmanager.app",
+    "PLAYER_GOOGLE_CLIENT_ID": "241769233272-5cc00dkpagim4v3ieok4fq2as9o0gf66.apps.googleusercontent.com",
+    "PLAYER_SIGNIN_AUDIENCE": "pilot",
+    "PLAYER_ACCOUNTS_ENABLED": "true"
   },
   "keep_vars": true,
   "ratelimits": [
@@ -51,6 +66,14 @@
       "namespace_id": "78202701",
       "simple": {
         "limit": 30,
+        "period": 60
+      }
+    },
+    {
+      "name": "PLAYER_LIMIT",
+      "namespace_id": "78202702",
+      "simple": {
+        "limit": 60,
         "period": 60
       }
     }

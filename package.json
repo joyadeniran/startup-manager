@@ -21,6 +21,10 @@
     "verify:release": "node scripts/verify-release.mjs",
     "test:league:local": "node scripts/verify-release.mjs --http-only",
     "test:superadmin": "node tests/superadmin-test.mjs",
-    "test:superadmin:http": "node tests/superadmin-http-test.mjs"
+    "test:superadmin:http": "node tests/superadmin-http-test.mjs",
+    "test:player-auth": "node tests/player-auth-test.mjs"
+  },
+  "dependencies": {
+    "jose": "6.3.1"
   }
 }

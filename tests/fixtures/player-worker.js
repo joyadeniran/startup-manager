@@ -1,0 +1,33 @@
+// Local test entrypoint only. Never referenced by wrangler.json and never deployed.
+import worker,{FounderLeague,PlayerCloud} from '../../server/worker.js';
+import {handlePlayer} from '../../server/player-cloud.js';
+import {authParams,googleStart,random,verifyIdentity} from '../../server/player-auth.js';
+import {generateKeyPair,SignJWT} from 'jose';
+
+export {FounderLeague,PlayerCloud};
+const pair=generateKeyPair('RS256');
+let rotatedKey;
+export default {async fetch(req,env,ctx){
+ const u=new URL(req.url);
+ if(u.hostname==='localhost'&&u.pathname==='/__test/google'&&env.PLAYER_TEST_FIXTURE==='local-only'){
+  const origin=env.PLAYER_ACCOUNTS_ORIGIN,state=u.searchParams.get('state');
+  if(!/^http:\/\/127\.0\.0\.1:\d+$/.test(origin)||!(/^[a-f0-9]{64}$/).test(state||''))return new Response(null,{status:400});
+  const callback=origin+'/api/player/callback?state='+state+'&code=fixture-a-'+random();
+  return new Response('<!doctype html><script>location.replace('+JSON.stringify(callback)+')</script>',{headers:{'Content-Type':'text/html'}});
+ }
+ if(!u.pathname.startsWith('/api/player/'))return worker.fetch(req,env,ctx);
+ if(u.hostname!=='127.0.0.1'||env.PLAYER_TEST_FIXTURE!=='local-only')return new Response(null,{status:404});
+ const e=Object.create(env);
+ if(req.headers.get('X-Fixture-Rotated')==='yes')e.PLAYER_SESSION_KEY=(rotatedKey??=random());
+ if(req.headers.get('X-Fixture-Pilot')==='yes'){e.PLAYER_SIGNIN_AUDIENCE='pilot';e.PLAYER_PILOT_EMAIL='pilot@example.test';}
+ return handlePlayer(req,e,{start:async(cfg,state)=>{
+  const provider=new URL(await googleStart(cfg,state));
+  const mock=new URL('/__test/google','http://localhost:'+new URL(cfg.origin).port);mock.search=provider.search;return mock.toString();
+ },exchange:async(cfg,code,state)=>{
+  if(!/^fixture-[ab]-[a-z0-9]{4,80}$/.test(code))throw Error('Rejected fixture authorization');
+  const {nonce}=await authParams(cfg,state),{privateKey,publicKey}=await pair;
+  const jwt=await new SignJWT({nonce,email:code.split('-')[1]==='a'?'pilot@example.test':'other@example.test',email_verified:true}).setProtectedHeader({alg:'RS256'}).setIssuer('https://accounts.google.com').setAudience(cfg.client)
+   .setSubject(code.split('-')[1]).setIssuedAt().setExpirationTime('5m').sign(privateKey);
+  return verifyIdentity(jwt,cfg.client,nonce,publicKey,cfg.pilotEmail);
+ }});
+}};
