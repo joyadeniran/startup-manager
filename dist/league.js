@@ -4,7 +4,7 @@ const telemetry=createTelemetry('ranked');
 import {mountImmersive} from './world3d.js?v=2.1.3';
 import {tourStore,tutorialStep,tourLabel,showTour,clearTour,revealTourTarget,attachFieldHints,JOIN_HINTS} from './tutorial.js?v=1';
 const root=document.querySelector('#league'),notice=document.querySelector('#notice'),dialog=document.querySelector('#profile');
-telemetry.init();
+telemetry.init();telemetry.watch(root);
 let league=null,entry=null,view='hq',scene=null,busy=false,pending=null,online=false,graphics='low',brief=null,rankedTour=null,tourEntryId=null;
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=x=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(Number(x)||0);

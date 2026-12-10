@@ -11,7 +11,7 @@ import {tourStore,tutorialStep,tourLabel,showTour,clearTour,revealTourTarget,att
 import {campusProfile,districtProfile,WORKSPACE_SCENES} from './world-state.js';
 
 const $=(q)=>document.querySelector(q);
-const root=$('#app'),modalRoot=$('#modal-root');telemetry.init();
+const root=$('#app'),modalRoot=$('#modal-root');telemetry.init();telemetry.watch(root);
 const stored=loadAuto();
 let game=stored||createGame({founderName:'Joy Adeniran',companyName:'Aster Labs',industry:'SaaS',location:'Lagos',capital:180000,seed:2027});
 let offlineTour=tourStore('offline',game.id);

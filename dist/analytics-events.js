@@ -22,7 +22,7 @@ export const MODES=['offline','ranked'];
 export const VIEWPORTS=['small','medium','large'];
 export const MAX_BATCH=8;
 export function validEvent(e){
- return !!e&&typeof e==='object'&&!Array.isArray(e)&&Object.keys(e).length===4&&['mode','event','detail','viewport'].every(k=>Object.hasOwn(e,k))&&MODES.includes(e.mode)&&Object.hasOwn(EVENT_DETAILS,e.event)&&EVENT_DETAILS[e.event].includes(e.detail)&&VIEWPORTS.includes(e.viewport);
+ return !!e&&typeof e==='object'&&!Array.isArray(e)&&Object.keys(e).length===4&&['mode','event','detail','viewport'].every(k=>Object.hasOwn(e,k))&&['mode','event','detail','viewport'].every(k=>typeof e[k]==='string')&&MODES.includes(e.mode)&&Object.hasOwn(EVENT_DETAILS,e.event)&&EVENT_DETAILS[e.event].includes(e.detail)&&VIEWPORTS.includes(e.viewport);
 }
 export function timeBucket(n){return n===1?'1':n<=7?'2-7':n<=30?'8-30':'31+'}
 export function milestones(before,after){return [7,30,90,365].filter(n=>before<n&&after>=n).map(String)}
