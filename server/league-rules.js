@@ -9,7 +9,7 @@ export function label(x){if(!str(x,48))reject(400,'Use a name of 1–48 characte
 const n=(a,b)=>x=>typeof x==='number'&&Number.isFinite(x)&&x>=a&&x<=b;
 const id=x=>str(x),choice=(...xs)=>x=>xs.includes(x);
 const schemas=Object.freeze({
- hire:{id,salary:n(500,100000),equity:n(0,5)},scout:{id},train:{id},dismiss:{id},promote:{id},promise:{id},renew:{id},assign:{id,department:x=>str(x,50)},
+ hire:{id,salary:n(500,100000),equity:n(0,25)},scout:{id},train:{id},dismiss:{id},promote:{id},promise:{id},renew:{id},assign:{id,department:x=>str(x,50)},
  improveProduct:{id},launch:{id},retireProduct:{id},setPrice:{id,price:n(5,10000)},buildProduct:{name:x=>str(x,60),price:n(5,10000),budget:n(5000,1000000),complexity:choice(1,2,3)},
  campaign:{channel:choice('Search advertising','Content marketing','Referral programme','Email marketing'),budget:n(250,1000000),duration:n(7,90)},setBudget:{key:choice('marketing'),value:n(0,1000000)},
  advanceLead:{id},infrastructure:{},compliance:{},research:{},upgradeFacility:{facility:choice('engineering','sales','operations','boardroom')},

@@ -1,4 +1,4 @@
-// End-to-end offline play and background cloud sync (2.2.0-beta.4), against the isolated local Worker.
+// End-to-end offline play and background cloud sync (2.2.0-beta.5), against the isolated local Worker.
 // Covers: offline start from the service-worker cache, offline progress saved locally, upload on reconnect,
 // a two-device conflict that keeps both careers, and the stale-tab guard.
 import assert from 'node:assert/strict';

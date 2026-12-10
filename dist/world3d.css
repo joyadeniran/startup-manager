@@ -372,5 +372,5 @@
 
 /* Compact interval labels stay readable even with native mobile select constraints. */
 .world-continue select{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23a9c1c1' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 3px center;background-size:8px 5px;padding:0 12px 0 3px;text-overflow:clip;white-space:nowrap}
-/* 2.2.0-beta.4: 2D compatibility mode has no camera zoom, so its zoom controls are hidden (F20). */
+/* 2.2.0-beta.5: 2D compatibility mode has no camera zoom, so its zoom controls are hidden (F20). */
 html[data-renderer="2d"] [data-action="worldZoom"]{display:none!important}

@@ -1,7 +1,7 @@
 # Startup Manager 2027: product specification
 
 **Status:** living document, the single source of truth for what is shipped, what is in pilot and what is planned.
-**Last updated:** 10 December 2026 (WAT), for release candidate **2.2.0-beta.4**.
+**Last updated:** 11 December 2026 (WAT), for release candidate **2.2.0-beta.5**.
 
 ## 0. Release identity (read this first)
 
@@ -9,7 +9,7 @@
 | --- | --- |
 | Official game | https://startupmanager.app/ (Cloudflare Worker `startup-manager-league` with static assets) |
 | Release branch | `feature/founder-league`. Cloudflare Native Builds deploys this branch automatically, so changes land through reviewed pull requests only. |
-| Deployed revision | `e311fd7` (2.2.0-beta.3 plus the owner-only Google sign-in pilot). 2.2.0-beta.4 is a candidate until its PR is merged. |
+| Deployed revision | `a82c247` (2.2.0-beta.4, PR #5, merged 11 December 2026). 2.2.0-beta.5 is a candidate until its PR is merged. |
 | `main` | Stale at `8e008f1` (2.1.3). It does not contain the Worker, accounts or ranked services. Do not audit or deploy from `main` until it is brought up to the release branch. |
 | Older hosts | https://startupmanager-one.vercel.app/ and GitHub Pages serve the 2.1.3 edition from `main`. They are historical. |
 | Saves and origins | Careers are stored per website origin. A career on the Vercel host does not appear on startupmanager.app. Move it with Settings, Export JSON backup, then Import JSON save on the other site. |
@@ -74,7 +74,16 @@ The Market overlay and League view use `rankings(state, by)` in `dist/engine.js`
 - Ranked play keeps its own rule: any ended state is elimination.
 
 ### 4.5 Confirmations
-Dismissing an employee, discontinuing a product, taking a rescue round, winding down and deleting a save each require confirmation that names the consequence, using the engine's own preview of the outcome.
+Dismissing an employee, discontinuing a product, taking a rescue round, winding down, deleting a save and making a cautioned equity offer (§4.6) each require confirmation that names the consequence, using the engine's own preview of the outcome.
+
+### 4.6 Balance decisions (owner, 11 December 2026)
+- **Equity is the founder's choice.** A hire can be offered 0 to 25% (`EQUITY_OFFER_LIMIT`), solo and ranked. Each extra point lowers the candidate's minimum salary by $90 a month and dilutes every holder. There is no cap on the total employee pool. The game only cautions (`equityCaution`):
+  - a single grant above 4.26%, the 75th percentile first-hire grant in Carta's H1 2026 State of Startup Compensation (median 1.75%);
+  - a single grant of 10% or more, which Carta treats as founder-level equity (stronger caution);
+  - a team pool above 20% after the grant, the top of the 13 to 20% that startups usually reserve.
+  The caution updates as the founder types and a cautioned offer needs confirmation.
+- **Sales pipeline:** advancing a lead stays instant. This is a simulation; players are not asked to wait days between stages.
+- **Promotions:** a founder can promote anyone at any time.
 
 ## 5. Saves on this device (storage v2, 2.2.0-beta.4)
 
@@ -171,13 +180,13 @@ Status of every finding from the two December 10 audits: Claude's (C) and the Ch
 | C | Calendar showed blank event rows | Fixed (shows decision deadlines) | |
 | C | Space advanced time when the 3D view had focus | Fixed | |
 | C | Unbounded ledger growth, per-frame pin layout reads, permanent 2D after WebGL context loss, no security headers, missing sound toggle at 360 px, small touch targets, contrast | Open | |
-| C | Free lead acceleration, promotion morale lever, uncapped equity grants | Open, balance decision | §9 |
+| C | Free lead acceleration, promotion morale lever, uncapped equity grants | Decided 11 December 2026: leads and promotions unchanged by design; equity is the founder's choice with cautions | §4.6 |
 
 ## 9. Open decisions (owner)
 
 1. Provision the organizer credential and open the first season (F04).
 2. Decided 10 December 2026: cloud sign-in opens to everyone with beta.4.
-3. Balance: cost or pacing for advancing leads, promotion frequency, a cap on total employee equity.
+3. Decided 11 December 2026: see §4.6.
 4. Ranked fairness: valuation includes cash, so raising money lifts the proposed founder-equity score; decide before the first scored season.
 5. Bring `main` up to the release branch, or retire it.
 
