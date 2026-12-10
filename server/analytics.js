@@ -1,4 +1,5 @@
 import {validEvent,MAX_BATCH} from '../dist/analytics-events.js';
+import {metricsStub} from './gameplay-metrics.js';
 const HEADERS={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
 const response=status=>new Response(null,{status,headers:HEADERS});
 export async function collectAnalytics(req,env){
@@ -6,7 +7,7 @@ export async function collectAnalytics(req,env){
  if(req.method!=='POST')return response(405);
  if(req.headers.get('Sec-GPC')==='1'||req.headers.get('DNT')==='1')return response(204);
  if(req.headers.get('Origin')!==new URL(req.url).origin||req.headers.get('Sec-Fetch-Site')==='cross-site')return response(403);
- if(!env.GAME_ANALYTICS?.writeDataPoint||!env.ANALYTICS_LIMIT?.limit)return response(503);
+ if(!env.LEAGUE?.get||!env.ANALYTICS_LIMIT?.limit)return response(503);
  if(!req.headers.get('Content-Type')?.toLowerCase().startsWith('application/json'))return response(415);
  if(Number(req.headers.get('Content-Length')||0)>4096)return response(413);
  try{
@@ -19,7 +20,7 @@ export async function collectAnalytics(req,env){
   let b;try{b=JSON.parse(new TextDecoder().decode(bytes))}catch{return response(400)}
   if(!b||Object.keys(b).length!==1||!Array.isArray(b.events)||!b.events.length||b.events.length>MAX_BATCH||!b.events.every(validEvent))return response(400);
   // Only enumerated dimensions and the server-owned version. No IP, cookie, name, URL, user ID or free text.
-  for(const e of b.events)env.GAME_ANALYTICS.writeDataPoint({indexes:[e.event],blobs:[e.mode,e.event,e.detail,e.viewport,'2.2.0-beta.3'],doubles:[1]});
-  return response(204);
+  const r=await metricsStub(env).fetch('https://internal.invalid/__metrics/collect',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({events:b.events})});
+  return response(r.status===204?204:r.status===429?429:503);
  }catch{return response(503)}
 }

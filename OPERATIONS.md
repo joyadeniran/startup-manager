@@ -34,3 +34,5 @@ Public career play is free and requires no account. Private competition is separ
 See [DEPLOY-CI.md](DEPLOY-CI.md) and [ANALYTICS.md](ANALYTICS.md). Cloudflare RUM auto-install is enabled; Git provider authorization is blocked at the account connection step (HTTP 404/8000008). Release gate and aggregate gameplay telemetry are prepared; source not yet published. Keep current production namespace and domain unchanged.
 
 Release gate passed. Native Builds remains blocked by GitHub app authorization, not a paid-plan requirement. See DEPLOY-CI.md for evidence and setup.
+
+Analytics recovery: the native build failed only at publication because Analytics Engine was not enabled. The new storage path uses an isolated existing-namespace object and the same free-tier account. See ANALYTICS.md and DEPLOY-CI.md; organizer token remains required, no production data tests or paid activation performed.

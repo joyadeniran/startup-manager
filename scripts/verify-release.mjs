@@ -16,8 +16,18 @@ try{
  let ready=false;for(let i=0;i<90;i++){if(child.exitCode!==null)break;try{const r=await fetch(url+'/api/league/season',{signal:AbortSignal.timeout(1000)});if(r.ok){ready=true;break}}catch{}await new Promise(r=>setTimeout(r,1000))}
  if(!ready)throw Error('Isolated local Worker failed to start. '+diagnostics.replaceAll(secret,'[local test secret]'));
  run(npm,['run','test:league:http'],{...process.env,LEAGUE_URL:url,LEAGUE_ADMIN_TOKEN:secret});
- const r=await fetch(url+'/api/analytics',{method:'POST',headers:{Origin:url,'Content-Type':'application/json'},body:JSON.stringify({events:[{mode:'offline',event:'tutorial_step',detail:'hq',viewport:'small'}]})});if(r.status!==204)throw Error('Local analytics integration HTTP '+r.status);
- console.log('PASS real local analytics endpoint');
+ const e={mode:'offline',event:'tutorial_step',detail:'hq',viewport:'small'};
+ const analytics=events=>fetch(url+'/api/analytics',{method:'POST',headers:{Origin:url,'Content-Type':'application/json'},body:JSON.stringify({events})});
+ const report=token=>fetch(url+'/api/league/admin/gameplay',{method:'POST',headers:{Origin:url,'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:'{}'});
+ const ranked=()=>fetch(url+'/api/league/admin/stats',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+secret},body:'{}'}).then(r=>r.json());
+ const before=await ranked();
+ const r=await analytics([e,e]);if(r.status!==204)throw Error('Local analytics integration HTTP '+r.status);
+ if((await analytics([e])).status!==204)throw Error('Repeated analytics write failed');
+ if((await report()).status!==401)throw Error('Unauthenticated gameplay report exposed');
+ const response=await report(secret),j=await response.json();if(!response.ok||!j.ok||j.metrics.daily.length!==1||j.metrics.daily[0].count!==3||j.metrics.counts.length!==1||j.metrics.counts[0].count!==3)throw Error('Aggregate counts wrong: '+JSON.stringify(j));
+ const denied=await fetch(url+'/__metrics/read');if(denied.ok)throw Error('Internal metrics route exposed');
+ const after=await ranked();for(const k of ['invites','used','actions','active24h'])if(before.stats[k]!==after.stats[k])throw Error('Analytics changed ranked data');
+ console.log('PASS real local analytics endpoint, durable aggregate counts, private report and unchanged ranked state');
 }finally{try{if(process.platform==='win32')child.kill();else process.kill(-child.pid,'SIGTERM')}catch{}await new Promise(r=>setTimeout(r,500));rmSync(dir,{recursive:true,force:true})}
 if(!process.argv.includes('--http-only'))run(npx,['--yes','wrangler@4.173.0','deploy','--dry-run','--outdir',join(tmpdir(),'sm27-release-bundle')]);
 console.log('PASS release gate');

@@ -44,12 +44,6 @@
     "MIRA_TRACING": "enabled"
   },
   "keep_vars": true,
-  "analytics_engine_datasets": [
-    {
-      "binding": "GAME_ANALYTICS",
-      "dataset": "startup_manager_gameplay_v1"
-    }
-  ],
   "ratelimits": [
     {
       "name": "ANALYTICS_LIMIT",

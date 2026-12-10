@@ -3,27 +3,11 @@
 ## Website (live Cloudflare configuration)
 Cloudflare Web Analytics (RUM) was enabled via the account API for startupmanager.app on 2026-12-10 with auto_install=true. Dashboard: https://dash.cloudflare.com/783c14aa1a933197f768a14e88a638e3/web-analytics . Real-visit ingestion still needs verification; CDN request counts are not player counts. This service measures traffic, broad geography, devices, sources and Core Web Vitals. No paid plan activated.
 
-## Gameplay (beta.3 source; deployment pending)
-Optional explicit opt-in via title, Management and ranked header; local preference is independent of saves. Honor GPC/DNT. No persistent player ID, cookie, precise location, name, alias, company ID, IP, free text, URL, payload or save is written. IP is a transient abuse-limit key only. Event dataset startup_manager_gameplay_v1; mode=offline/ranked, event and detail fixed allowlists, coarse viewport small/medium/large, server release version. Maximum 8 per request, 120 per page, 10s batching, approximate 30 requests/min/IP, fail closed on missing binding. Client network failures don't affect gameplay and no retries. Cloudflare Engine retains events three months. Free tier quotas apply; separate request quota also applies. No fingerprinting or session recordings. Client-reported events are directional, not audited official data. Session starts estimate opted-in tab/mode starts; returning flag is a local boolean, not retention cohorts or distinct people. Engagement thresholds use visible time. Career starts may include repeat attempts. No historic gameplay backfill.
+## Gameplay (beta.3 storage fix; deployment pending)
+Cloudflare's first native build passed release tests but deployment failed with code 10089 (Analytics Engine not enabled). Dashboard dataset creation repeatedly failed for the owner, and the supported API has no dataset activation endpoint available to this connection. Rather than require billing access or a paid plan, use a separate named SQLite-backed Durable Object instance (gameplay-metrics-v1) in the existing LEAGUE namespace; the season-01 instance and its rows are unchanged. No new binding, namespace or migration. Store daily aggregate counts keyed by UTC day, mode, event, detail and viewport, not individual event records. Atomic increments, 5,000 accepted events per UTC day (maximum about 10,000 counter/budget row writes before index overhead and cleanup), 8 events per batch, 120 per page, 30 requests/min/IP, and rolling 30-day retention with expired counts deleted on next collection/read. Free quotas are shared across the account, so monitor usage. No guarantee against request-quota exhaustion. Analytics fails closed without affecting gameplay logic. No raw events, IP, credentials, IDs, names, free text or save contents are stored; transient IP is used only for rate limiting. Consent remains off by default and respects GPC/DNT. No synthetic production events or backfill.
 
-## Report queries
-Query Cloudflare Analytics Engine SQL API with an account Analytics Read permission or authorized MCP connector; do not embed read credentials in a browser. Table appears after first event. Queries account for provider sampling.
-
-```sql
-SELECT blob1 AS mode, blob2 AS event, blob3 AS detail, SUM(_sample_interval) AS events
-FROM startup_manager_gameplay_v1
-WHERE timestamp >= NOW() - INTERVAL '7' DAY
-GROUP BY mode, event, detail ORDER BY events DESC
-```
-
-```sql
-SELECT blob4 AS viewport, blob3 AS error, SUM(_sample_interval) AS events
-FROM startup_manager_gameplay_v1
-WHERE blob2 = 'runtime_error' AND timestamp >= NOW() - INTERVAL '7' DAY
-GROUP BY viewport, error ORDER BY events DESC
-```
-
-Tutorial step counts, starts, pauses and completions indicate friction; do not describe them as individual funnel conversion because replay/skip and distinct sessions cannot be joined. Compare traffic to career-start events qualitatively; opt-in population differs from RUM. Use engagement thresholds and progress milestones to gauge play. Graphics selection and renderer observations are separate and incomplete. Inspect Worker logs/traces for API errors; report no data as unavailable, not zero.
+## Reports
+The existing private organizer console /league-admin.html now has Load gameplay metrics. The authenticated POST /api/league/admin/gameplay returns seven UTC days of daily counts and fixed dimensions, including viewport. The gateway validates the organizer token and forwards only an internal request to the isolated object; internal paths are not publicly routed. No new read API token is required. These are aggregate opted-in event counts, not unique people, retention cohorts, precise average playtime or individual funnel conversion. Replays and repeated starts count. No-data and unavailable are distinct. Future superadmin UI can visualize these same counters without exposing private careers.
 
 ## Verified ranked participation
 Organizer console /league-admin.html, Load participation metrics, authenticates through existing admin secret. Counts invitations, used invitations, grouped status, accepted action log count and distinct entries with accepted actions in last 24h. These are server records, not optional telemetry. No raw saves or identifiers returned. The same existing Durable Object is used; no schema or engine changes. The current production Worker has no organizer secret configured; configure it privately before using organizer features.

@@ -4,6 +4,8 @@ All notable user-visible changes to Startup Manager 2027 are tracked here. Versi
 
 ## [Unreleased]
 
+- Recovery: remove unavailable Analytics Engine binding after native deploy error 10089; store capped daily aggregate gameplay counts in an isolated SQLite object and expose a private seven-day organizer report. No changes to ranked state, saves, rules or the existing namespace. Release gate verifies actual persistence, authorization and isolation.
+
 ### 2.2.0-beta.3 candidate
 - Added and passed the release test gate for native Cloudflare Workers Builds (including local Worker analytics/competition HTTP checks and dry-run); pinned Wrangler 4.173.0. Repository authorization remains pending; no deployment claimed.
 - Enabled Cloudflare Web Analytics auto-install on startupmanager.app; real visit ingestion pending.
