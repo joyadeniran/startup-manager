@@ -56,7 +56,7 @@
     "MIRA_TRACING": "enabled",
     "PLAYER_ACCOUNTS_ORIGIN": "https://startupmanager.app",
     "PLAYER_GOOGLE_CLIENT_ID": "241769233272-5cc00dkpagim4v3ieok4fq2as9o0gf66.apps.googleusercontent.com",
-    "PLAYER_SIGNIN_AUDIENCE": "pilot",
+    "PLAYER_SIGNIN_AUDIENCE": "public",
     "PLAYER_ACCOUNTS_ENABLED": "true"
   },
   "keep_vars": true,

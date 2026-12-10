@@ -23,6 +23,7 @@ Save safety, offline play and automatic cloud sync. Built on `feature/founder-le
 - Signed-in players who have saved or loaded a career through the cloud once now get automatic background sync whenever they are online. Offline progress uploads when the connection returns.
 - If the career changed on this device and on another device since the last sync, the game shows both and asks which to keep. The other is kept as a backup. A newer cloud copy with no local changes is offered, never forced.
 - Cloud saves can now be up to 8 MB (was 750 KB), stored in chunks under the 2 MB Durable Object value limit (F19). The status response adds `careerId`.
+- Cloud sign-in opens to every player (`PLAYER_SIGNIN_AUDIENCE=public`); it was limited to the owner pilot.
 - Account page: "Keep this career synced automatically" toggle. Privacy page and PLAYER-ACCOUNTS.md updated to match.
 
 ### Gameplay rules

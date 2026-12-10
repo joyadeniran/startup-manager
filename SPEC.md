@@ -39,7 +39,7 @@ An immersive founder simulation in which business decisions change a functioning
 | Living HQ | Shipped | Three.js r160 world, 12 characters, 5 campus tiers, 10 districts, 20 workspaces, 2D fallback. |
 | Saves on this device | Shipped (storage v2 in beta.4) | IndexedDB, revision-checked autosave, 8 manual saves, 6 rotating automatic backups, recovery screen. See §5. |
 | Offline play | Candidate (beta.4) | Service worker caches the whole game; solo careers start and play without a connection. See §6. |
-| Cloud saves | Pilot, owner-only | Google sign-in, one cloud career per account, up to 8 MB (beta.4), automatic background sync after the player links a career (beta.4). See §6. |
+| Cloud saves | Public (beta.4) | Google sign-in open to everyone, one cloud career per account, up to 8 MB, automatic background sync after the player links a career. See §6. |
 | War Room | Shipped | Repeatable scenarios and shocks. Never synced to the cloud. |
 | Founder League (ranked) | Pilot, invite-only, not open | Server-authoritative 90-day season on Cloudflare Durable Objects. Registration is blocked until the organizer credential is provisioned (F04). See §7. |
 | Superadmin and organizer consoles | Pilot | Operator-only; not cached offline. |
@@ -103,7 +103,7 @@ Dismissing an employee, discontinuing a product, taking a rescue round, winding 
 - The game page has an independent boot guard: if a module fails to download or start, the player sees a retry screen instead of an endless loading screen (F12).
 
 ### 6.2 Cloud sync
-- **Who:** signed-in players (Google sign-in, owner-only pilot today). Widening sign-in to the public is a separate owner decision (`PLAYER_SIGNIN_AUDIENCE`).
+- **Who:** any player with a Google account (`PLAYER_SIGNIN_AUDIENCE=public` from beta.4, owner decision of 10 December 2026). After deploy, remove the `PLAYER_PILOT_EMAIL` secret and set the Google consent screen to In production.
 - **Opt-in:** a career syncs only after the player has saved it to the cloud or loaded it from the cloud on that device once (the "link"). From then on, sync is automatic whenever the device is online. It can be turned off on the Account page.
 - **What:** one solo career per account. War Room practice and ranked runs are never synced.
 - **When:** about 15 seconds after the last saved change, when the connection returns, and when the tab is hidden with unsynced changes. Requests time out (20 seconds for status, 60 seconds for uploads).
@@ -176,7 +176,7 @@ Status of every finding from the two December 10 audits: Claude's (C) and the Ch
 ## 9. Open decisions (owner)
 
 1. Provision the organizer credential and open the first season (F04).
-2. Widen cloud sign-in from the owner-only pilot to the public, and when.
+2. Decided 10 December 2026: cloud sign-in opens to everyone with beta.4.
 3. Balance: cost or pacing for advancing leads, promotion frequency, a cap on total employee equity.
 4. Ranked fairness: valuation includes cash, so raising money lifts the proposed founder-equity score; decide before the first scored season.
 5. Bring `main` up to the release branch, or retire it.
