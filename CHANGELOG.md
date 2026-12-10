@@ -4,6 +4,8 @@ All notable user-visible changes to Startup Manager 2027 are tracked here. Versi
 
 ## [Unreleased]
 
+- Added optional Google sign-in and a private, user-controlled cloud copy of one solo career. Guest play and local saves remain available without an account.
+
 - Recovery: remove unavailable Analytics Engine binding after native deploy error 10089; store capped daily aggregate gameplay counts in an isolated SQLite object and expose a private seven-day organizer report. No changes to ranked state, saves, rules or the existing namespace. Release gate verifies actual persistence, authorization and isolation.
 
 ### 2.2.0-beta.3 candidate
