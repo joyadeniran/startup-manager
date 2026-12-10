@@ -7,7 +7,8 @@
     "binding": "ASSETS",
     "run_worker_first": [
       "/",
-      "/api/league/*"
+      "/api/league/*",
+      "/api/analytics"
     ],
     "html_handling": "none"
   },
@@ -36,9 +37,27 @@
     "agents": {
       "enabled": true,
       "head_sampling_rate": 0.05
-    }
+    },
+    "redact_query_string": true
   },
   "vars": {
     "MIRA_TRACING": "enabled"
-  }
+  },
+  "keep_vars": true,
+  "analytics_engine_datasets": [
+    {
+      "binding": "GAME_ANALYTICS",
+      "dataset": "startup_manager_gameplay_v1"
+    }
+  ],
+  "ratelimits": [
+    {
+      "name": "ANALYTICS_LIMIT",
+      "namespace_id": "78202701",
+      "simple": {
+        "limit": 30,
+        "period": 60
+      }
+    }
+  ]
 }

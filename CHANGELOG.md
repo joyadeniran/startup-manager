@@ -4,6 +4,12 @@ All notable user-visible changes to Startup Manager 2027 are tracked here. Versi
 
 ## [Unreleased]
 
+### 2.2.0-beta.3 candidate
+- Added release test gate for native Cloudflare Workers Builds. Repository authorization remains pending; no deployment claimed.
+- Enabled Cloudflare Web Analytics auto-install on startupmanager.app; real visit ingestion pending.
+- Added opt-in aggregate gameplay events with strict schemas, batch/rate limits and privacy controls, privacy page, organizer-only ranked participation totals and tests. No engine/save changes or new database migration.
+- Preserved existing runtime variables, domain, Worker name and migration tag; see DEPLOY-CI.md and ANALYTICS.md.
+
 - Release follow-up: validate real-account load, fairness, physical devices and invitation operations before a formal ranked event.
 
 ## [2.2.0-beta.2] — 2026-12-10

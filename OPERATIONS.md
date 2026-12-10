@@ -28,3 +28,7 @@ Mira unit tests, league unit tests, existing engine (12 groups), integration aud
 ## Friends beta release policy
 
 Public career play is free and requires no account. Private competition is separately gated by organizer configuration and individual invitations. Keep admin secrets out of the repository and chat. Do not share organizer credentials or populate the public league with test companies. No paid upgrade or prize-bearing competition is authorized by this release. Keep the original deployed version available for rollback.
+
+## Continuous delivery and analytics
+
+See [DEPLOY-CI.md](DEPLOY-CI.md) and [ANALYTICS.md](ANALYTICS.md). Cloudflare RUM auto-install is enabled; Git provider authorization is blocked at the account connection step (HTTP 404/8000008). Release gate and aggregate gameplay telemetry are prepared; source not yet published. Keep current production namespace and domain unchanged.

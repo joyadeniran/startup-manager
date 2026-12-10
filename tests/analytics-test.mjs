@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {validEvent,timeBucket,milestones} from '../dist/analytics-events.js';
+import {analyticsAllowed,createTelemetry} from '../dist/analytics.js';
+import {collectAnalytics} from '../server/analytics.js';
+const e={mode:'offline',event:'tutorial_step',detail:'hq',viewport:'small'};
+assert.ok(validEvent(e));assert.ok(!validEvent({...e,company:'private'}));assert.ok(!validEvent({...e,detail:'private name'}));assert.ok(!validEvent({...e,event:'constructor'}));assert.ok(!validEvent({...e,viewport:'390x844'}));
+assert.equal(timeBucket(7),'2-7');assert.deepEqual(milestones(2,95),['7','30','90']);assert.equal(analyticsAllowed(null,{}),false);assert.equal(analyticsAllowed('yes',{globalPrivacyControl:true}),false);assert.equal(analyticsAllowed('yes',{doNotTrack:'1'}),false);assert.equal(analyticsAllowed('yes',{}),true);assert.equal(createTelemetry('offline',{host:'preview.workers.dev'}).record('session_start','first'),false);
+const points=[],keys=[];const env={GAME_ANALYTICS:{writeDataPoint:x=>points.push(x)},ANALYTICS_LIMIT:{limit:async({key})=>{keys.push(key);return {success:true}}}};
+const request=(body,extra={})=>new Request('https://startupmanager.app/api/analytics',{method:'POST',headers:{'Origin':'https://startupmanager.app','Content-Type':'application/json','CF-Connecting-IP':'192.0.2.42',...extra},body:JSON.stringify(body)});
+assert.equal((await collectAnalytics(request({events:[e]}),env)).status,204);assert.equal(points.length,1);assert.deepEqual(points[0],{indexes:['tutorial_step'],blobs:['offline','tutorial_step','hq','small','2.2.0-beta.3'],doubles:[1]});assert.equal(keys[0],'192.0.2.42');assert.ok(!JSON.stringify(points).includes('192.0.2.42'));
+for(const body of [{events:[{...e,founder:'private'}]},{events:[{...e,detail:'private'}]},{events:Array(9).fill(e)},{events:[]},{events:[e],token:'secret'}])assert.equal((await collectAnalytics(request(body),env)).status,400);
+assert.equal((await collectAnalytics(request({events:[e]},{Origin:'https://unrelated.example'}),env)).status,403);
+assert.equal((await collectAnalytics(request({events:[e]},{'Sec-GPC':'1'}),env)).status,204);
+assert.equal((await collectAnalytics(request({events:[e]},{DNT:'1'}),env)).status,204);
+assert.equal((await collectAnalytics(request({events:[e]}),{})).status,503);
+assert.equal((await collectAnalytics(request({events:[e]}),{...env,ANALYTICS_LIMIT:{limit:async()=>({success:false})}})).status,429);
+assert.equal((await collectAnalytics(request({events:[e]},{'Content-Length':'99999'}),env)).status,413);
+assert.equal(points.length,1);console.log('PASS telemetry allowlist, no private data, explicit opt-in, privacy signals, batch limit, origin, rate limit and unavailable binding');

@@ -197,3 +197,7 @@ The public homepage is intended for friends to play local careers free, with opt
 ## 13. Friends beta UI hotfix — 2.2.0-beta.2
 
 Tutorial target emphasis uses a slow non-layout-shifting lime pulse with static reduced-motion fallback. Compact time labels use wk and mo, preserve existing time-step values, and remain readable in the mobile select. UI-only update: no game rules, persistence format, tutorial storage keys, ranked state or server module changes. Cache-bust updated static assets; preserve the live Worker, bindings, namespace and rollback version.
+
+## 14. Release automation and analytics — beta.3 candidate
+
+Native Cloudflare Builds must use the existing startup-manager-league Worker and current release branch feature/founder-league until parity merge to main. Tests and local Worker integration gate publication. GitHub app installation/authorization is an owner-only prerequisite; not configured yet. Cloudflare Web Analytics is enabled on the production zone. Optional gameplay analytics is off by default, accepts only bounded enumerations, no person IDs or saves, honors privacy signals, rate limits transient IP, and fails without affecting gameplay. Server-authenticated organizer counts use existing ranked database rows. No migration or engine rule change. [DEPLOY-CI.md](DEPLOY-CI.md) and [ANALYTICS.md](ANALYTICS.md) specify settings, metrics, privacy and verification gates.

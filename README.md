@@ -131,3 +131,7 @@ See [OPERATIONS.md](OPERATIONS.md) for Mira onboarding, the organizer console, C
 ## Friends-and-family beta (2.2.0-beta.1)
 
 Permanent game URL: https://startupmanager.app/. Local career requires no account; Founder League uses private invitations and server-confirmed game results. Mira's optional quick tour introduces the real controls. See SPEC.md for limitations and OPERATIONS.md for event setup.
+
+## Delivery and analytics
+
+[DEPLOY-CI.md](DEPLOY-CI.md) documents Cloudflare's test-gated deployment and one-time GitHub authorization. [ANALYTICS.md](ANALYTICS.md) describes the live Web Analytics configuration and optional gameplay telemetry candidate.

@@ -2,6 +2,7 @@ import * as cf from 'cloudflare:workers';
 const {DurableObject}=cf;
 import {chiefBrief} from '../dist/onboarding.js';
 import {withMiraTrace} from './agent-tracing.js';
+import {collectAnalytics} from './analytics.js';
 import {emailSettings,sendLeagueEmail} from './league-email.js';
 import {VERSION,HORIZON,CAPACITY,MAX_ACTIONS,LeagueError,reject,fields,label,newCareer,publicMetrics,parseAction,executeAction,rankRows} from './league-rules.js';
 
@@ -23,7 +24,7 @@ async function body(req){if(!req.headers.get('Content-Type')?.toLowerCase().star
 }
 function publicSeason(s,now){if(!s)return null;return {id:s.id,name:s.name,startsAt:s.startsAt,endsAt:s.endsAt,rulesVersion:s.rulesVersion,status:s.finalized?'closed':now<s.startsAt?'upcoming':now>=s.endsAt?'expired':'open',horizon:HORIZON,capacity:CAPACITY,scoreMethod:'Simulated founder equity value; net cash tie-break'}}
 function assertOpen(s,now){if(!s||s.finalized||now<s.startsAt||now>=s.endsAt)reject(409,'Season is not open.');if(s.rulesVersion!==VERSION)reject(409,'Season engine version unavailable.')}
-export default {async fetch(req,env){const url=new URL(req.url);if(url.pathname==='/'){url.pathname='/index.html';return env.ASSETS.fetch(new Request(url,req))}if(!url.pathname.startsWith('/api/league/'))return env.ASSETS.fetch(req);
+export default {async fetch(req,env){const url=new URL(req.url);if(url.pathname==='/api/analytics')return collectAnalytics(req,env);if(url.pathname==='/'){url.pathname='/index.html';return env.ASSETS.fetch(new Request(url,req))}if(!url.pathname.startsWith('/api/league/'))return env.ASSETS.fetch(req);
  try{if(!['GET','POST'].includes(req.method))reject(405,'Method not allowed.');if(req.method==='POST')sameOrigin(req);return await env.LEAGUE.get(env.LEAGUE.idFromName('season-01')).fetch(req)}
  catch(e){return json({ok:false,error:e instanceof LeagueError?e.message:'League temporarily unavailable.'},e instanceof LeagueError?e.status:503)}
 }};
@@ -54,6 +55,9 @@ export class FounderLeague extends DurableObject {
     if(!Number.isSafeInteger(b.startsAt)||!Number.isSafeInteger(b.endsAt)||b.endsAt<=b.startsAt||b.endsAt<=Date.now()||b.endsAt-b.startsAt>30*86400000||!Number.isSafeInteger(b.seed)||b.seed<0||b.seed>2147483647)reject(400,'Invalid dates or seed (max 30-day season).');
     const s={id:'season-01',name:'Founder League · Season 01',startsAt:b.startsAt,endsAt:b.endsAt,seed:b.seed,rulesVersion:VERSION,finalized:false};
     this.ctx.storage.transactionSync(()=>{if(this.season())reject(409,'Season rules are already locked.');this.sql.exec('INSERT INTO season VALUES(1,?)',JSON.stringify(s))});return json({ok:true,season:publicSeason(s,Date.now())},201)
+   }
+   if(path==='admin/stats'){
+    fields(b,[]);const entries=this.sql.exec('SELECT status, COUNT(*) AS count FROM entries GROUP BY status').toArray(),invites=this.first('SELECT COUNT(*) AS n FROM invitations').n,used=this.first('SELECT COUNT(*) AS n FROM invitations WHERE entry_id IS NOT NULL').n,actions=this.first('SELECT COUNT(*) AS n FROM actions').n,active24h=this.first('SELECT COUNT(DISTINCT entry_id) AS n FROM actions WHERE created_at>?',Date.now()-86400000).n;return json({ok:true,stats:{invites,used,entries,actions,active24h,asOf:Date.now()}});
    }
    if(path==='admin/email-test'){
     fields(b,[]);emailSettings(this.env);this.reserveEmail('test');return json({ok:true,email:await sendLeagueEmail(this.env,'test')});

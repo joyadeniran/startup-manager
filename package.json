@@ -1,6 +1,6 @@
 {
   "name": "startup-manager-2027",
-  "version": "2.2.0-beta.2",
+  "version": "2.2.0-beta.3",
   "private": true,
   "type": "module",
   "scripts": {
@@ -13,9 +13,12 @@
     "test:league": "node tests/league-test.mjs",
     "test:league:http": "node tests/league-http-test.mjs",
     "dev:league": "npx wrangler@4 dev --local",
-    "deploy:league": "npx wrangler@4 deploy",
+    "deploy:league": "npx --yes wrangler@4 deploy --keep-vars",
     "test:mira": "node tests/mira-test.mjs",
     "test:tutorial": "node tests/tutorial-test.mjs",
-    "test:ui-hotfix": "node tests/ui-hotfix-test.mjs"
+    "test:ui-hotfix": "node tests/ui-hotfix-test.mjs",
+    "test:analytics": "node tests/analytics-test.mjs",
+    "verify:release": "node scripts/verify-release.mjs",
+    "test:league:local": "node scripts/verify-release.mjs --http-only"
   }
 }
