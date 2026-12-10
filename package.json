@@ -19,6 +19,10 @@
     "test:ui-hotfix": "node tests/ui-hotfix-test.mjs",
     "test:analytics": "node tests/analytics-test.mjs",
     "verify:release": "node scripts/verify-release.mjs",
-    "test:league:local": "node scripts/verify-release.mjs --http-only"
+    "test:league:local": "node scripts/verify-release.mjs --http-only",
+    "test:player-auth": "node tests/player-auth-test.mjs"
+  },
+  "dependencies": {
+    "jose": "6.3.1"
   }
 }

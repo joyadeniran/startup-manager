@@ -1,0 +1,115 @@
+import {DurableObject} from 'cloudflare:workers';
+import {validate} from '../dist/engine.js';
+import {accountKey,authState,exchangeGoogle,googleStart,parseSession,random,sessionValue,sha,token,verifyState} from './player-auth.js';
+const DAY=86400000, SESSION_AGE=30*DAY, DELETE_WINDOW=15*60000, MAX_SAVE=750000;
+const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
+const json=(value,status=200,extra={})=>new Response(JSON.stringify(value),{status,headers:{...headers,...extra}});
+const fail=(status,error)=>json({ok:false,error},status);
+const hasKeys=(b,keys)=>!!b&&typeof b==='object'&&!Array.isArray(b)&&Object.keys(b).length===keys.length&&keys.every(k=>Object.hasOwn(b,k));
+function config(env,url){
+ const origin=env.PLAYER_ACCOUNTS_ORIGIN;
+ if(!((origin==='https://startupmanager.app'||/^http:\/\/127\.0\.0\.1:\d+$/.test(origin||''))&&origin===url.origin&&
+   env.PLAYER_ACCOUNTS_ENABLED==='true'&&env.PLAYER_ACCOUNTS?.get&&env.PLAYER_LIMIT?.limit&&
+   typeof env.PLAYER_GOOGLE_CLIENT_ID==='string'&&env.PLAYER_GOOGLE_CLIENT_ID.endsWith('.apps.googleusercontent.com')&&
+   typeof env.PLAYER_GOOGLE_CLIENT_SECRET==='string'&&env.PLAYER_GOOGLE_CLIENT_SECRET.length>=16&&token(env.PLAYER_ACCOUNTS_KEY)))return null;
+ return {origin,client:env.PLAYER_GOOGLE_CLIENT_ID,clientSecret:env.PLAYER_GOOGLE_CLIENT_SECRET,key:env.PLAYER_ACCOUNTS_KEY,secure:url.protocol==='https:'};
+}
+const readCookie=(req,k)=>(req.headers.get('Cookie')||'').split(';').map(s=>s.trim()).find(s=>s.startsWith(k+'='))?.slice(k.length+1);
+const cookieKey=(cfg,name)=>(cfg.secure?'__Host-':'')+'sm_player_'+name;
+const cookie=(cfg,name,value,age,lax=false)=>`${cookieKey(cfg,name)}=${value}; Path=/; HttpOnly; SameSite=${lax?'Lax':'Strict'}; Max-Age=${age}${cfg.secure?'; Secure':''}`;
+const redirect=(path,cookies=[])=>{const h=new Headers({...headers,Location:path});for(const c of cookies)h.append('Set-Cookie',c);return new Response(null,{status:303,headers:h})};
+const stub=(env,id)=>env.PLAYER_ACCOUNTS.get(env.PLAYER_ACCOUNTS.idFromName('player:'+id));
+const call=(env,id,path,b)=>stub(env,id).fetch('https://player.internal/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});
+async function read(req,limit){
+ if(req.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase()!=='application/json')throw 415;
+ if(Number(req.headers.get('Content-Length')||0)>limit)throw 413;
+ const stream=req.body?.getReader();if(!stream)throw 400;
+ const out=new Uint8Array(limit);let size=0;
+ while(true){const {value,done}=await stream.read();if(done)break;if(size+value.byteLength>limit){await stream.cancel();throw 413}out.set(value,size);size+=value.byteLength}
+ try{return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(out.subarray(0,size)))}catch{throw 400}
+}
+export async function handlePlayer(req,env,{exchange=exchangeGoogle,start=googleStart}={}){
+ const url=new URL(req.url),route=url.pathname.slice('/api/player/'.length),cfg=config(env,url);
+ if(route==='available'&&req.method==='GET')return json({available:!!cfg});
+ if(!cfg)return fail(503,'Player accounts are not enabled.');
+ const origin=req.headers.get('Origin');
+ if(req.method==='POST'&&(origin!==url.origin||req.headers.get('Sec-Fetch-Site')==='cross-site'))return fail(403,'Use the game page to continue.');
+ try{
+  if(!['GET','POST'].includes(req.method))return fail(405,'Method not allowed.');
+  if(!['start','callback','status','download','save','signout','delete'].includes(route))return fail(404,'Unknown player account action.');
+  if(!(await env.PLAYER_LIMIT.limit({key:req.headers.get('CF-Connecting-IP')||'local'})).success)return fail(429,'Too many requests. Try again in a minute.');
+  if(route==='start'&&req.method==='POST'){
+   const flow=await authState(cfg.key);
+   return redirect(await start(cfg,flow.state),[cookie(cfg,'oauth',flow.cookie,600,true)]);
+  }
+  if(route==='callback'&&req.method==='GET'){
+   const state=url.searchParams.get('state'),code=url.searchParams.get('code'),flow=readCookie(req,cookieKey(cfg,'oauth'));
+   const clear=cookie(cfg,'oauth','',0,true),error=()=>redirect('/account.html?signin=retry',[clear]);
+   if(!code||code.length>4096||!await verifyState(cfg.key,flow,state))return error();
+   try{
+    const sub=await exchange(cfg,code,state),id=await accountKey(cfg.key,sub),secret=random(),digest=await sha(secret);
+    const r=await call(env,id,'login',{digest});
+    if(!r.ok)return error();
+    return redirect('/account.html',[clear,cookie(cfg,'session',await sessionValue(cfg.key,id,secret),SESSION_AGE/1000)]);
+   }catch{return error()}
+  }
+  if((['status','download'].includes(route)&&req.method!=='GET')||(['save','signout','delete'].includes(route)&&req.method!=='POST')||['start','callback'].includes(route))return fail(405,'Method not allowed.');
+  const session=await parseSession(cfg.key,readCookie(req,cookieKey(cfg,'session')));
+  if(!session)return fail(401,'Sign in first.');
+  const payload=req.method==='POST'?await read(req,route==='save'?MAX_SAVE:512):null;
+  const result=await call(env,session.id,route,{digest:session.digest,payload});
+  if((route==='signout'&&(result.ok||result.status===401))||(route==='delete'&&result.ok))
+   return json({ok:true},200,{'Set-Cookie':cookie(cfg,'session','',0)});
+  return result;
+ }catch(e){
+  const message={400:'Invalid request.',413:'This career is too large for cloud storage. Export a copy instead.',415:'Expected JSON.'}[e];
+  return message?fail(e,message):fail(503,'Cloud saves are temporarily unavailable.');
+ }
+}
+export class PlayerCloud extends DurableObject{
+ constructor(ctx,env){
+  super(ctx,env);this.ctx=ctx;this.sql=ctx.storage.sql;
+  this.sql.exec('CREATE TABLE IF NOT EXISTS player_sessions (digest TEXT PRIMARY KEY, issued INTEGER NOT NULL, expires INTEGER NOT NULL)');
+  this.sql.exec('CREATE TABLE IF NOT EXISTS cloud_career (slot INTEGER PRIMARY KEY CHECK(slot=1), revision INTEGER NOT NULL, updated INTEGER NOT NULL, state TEXT NOT NULL)');
+ }
+ async fetch(req){
+  if(req.method!=='POST')return fail(405,'Method not allowed.');
+  const route=new URL(req.url).pathname.slice(1),b=await req.json();
+  if(!token(b?.digest))return fail(400,'Invalid request.');
+  const now=Date.now(),sql=this.sql;
+  return this.ctx.storage.transactionSync(()=>{
+   if(route==='login'){
+    sql.exec('DELETE FROM player_sessions WHERE expires<=?',now);
+    sql.exec('INSERT INTO player_sessions VALUES(?,?,?)',b.digest,now,now+SESSION_AGE);
+    sql.exec('DELETE FROM player_sessions WHERE digest NOT IN (SELECT digest FROM player_sessions ORDER BY issued DESC, digest LIMIT 12)');
+    return json({ok:true});
+   }
+   const auth=sql.exec('SELECT issued FROM player_sessions WHERE digest=? AND expires>?',b.digest,now).toArray()[0];
+   if(!auth)return fail(401,'Sign in again to continue.');
+   if(route==='signout'){
+    if(!hasKeys(b.payload,[]))return fail(400,'Invalid request.');
+    sql.exec('DELETE FROM player_sessions WHERE digest=?',b.digest);return json({ok:true});
+   }
+   if(route==='delete'){
+    if(!hasKeys(b.payload,['confirm'])||b.payload.confirm!=='DELETE')return fail(400,'Type DELETE to confirm.');
+    if(now-auth.issued>DELETE_WINDOW)return fail(403,'Sign in again before deleting your cloud account.');
+    sql.exec('DELETE FROM cloud_career');sql.exec('DELETE FROM player_sessions');return json({ok:true});
+   }
+   const slot=()=>sql.exec('SELECT revision,updated,state FROM cloud_career WHERE slot=1').toArray()[0];
+   const summarize=(row,career)=>({revision:row.revision,updated:row.updated,company:career.company.name,day:career.day});
+   if(route==='status'||route==='download'){
+    const row=slot();if(!row)return json({ok:true,save:null});
+    const state=JSON.parse(row.state);
+    return json({ok:true,save:summarize(row,state),...(route==='download'?{state}:{})});
+   }
+   if(route!=='save')return fail(404,'Unknown player account action.');
+   const data=b.payload;
+   if(!hasKeys(data,['state','expectedRevision'])||!Number.isSafeInteger(data.expectedRevision)||data.expectedRevision<0)return fail(400,'Invalid save request.');
+   if(data.state?.warRoom||!validate(data.state).ok||data.state.company.name.length>120||data.state.founder.name.length>120)return fail(400,'Choose a valid solo career, not a War Room practice run.');
+   const revision=(slot()?.revision||0)+1;
+   if(data.expectedRevision!==revision-1)return fail(409,'Another device changed this cloud save. Refresh before deciding what to keep.');
+   sql.exec('INSERT INTO cloud_career VALUES(1,?,?,?) ON CONFLICT(slot) DO UPDATE SET revision=excluded.revision,updated=excluded.updated,state=excluded.state',revision,now,JSON.stringify(data.state));
+   return json({ok:true,save:summarize({revision,updated:now},data.state)});
+  });
+ }
+}
