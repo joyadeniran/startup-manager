@@ -19,6 +19,8 @@
     "test:ui-hotfix": "node tests/ui-hotfix-test.mjs",
     "test:analytics": "node tests/analytics-test.mjs",
     "verify:release": "node scripts/verify-release.mjs",
-    "test:league:local": "node scripts/verify-release.mjs --http-only"
+    "test:league:local": "node scripts/verify-release.mjs --http-only",
+    "test:superadmin": "node tests/superadmin-test.mjs",
+    "test:superadmin:http": "node tests/superadmin-http-test.mjs"
   }
 }
