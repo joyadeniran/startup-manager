@@ -5,6 +5,7 @@ All notable user-visible changes to Startup Manager 2027 are tracked here. Versi
 ## [Unreleased]
 
 ### Mira and operations
+- Validated simulation regressions, unit tests and Wrangler dry run; local two-player HTTP tests passed. Mobile browser acceptance remains incomplete; tracing activation and actual email delivery pending.
 - First-run Mira field guide in offline and ranked modes; direct navigation, confirmed recommendation actions, current cash and runway.
 - Organizer console for configuring a season, issuing private invitations, testing verified-address email and finalizing standings.
 - Shared state-aware chief-of-staff onboarding and authenticated ranked briefing; use existing server-validated advice actions.

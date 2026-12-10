@@ -20,3 +20,7 @@ Open /league-admin.html on an authorized deployment. Enter your private LEAGUE_A
 
 ## Validation
 npm run test:mira, npm run test:league, npm run test:league:http, npm test, npm run audit, npm run test:3d, npm run test:scene-status, npm run test:advisor and Wrangler dry run. No live email delivery, account/DNS ownership, or sampled Agent dashboard verification is implied.
+
+### Verification — 2026-12-10
+
+Mira unit tests, league unit tests, existing engine (12 groups), integration audit, 10 scene cases, 6 loading cases, advisor tests, and Wrangler dry run passed. The local two-player HTTP suite passed repeatedly; the additional advisor endpoint assertions are committed for regression testing. Browser QA reached ranked onboarding and the approval dialog at a 390px viewport, but the browser runner timed out before full interaction and offline-onboarding acceptance. Do not treat that as a completed browser pass. No actual email was sent; mocked provider contract and missing-binding behavior were checked. Tracing remains pending consent and live verification. No production deployment was made.

@@ -16,7 +16,7 @@ export function chiefBrief(s){
  let message=first?'I’m Mira, your chief of staff. I’ll explain what matters, suggest actions and help you navigate the company. You make every decision.':a.text;
  let page=first?'inbox':a.actionPage;
  if(critical){headline='A decision needs your attention.';message='Resolve the critical inbox decision before advancing time. Read its consequences and choose your response.';page='inbox'}
- if(meeting){headline='We are in a live negotiation.';message='Finish or leave the meeting before taking another management action. Review the current offer, confidence and transcript.';page='sales'}
+ if(meeting){headline='We are in a live negotiation.';message='Finish or leave the meeting before taking another management action. Review the current offer, confidence and transcript.';page='deal'}
  if(s.ended){headline='Your career has concluded.';message='Review your outcome and compare strategies in a practice career.';page='competitors'}
  const actions=meeting||critical||s.ended?[]:advisorActions(s).map(({key,label,hint})=>({key,label,hint}));
  return {headline,message,page,phase:first?'Launch week':early?'First month':'Growth phase',day:s.day,cash:m.cash,runway:m.burn>0&&Number.isFinite(m.runway)?Math.max(0,m.runway):null,steps,actions,critical:!!critical,meeting};
