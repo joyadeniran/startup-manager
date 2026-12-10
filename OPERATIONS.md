@@ -32,3 +32,5 @@ Public career play is free and requires no account. Private competition is separ
 ## Continuous delivery and analytics
 
 See [DEPLOY-CI.md](DEPLOY-CI.md) and [ANALYTICS.md](ANALYTICS.md). Cloudflare RUM auto-install is enabled; Git provider authorization is blocked at the account connection step (HTTP 404/8000008). Release gate and aggregate gameplay telemetry are prepared; source not yet published. Keep current production namespace and domain unchanged.
+
+Release gate passed. Native Builds remains blocked by GitHub app authorization, not a paid-plan requirement. See DEPLOY-CI.md for evidence and setup.

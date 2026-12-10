@@ -30,3 +30,7 @@ Organizer console /league-admin.html, Load participation metrics, authenticates 
 
 ## Maintenance
 Keep strict enumerations and minimization, no raw error stacks/recordings. Check privacy page and consent before adding events. Validate actual event ingestion after deployment, then review daily quotas and tune volume or disable optional events before considering paid tiers.
+
+## Verification status
+
+The release gate and local endpoint checks passed; no synthetic events were sent to production. Cloudflare Web Analytics configuration is enabled, but real visitor data is not verified. Gameplay instrumentation and organizer stats are not live until the Git integration is authorized and the tested release is deployed. A sandbox HTTP probe returned 403; that does not establish a general site outage. The legacy Zone Analytics REST endpoint is retired.
