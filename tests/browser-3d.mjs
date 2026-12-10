@@ -1,13 +1,15 @@
-// Real-browser acceptance suite. Requires Playwright + Chromium, not used in the game runtime.
-// npm install --no-save playwright && npx playwright install chromium
-// npm run test:browser
+// Real-browser acceptance suite. Playwright is QA-only; see QA-3D.md.
+// npm install --no-save --package-lock=false playwright@1.57.0
+// npx playwright install chromium webkit
+// npm run test:browser -- --mobile-only --require-webkit
 import assert from 'node:assert/strict';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {resolve,extname,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {chromium,devices} from 'playwright';
+import {chromium} from 'playwright';
+import {runMobileQA} from './browser-mobile.mjs';
 import {createGame,act,metrics,validate} from '../dist/engine.js';
 import {campusProfile,WORKSPACE_SCENES} from '../dist/world-state.js';
 
@@ -24,8 +26,11 @@ const server=createServer(async(req,res)=>{
 });
 await new Promise((yes,no)=>{server.once('error',no);server.listen(0,'127.0.0.1',yes)});
 const url='http://127.0.0.1:'+server.address().port;
-const browser=await chromium.launch({headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox']});
-const reports=[],errors=[];
+let browser;
+const reports=[],errors=[],mobileResults=[];
+const mobileOnly=process.argv.includes('--mobile-only');
+const requireWebKit=process.argv.includes('--require-webkit');
+const launchOptions={headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox'],...(process.env.BROWSER_CHROMIUM_EXECUTABLE?{executablePath:process.env.BROWSER_CHROMIUM_EXECUTABLE}:{})};
 const saved=page=>page.evaluate(()=>JSON.parse(localStorage.getItem('startup-manager-2027:autosave')||'null')?.state);
 const click=(page,selector)=>page.locator(selector).first().click({timeout:20000});
 function watch(page){page.on('pageerror',e=>errors.push(String(e)));page.on('console',m=>{if(m.type()==='error'&&!m.text().includes('Failed to load resource'))errors.push(m.text())})}
@@ -40,6 +45,10 @@ async function openHome(page){await page.goto(url,{waitUntil:'domcontentloaded'}
 async function worldMode(page,id){await click(page,'.world-nav [data-action="worldView"][data-id="'+id+'"]');await frame(page,'#world-canvas',id)}
 async function menuPage(page,name){await click(page,'.world-menu summary');await click(page,'.world-menu-content [data-page="'+name+'"]');await frame(page,'#workspace-canvas',WORKSPACE_SCENES[name][0])}
 try{
+ browser=await chromium.launch(launchOptions);
+ // Run mobile first: a legacy desktop failure must not prevent mobile evidence.
+ await runMobileQA({chromiumBrowser:browser,url,out,validate,results:mobileResults,requireWebKit});
+ if(!mobileOnly){
  const desktop=await browser.newContext({viewport:{width:1440,height:900},deviceScaleFactor:1,reducedMotion:'reduce'}),page=await desktop.newPage();watch(page);
  await openHome(page);await screenshot(page,'01-headquarters','#world-canvas','overview');await noOverflow(page);
  let state=await saved(page);assert.equal(state.company.name,'Aster Labs');
@@ -94,11 +103,21 @@ try{
  await growth.addInitScript(s=>{if(!localStorage.getItem('startup-manager-2027:autosave'))localStorage.setItem('startup-manager-2027:autosave',JSON.stringify({version:1,state:s}))},expanded);
  const growPage=await growth.newPage();watch(growPage);await openHome(growPage);
  const info=await frame(growPage,'#world-canvas','overview');assert.equal(info.tier,'2');assert.equal(info.district,'Dubai');await screenshot(growPage,'08-expanded-campus','#world-canvas','overview');await growth.close();
- const mobile=await browser.newContext({...devices['iPhone 13'],defaultBrowserType:undefined,reducedMotion:'reduce'}),phone=await mobile.newPage();watch(phone);await openHome(phone);await noOverflow(phone);await screenshot(phone,'09-phone-hq','#world-canvas','overview');await worldMode(phone,'talent');await noOverflow(phone);await screenshot(phone,'10-phone-talent','#world-canvas','talent');await mobile.close();
  const blocked=await browser.newContext({viewport:{width:900,height:600},reducedMotion:'reduce'});
  await blocked.addInitScript(()=>{const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,...args){return /webgl/i.test(type)?null:get.call(this,type,...args)}});
- const low=await blocked.newPage();await low.goto(url);await low.waitForSelector('#title-canvas[data-renderer="2d"]',{timeout:60000});await click(low,'[data-action="quickStart"]');await low.waitForSelector('#world-canvas[data-renderer="2d"]');await worldModeFallback(low);await blocked.close();
+ const low=await blocked.newPage();watch(low);await low.goto(url);await low.waitForSelector('#title-canvas[data-renderer="2d"]',{timeout:60000});await click(low,'[data-action="quickStart"]');await low.waitForSelector('#world-canvas[data-renderer="2d"]');await worldModeFallback(low);await blocked.close();
+ console.log('PASS: legacy desktop, growth, recruitment, negotiation, workspace, renderer switches and no-WebGL fallback');
+ }
  assert.deepEqual(errors,[],'browser errors');
- console.log('PASS: desktop, mobile, growth, live recruitment, negotiation, workspace, renderer switches and no-WebGL fallback');
-}finally{await writeFile(out+'report.json',JSON.stringify({reports,errors},null,2));await browser.close();await new Promise(done=>server.close(done))}
+ const failed=mobileResults.filter(r=>r.status==='fail'||r.status==='running');
+ assert.ok(!failed.length,`Mobile QA failed: ${failed.map(r=>r.id).join(', ')}`);
+ assert.ok(mobileResults.some(r=>r.engine==='chromium'&&r.status==='pass'),'No Chromium mobile case passed');
+ console.log('PASS: all executed mobile cases; see report.json for explicit skips');
+}catch(e){errors.push(String(e?.stack||e));throw e}
+finally{
+ const count=(items)=>Object.fromEntries(['pass','fail','skip','running'].map(status=>[status,items.filter(r=>r.status===status).length]));
+ const mobileSummary={cases:count(mobileResults),checks:count(mobileResults.flatMap(r=>r.checks||[])),layouts:count(mobileResults.flatMap(r=>r.layouts||[]))};
+ try{await writeFile(out+'report.json',JSON.stringify({startedWith:{mobileOnly,requireWebKit,chromiumVersion:browser?.version()||null,softwareRenderingRequested:true,physicalDevices:false},mobileSummary,mobileResults,reports,errors},null,2));}
+ finally{try{await browser?.close()}finally{await new Promise(done=>server.close(done))}}
+}
 async function worldModeFallback(page){await click(page,'.world-nav [data-action="worldView"][data-id="market"]');await page.waitForSelector('.world-league-row.is-player');await page.waitForSelector('#world-canvas[data-renderer="2d"]')}
