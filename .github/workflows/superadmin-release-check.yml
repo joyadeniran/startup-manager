@@ -24,3 +24,4 @@ jobs:
         env:
           WRANGLER_SEND_METRICS: 'false'
           RUN_SUPERADMIN_BROWSER: '1'
+          PLAYER_BROWSER: '1'

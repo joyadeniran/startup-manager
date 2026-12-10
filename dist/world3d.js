@@ -27,7 +27,10 @@ export function mountImmersive(canvas,initial={}){
    if(!canvas.isConnected)return;
    setStatus('2D · Compatibility mode','fallback');
    canvas.dataset.renderer='2d';
-   fallback=(mode==='deal'?mountBoardroom:mountCampus)(canvas,{...opts,interactive:opts.interactive!==false});
+   document.documentElement.dataset.renderer='2d';
+ // One effective motion preference for every renderer: game setting or OS setting (F09).
+ fallback=(mode==='deal'?mountBoardroom:mountCampus)(canvas,{...opts,reduceMotion:still(),interactive:opts.interactive!==false});
+ if(prefers?.addEventListener){const sync=()=>fallback?.update?.({reduceMotion:still()});prefers.addEventListener('change',sync);cleanup.push(()=>prefers.removeEventListener('change',sync));}
    if(mode!=='overview'&&mode!=='deal'&&mode!=='title')fallback?.setFocus?.(mode);
    for(const p of pins()){p.hidden=!!p.dataset.worldRole;p.style.left='';p.style.top='';p.classList.add('world-pin-fallback')}
  };
@@ -77,7 +80,7 @@ export function mountImmersive(canvas,initial={}){
      canvas.replaceWith(surface);
      opts.renderQuality=opts.graphics==='auto'?(autoEco?'low':((navigator.deviceMemory||8)<=4||window.innerWidth<620)?'medium':'high'):opts.graphics==='eco'?'low':opts.graphics;opts.eco=opts.renderQuality==='low';opts.stacked=stackedLayout();
      if(!world)world=createWorld(surface,opts);else{world.setOptions(opts);world.resize()}
-     active=true;shot=previousShot?.slice()||world.shotFor(mode);setStatus('Rendering scene…','loading');
+     active=true;document.documentElement.dataset.renderer='webgl';shot=previousShot?.slice()||world.shotFor(mode);setStatus('Rendering scene…','loading');
      if(typeof ResizeObserver!=='undefined'){observer=new ResizeObserver(()=>{if(!alive||!active)return;const stacked=stackedLayout();if(opts.stacked!==stacked){opts.stacked=stacked;world.setOptions({stacked})}world.resize();refresh()});observer.observe(surface)}
      if(typeof IntersectionObserver!=='undefined'){intersection=new IntersectionObserver(entries=>{visible=entries.some(e=>e.isIntersecting);if(!visible){cancelAnimationFrame(raf);raf=0;last=0;}else refresh()});intersection.observe(surface)}
      on(document,'visibilitychange',()=>{last=0;if(document.hidden){cancelAnimationFrame(raf);raf=0}else refresh()});

@@ -58,3 +58,22 @@ body{font-size:1rem}.nav-item{font-size:.875rem}.home-head p,.advisor-box p{font
 .cloud-career-offer{position:fixed;z-index:120;bottom:max(.75rem,env(safe-area-inset-bottom));right:.75rem;width:min(24rem,calc(100vw - 1.5rem));max-height:70dvh;overflow:auto;background:#17211b;color:#fff;border:1px solid #82966e;border-radius:.75rem;padding:.8rem;box-shadow:0 .4rem 2rem #0008}
 .cloud-career-offer button,.cloud-career-offer a{display:inline-flex;align-items:center;min-height:44px}
 .cloud-career-offer a{color:#c9ff64;text-decoration:underline}
+
+/* 2.2.0-beta.4: save safety, offline and recovery */
+.toast,#toast-root{pointer-events:none}/* Informational toasts never block the controls under them (F08). */
+#save-chip{position:fixed;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:160;max-width:min(560px,calc(100vw - 24px));padding:8px 14px;border-radius:999px;background:#1d2b24;border:1px solid #4f7461;color:#dcebe1;font-size:.8rem;line-height:1.35;text-align:center;box-shadow:0 8px 24px #0007;pointer-events:none}
+#save-chip[data-tone=warning]{background:#3a2a1f;border-color:#a9774f;color:#f6dfc9}
+#save-chip[hidden]{display:none}
+.save-group{font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;color:#a8b8a6;margin:18px 0 4px}
+.sync-compare{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:16px 0}
+.sync-card{border:1px solid var(--line);border-radius:8px;padding:14px;background:#17201b}
+.sync-card strong{display:block;font-size:1rem;margin:6px 0 4px;overflow-wrap:anywhere}
+.sync-card p{margin:0;font-size:.85rem}.sync-card small{color:#a8b8a6;font-size:.75rem}
+.recovery-screen h1{margin:16px 0 8px}.recovery-screen h2{margin:26px 0 6px;font-size:1rem}
+.recovery-actions{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}
+.boot-failed{text-align:center;padding:24px}.boot-failed h1{font-size:1.4rem}.boot-failed button{min-height:44px;padding:10px 22px;border-radius:6px;border:1px solid #8ed1a7;background:#91d7b0;color:#153021;font-weight:650;cursor:pointer}
+.boot-failed .boot-build{font-size:.75rem;color:#93a493}
+h1[tabindex="-1"]:focus:not(:focus-visible),h2[tabindex="-1"]:focus:not(:focus-visible){outline:none}
+/* On the Living HQ, keep notices clear of the bottom control bar so they never cover Continue (F08). */
+@media(max-width:850px){#app:has(.world-screen)~#toast-root .toast{bottom:calc(140px + env(safe-area-inset-bottom))}}
+@media(max-height:560px) and (orientation:landscape){#app:has(.world-screen)~#toast-root .toast{bottom:auto;top:calc(72px + env(safe-area-inset-top));left:auto;right:16px;max-width:46vw}}
