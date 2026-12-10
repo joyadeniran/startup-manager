@@ -1,0 +1,90 @@
+const $=id=>document.getElementById(id);
+const fmt=new Intl.NumberFormat(),number=v=>Number.isFinite(v)?fmt.format(v):'Unavailable';
+let token='',snapshot=null,proposal=null,busy=false,epoch=0,timer,controller,topic='overview';
+const keys=[['sessions','Session starts','Opted-in events'],['careers','Career starts','Includes repeat starts'],['returning','Returning starts','Local returning marker'],['tutorialCompletions','Tutorial completions','Includes replays'],['engaged5m','5-minute engagement','Visible play milestone'],['errors','Runtime error reports','Not a health uptime metric'],['activeRanked','Active ranked entries','Accepted action in last 24h'],['joined','Joined invitations','Verified league records']];
+const el=(tag,text,cls)=>{const x=document.createElement(tag);if(text!==undefined)x.textContent=text;if(cls)x.className=cls;return x};
+function line(parent,label,value){const row=el('div',undefined,'data-row');row.append(el('span',label),el('strong',value));parent.append(row)}
+function message(id,s){$(id).replaceChildren(el('p',s,'muted'))}
+function clearApproval(){proposal=null;$('approval').hidden=true;$('confirm-word').value=''}
+function updateControls(){
+ for(const b of document.querySelectorAll('#console button'))b.disabled=busy;
+ $('prepare').disabled=busy||!snapshot?.control;
+ $('mira-propose').disabled=busy||!snapshot?.brief?.action;
+ $('approve').disabled=busy||!proposal;
+ $('refresh').disabled=busy;$('event-filter').disabled=busy||!snapshot?.gameplay;
+ $('login-form').querySelector('button').disabled=busy;
+}
+function touch(){clearTimeout(timer);if(token)timer=setTimeout(()=>lock('Console locked after 10 minutes of inactivity.'),600000)}
+function lock(reason='Console locked.'){
+ epoch++;controller?.abort();controller=null;clearTimeout(timer);token='';snapshot=null;topic='overview';busy=false;clearApproval();
+ for(const id of ['kpis','brief','daily','breakdown','league-data','audit','event-filter'])$(id).replaceChildren();
+ for(const id of ['cap','as-of','flag-state','status','proposal-title','proposal-description'])$(id).textContent='';
+ $('token').value='';$('login').hidden=false;$('console').hidden=true;$('lock').hidden=true;$('session-status').textContent='Locked';$('login-status').textContent=reason;updateControls();
+}
+async function api(path,data,signal){
+ const r=await fetch('./api/superadmin/'+path,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},credentials:'omit',cache:'no-store',signal,body:JSON.stringify(data)});
+ let j;try{j=await r.json()}catch{throw Error('Superadmin service returned an unreadable response.')}
+ if(!r.ok||!j.ok){const e=Error(j.error||'Request failed.');e.status=r.status;throw e}return j;
+}
+async function run(fn,login=false){
+ if(busy||!token)return;const generation=epoch;busy=true;controller=new AbortController();const signal=controller.signal;updateControls();touch();
+ try{const value=await fn(signal);if(generation===epoch){return value}}
+ catch(e){if(generation!==epoch||e.name==='AbortError')return;if(login||e.status===401)lock(e.message);else $('status').textContent=e.message+' Refresh and review before retrying.'}
+ finally{if(generation===epoch){busy=false;controller=null;updateControls()}}
+}
+function renderBrief(){
+ const b=snapshot?.brief,host=$('brief');host.replaceChildren();if(!b){message('brief','Mira briefing unavailable.');return}
+ for(const [title,items] of [['Observed signals',b.lines],['Interpretation & limits',b.notes],['Recommended next steps',b.recommendations]]){
+  if(!items?.length)continue;host.append(el('h3',title));const list=el('ul');for(const item of items)list.append(el('li',item));host.append(list)
+ }
+ $('mira-propose').hidden=!b.action;$('mira-propose').textContent=b.action?'Review: '+b.action.label:'';
+ for(const button of document.querySelectorAll('[data-topic]'))button.setAttribute('aria-pressed',String(button.dataset.topic===topic));
+}
+function renderBreakdown(){
+ const g=snapshot?.gameplay,host=$('breakdown');host.replaceChildren();
+ if(!g){message('breakdown','Gameplay telemetry unavailable.');return}
+ const rows=g.counts.filter(x=>x.event===$('event-filter').value).sort((a,b)=>b.count-a.count||a.detail.localeCompare(b.detail));
+ if(!rows.length){message('breakdown','No recorded events in this category.');return}
+ for(const x of rows)line(host,x.mode+' / '+x.detail+' / '+x.viewport,number(x.count));
+}
+function render(){
+ const j=snapshot;if(!j)return;const facts={...j.brief?.facts,joined:j.ranked?.used};
+ $('as-of').textContent='Snapshot: '+new Date(j.asOf).toLocaleString();
+ $('kpis').replaceChildren();for(const [key,label,description] of keys){const box=el('article',undefined,'kpi');box.append(el('span',label),el('strong',number(facts[key])),el('span',description));$('kpis').append(box)}
+ renderBrief();
+ const g=j.gameplay;$('daily').replaceChildren();$('cap').textContent='';const filter=$('event-filter'),previous=filter.value;filter.replaceChildren();
+ if(!g){message('daily','Gameplay telemetry unavailable.');filter.append(el('option','Unavailable'))}
+ else{
+  const map=new Map(g.daily.map(x=>[x.day,x.count])),dates=[];for(let i=6;i>=0;i--){const day=new Date(Date.parse(g.through+'T00:00:00Z')-i*86400000).toISOString().slice(0,10);dates.push(day)}
+  const max=Math.max(1,...map.values());
+  for(const day of dates){const n=map.get(day)||0,row=el('div',undefined,'daily-row'),bar=el('progress');bar.max=max;bar.value=n;bar.setAttribute('aria-label',day+': '+n+' recorded events');row.append(el('span',day.slice(5)),bar,el('span',number(n)));$('daily').append(row)}
+  $('cap').textContent=g.from+' to '+g.through+' UTC · daily collection cap '+number(g.dailyCap)+' · retention '+g.retentionDays+' days.';
+  const events=[...new Set(g.counts.map(x=>x.event))].sort();if(!events.length)filter.append(el('option','No recorded events'));else for(const event of events){const opt=el('option',event.replaceAll('_',' '));opt.value=event;filter.append(opt)}
+  if(events.includes(previous))filter.value=previous;
+ }
+ renderBreakdown();const league=$('league-data');league.replaceChildren();
+ if(j.ranked){line(league,'Invitations issued',number(j.ranked.invites));line(league,'Invitations joined',number(j.ranked.used));line(league,'Accepted actions',number(j.ranked.actions));line(league,'Active entries (24 hours)',number(j.ranked.active24h));for(const item of j.ranked.entries||[])line(league,'Entry status: '+item.status,number(item.count))}
+ else message('league-data','Ranked participation unavailable.');
+ line(league,'Season',j.season?j.season.name+' / '+j.season.status:'No verified season information');
+ const control=j.control;$('flag-state').textContent=control?'Optional analytics: '+(control.paused?'PAUSED':'ENABLED')+' · revision '+control.revision:'Control unavailable';
+ $('prepare').textContent=control?(control.paused?'Prepare resume':'Prepare pause'):'Prepare change';
+ $('audit').replaceChildren();if(!control)message('audit','Audit unavailable.');else if(!control.audit?.length)message('audit','No committed control changes.');else for(const item of control.audit)line($('audit'),new Date(item.at).toLocaleString()+' · revision '+item.revision,item.paused?'Paused':'Resumed');
+ updateControls();
+}
+async function load(signal,selected='overview'){
+ const generation=epoch,j=await api(selected==='overview'?'snapshot':'mira',selected==='overview'?{}:{topic:selected},signal);
+ if(generation!==epoch)return;
+ snapshot=j;topic=selected;clearApproval();render();$('login').hidden=true;$('console').hidden=false;$('lock').hidden=false;$('session-status').textContent='Unlocked';$('status').textContent='Snapshot refreshed. Sources may be partially unavailable.';$('token').value='';
+}
+$('login-form').addEventListener('submit',e=>{e.preventDefault();if(busy)return;const input=$('token');if(!/^[a-f0-9]{64}$/.test(input.value)){$('login-status').textContent='Enter the 64-character lowercase hex token.';return}token=input.value;input.value='';$('login-status').textContent='Verifying credential…';run(signal=>load(signal),true)});
+$('lock').addEventListener('click',()=>lock());$('refresh').addEventListener('click',()=>run(signal=>load(signal,topic)));
+for(const button of document.querySelectorAll('[data-topic]'))button.addEventListener('click',()=>run(signal=>load(signal,button.dataset.topic)));
+$('event-filter').addEventListener('change',renderBreakdown);
+function prepare(paused){run(async signal=>{if(!snapshot?.control)return;const generation=epoch,revision=snapshot.control.revision;clearApproval();const j=await api('prepare',{paused,revision},signal);if(generation!==epoch)return;proposal=j.proposal;const word=proposal.paused?'PAUSE':'RESUME';$('proposal-title').textContent=word==='PAUSE'?'Pause optional analytics':'Resume optional analytics';$('proposal-description').textContent='This affects collection only. Type '+word+' to approve before '+new Date(proposal.expires).toLocaleTimeString()+'. A new proposal supersedes this one.';$('confirm-word').value='';$('approval').hidden=false;$('approval').scrollIntoView({block:'nearest'});$('confirm-word').focus();$('status').textContent='Proposal created. No control change has occurred.'})}
+$('prepare').addEventListener('click',()=>{if(snapshot?.control)prepare(!snapshot.control.paused)});
+$('mira-propose').addEventListener('click',()=>{const a=snapshot?.brief?.action;if(a)prepare(a.paused)});
+$('cancel').addEventListener('click',()=>{clearApproval();updateControls();$('status').textContent='Approval dismissed. No control change has occurred.'});
+$('approval').addEventListener('submit',e=>{e.preventDefault();if(!proposal||busy)return;const p=proposal,word=p.paused?'PAUSE':'RESUME';if($('confirm-word').value!==word){$('status').textContent='Type the exact approval word: '+word;return}if(Date.now()>=p.expires){clearApproval();updateControls();$('status').textContent='Proposal expired. Refresh and prepare again.';return}run(async signal=>{const generation=epoch;clearApproval();await api('confirm',{proposalId:p.id,confirmation:word},signal);if(generation!==epoch)return;await load(signal,topic);if(generation===epoch)$('status').textContent='Control change committed and audited.'})});
+for(const event of ['pointerdown','keydown'])document.addEventListener(event,touch,{passive:true});
+window.addEventListener('pagehide',()=>lock());
+updateControls();
