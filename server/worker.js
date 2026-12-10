@@ -1,4 +1,8 @@
-import {DurableObject} from 'cloudflare:workers';
+import * as cf from 'cloudflare:workers';
+const {DurableObject}=cf;
+import {chiefBrief} from '../dist/onboarding.js';
+import {withMiraTrace} from './agent-tracing.js';
+import {emailSettings,sendLeagueEmail} from './league-email.js';
 import {VERSION,HORIZON,CAPACITY,MAX_ACTIONS,LeagueError,reject,fields,label,newCareer,publicMetrics,parseAction,executeAction,rankRows} from './league-rules.js';
 
 const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
@@ -30,7 +34,9 @@ export class FounderLeague extends DurableObject {
   this.sql.exec('CREATE TABLE IF NOT EXISTS entries (id TEXT PRIMARY KEY, alias TEXT NOT NULL, company TEXT NOT NULL, state TEXT NOT NULL, revision INTEGER NOT NULL, status TEXT NOT NULL, metrics TEXT NOT NULL, updated_at INTEGER NOT NULL)');
   this.sql.exec('CREATE TABLE IF NOT EXISTS actions (entry_id TEXT NOT NULL, action_key TEXT NOT NULL, revision INTEGER NOT NULL, request TEXT NOT NULL, outcome TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY(entry_id,action_key), UNIQUE(entry_id,revision))');
   this.sql.exec('CREATE TABLE IF NOT EXISTS moderation (id INTEGER PRIMARY KEY, entry_id TEXT NOT NULL, reason TEXT NOT NULL, created_at INTEGER NOT NULL)');
+  this.sql.exec('CREATE TABLE IF NOT EXISTS email_attempts (id INTEGER PRIMARY KEY, kind TEXT NOT NULL, created_at INTEGER NOT NULL)');
  }
+ reserveEmail(kind,inTransaction=false){const reserve=()=>{const now=Date.now(),last=this.first('SELECT MAX(created_at) AS last FROM email_attempts').last||0;if(now-last<60000)reject(429,'Wait one minute between organizer emails.');if(this.first('SELECT COUNT(*) AS n FROM email_attempts WHERE created_at>?',now-86400000).n>=20)reject(429,'Daily organizer email limit reached.');this.sql.exec('INSERT INTO email_attempts(kind,created_at) VALUES(?,?)',kind,now)};return inTransaction?reserve():this.ctx.storage.transactionSync(reserve)}
  first(q,...p){return this.sql.exec(q,...p).toArray()[0]}
  season(){const r=this.first('SELECT config FROM season WHERE id=1');return r?JSON.parse(r.config):null}
  auth(digest){const e=this.first('SELECT e.* FROM entries e JOIN invitations i ON e.id=i.entry_id WHERE i.digest=?',digest);if(!e)reject(401,'Enter your private invitation code.');return e}
@@ -49,9 +55,12 @@ export class FounderLeague extends DurableObject {
     const s={id:'season-01',name:'Founder League · Season 01',startsAt:b.startsAt,endsAt:b.endsAt,seed:b.seed,rulesVersion:VERSION,finalized:false};
     this.ctx.storage.transactionSync(()=>{if(this.season())reject(409,'Season rules are already locked.');this.sql.exec('INSERT INTO season VALUES(1,?)',JSON.stringify(s))});return json({ok:true,season:publicSeason(s,Date.now())},201)
    }
+   if(path==='admin/email-test'){
+    fields(b,[]);emailSettings(this.env);this.reserveEmail('test');return json({ok:true,email:await sendLeagueEmail(this.env,'test')});
+   }
    if(path==='admin/invite'){
-    fields(b,[]);const code=secret(),digest=await hash(code);
-    this.ctx.storage.transactionSync(()=>{const s=this.season();if(!s||s.finalized||Date.now()>=s.endsAt)reject(409,'Configure an active or upcoming season first.');if(this.first('SELECT COUNT(*) AS n FROM invitations').n>=CAPACITY)reject(409,'Pilot invitation cap reached.');this.sql.exec('INSERT INTO invitations(digest,issued_at) VALUES(?,?)',digest,Date.now())});return json({ok:true,code},201)
+    fields(b,['notify'],[]);if(b.notify!==undefined&&typeof b.notify!=='boolean')reject(400,'notify must be boolean.');if(b.notify)emailSettings(this.env);const code=secret(),digest=await hash(code);
+    this.ctx.storage.transactionSync(()=>{const s=this.season();if(!s||s.finalized||Date.now()>=s.endsAt)reject(409,'Configure an active or upcoming season first.');if(this.first('SELECT COUNT(*) AS n FROM invitations').n>=CAPACITY)reject(409,'Pilot invitation cap reached.');this.sql.exec('INSERT INTO invitations(digest,issued_at) VALUES(?,?)',digest,Date.now());if(b.notify)this.reserveEmail('invite',true)});let email=null;if(b.notify){try{email=await sendLeagueEmail(this.env,'invite')}catch{email={accepted:false,error:'Invitation created. Notification failed; share the code privately.'}}}return json({ok:true,code,email},201)
    }
    if(path==='admin/finalize'){
     fields(b,[]);this.ctx.storage.transactionSync(()=>{const s=this.season();if(!s||Date.now()<s.endsAt)reject(409,'Finalize after the deadline.');if(!s.finalized){s.finalized=true;this.sql.exec('UPDATE season SET config=? WHERE id=1',JSON.stringify(s));this.sql.exec("UPDATE entries SET status='incomplete' WHERE status='active'")}});return json(this.list(Date.now()))
@@ -71,6 +80,7 @@ export class FounderLeague extends DurableObject {
   }
   const t=cookie(req);if(!tokenOk(t))reject(401,'Enter your private invitation code.');const digest=await hash(t);
   if(path==='state'&&method==='GET')return json(this.owner(this.auth(digest)));
+  if(path==='advisor'&&method==='GET'){const e=this.auth(digest);return withMiraTrace(this.env.MIRA_TRACING==='enabled'?cf.tracing:null,e.id,'review_company',()=>json({ok:true,revision:e.revision,brief:chiefBrief(JSON.parse(e.state))}));}
   if(path==='actions'&&method==='POST'){
    sameOrigin(req);const action=parseAction(await body(req));
    return this.ctx.storage.transactionSync(()=>{
@@ -78,7 +88,8 @@ export class FounderLeague extends DurableObject {
     const canonical=JSON.stringify([action.type,Object.fromEntries(Object.entries(action.payload).sort(([a],[b])=>a.localeCompare(b))),action.expectedRevision]);
     if(prior){if(prior.request!==canonical)reject(409,'Action key already used with different content.');return json(this.owner(e,{outcome:JSON.parse(prior.outcome),duplicate:true}))}
     assertOpen(this.season(),Date.now());if(e.status!=='active')reject(409,'This run is no longer active.');if(action.expectedRevision!==e.revision)reject(409,'State changed. Reload and review.');if(e.revision>=MAX_ACTIONS)reject(409,'Pilot action budget reached.');
-    const next=executeAction(JSON.parse(e.state),action),revision=e.revision+1,now=Date.now();
+    const run=()=>executeAction(JSON.parse(e.state),action);
+    const next=action.type==='applyAdvice'||action.type==='requestAdvice'?withMiraTrace(this.env.MIRA_TRACING==='enabled'?cf.tracing:null,e.id,action.type==='applyAdvice'?'apply_recommendation':'request_recommendation',run):run(),revision=e.revision+1,now=Date.now();
     this.sql.exec('UPDATE entries SET state=?,revision=?,status=?,metrics=?,updated_at=? WHERE id=?',JSON.stringify(next.state),revision,next.status,JSON.stringify(next.metrics),now,e.id);
     this.sql.exec('INSERT INTO actions VALUES(?,?,?,?,?,?)',e.id,action.idempotencyKey,revision,canonical,JSON.stringify(next.outcome),now);
     return json(this.owner(this.auth(digest),{outcome:next.outcome}))

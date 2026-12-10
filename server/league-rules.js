@@ -14,7 +14,7 @@ const schemas=Object.freeze({
  campaign:{channel:choice('Search advertising','Content marketing','Referral programme','Email marketing'),budget:n(250,1000000),duration:n(7,90)},setBudget:{key:choice('marketing'),value:n(0,1000000)},
  advanceLead:{id},infrastructure:{},compliance:{},research:{},upgradeFacility:{facility:choice('engineering','sales','operations','boardroom')},
  boardStrategy:{strategy:choice('Balanced','Balanced growth','Aggressive growth','Profitability first','Product leadership')},borrow:{amount:n(1000,1000000)},repay:{amount:n(.01,1000000)},
- resolveMessage:{id,choice:id},postponeMessage:{id},requestAdvice:{},applyAdvice:{messageId:id,key:id},
+ resolveMessage:{id,choice:id},postponeMessage:{id},requestAdvice:{},applyAdvice:{messageId:x=>x===null||id(x),key:id},
  advance:{days:choice(1,7)},beginDeal:{type:choice('enterprise','investment'),targetId:id},dealTurn:{tactic:choice('value','listen','data','concede','firm','relationship','observe','break','delegate','walk'),concession:n(0,30)}
 });
 export function parseAction(b){fields(b,['type','payload','expectedRevision','idempotencyKey']);const {type,payload,expectedRevision,idempotencyKey}=b;

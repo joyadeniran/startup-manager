@@ -4,6 +4,11 @@ All notable user-visible changes to Startup Manager 2027 are tracked here. Versi
 
 ## [Unreleased]
 
+### Mira and operations
+- Shared state-aware chief-of-staff onboarding and authenticated ranked briefing; use existing server-validated advice actions.
+- Prepared custom Cloudflare metadata-only spans (activation pending explicit sampling/privacy consent).
+- Organizer email test and invitation notifications, verified-recipient configuration, rate cap and safe provider-failure handling. No live email or deployment yet.
+
 ### Founder League v2.2 (development branch)
 - Cloudflare Workers + SQLite Durable Object API, locked season, private invitations, server-owned state, revision/idempotency checks, public provisional/final standings.
 - Responsive competition cockpit, public company profiles, engine-backed commands, procedural 3D reuse and separate offline career.
