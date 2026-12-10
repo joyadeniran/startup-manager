@@ -193,3 +193,7 @@ Signup and offline career creation show inline, accessible field explanations; r
 ## 12. Friends-and-family beta release candidate — 2.2.0-beta.1
 
 The public homepage is intended for friends to play local careers free, with optional Mira onboarding; competition remains private and invite-only. No promise of production-scale multiplayer, email signup, real-world company financial data or cash prizes. No upgrade to a paid hosting plan. The first public feedback round focuses on onboarding, mobile controls, 3D performance, clarity of business decisions, crashes and save/resume. Record the permanent deployment and live checks in release notes after verification. Do not open a formal ranked event before the approved scoring and security gates.
+
+## 13. Friends beta UI hotfix — 2.2.0-beta.2
+
+Tutorial target emphasis uses a slow non-layout-shifting lime pulse with static reduced-motion fallback. Compact time labels use wk and mo, preserve existing time-step values, and remain readable in the mobile select. UI-only update: no game rules, persistence format, tutorial storage keys, ranked state or server module changes. Cache-bust updated static assets; preserve the live Worker, bindings, namespace and rollback version.

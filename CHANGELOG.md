@@ -6,6 +6,13 @@ All notable user-visible changes to Startup Manager 2027 are tracked here. Versi
 
 - Release follow-up: validate real-account load, fairness, physical devices and invitation operations before a formal ranked event.
 
+## [2.2.0-beta.2] — 2026-12-10
+
+### Fixed
+- Tutorial targets breathe with a gentle lime outline and glow; static highlight under operating-system or in-game reduced motion. No layout scaling or click-blocking overlay.
+- Time-step selectors now show 1 wk and 1 mo; compact chevron/padding prevent mobile clipping. Time-step values unchanged.
+- Frontend-only hotfix. Existing autosave format, tutorial progress keys, simulation engine, ranked state and backend contracts are unchanged. No migration or reset.
+
 ## [2.2.0-beta.1] — 2026-12-10
 
 ### Friends-and-family beta candidate
