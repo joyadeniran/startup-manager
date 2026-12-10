@@ -23,7 +23,7 @@ async function body(req){if(!req.headers.get('Content-Type')?.toLowerCase().star
 }
 function publicSeason(s,now){if(!s)return null;return {id:s.id,name:s.name,startsAt:s.startsAt,endsAt:s.endsAt,rulesVersion:s.rulesVersion,status:s.finalized?'closed':now<s.startsAt?'upcoming':now>=s.endsAt?'expired':'open',horizon:HORIZON,capacity:CAPACITY,scoreMethod:'Simulated founder equity value; net cash tie-break'}}
 function assertOpen(s,now){if(!s||s.finalized||now<s.startsAt||now>=s.endsAt)reject(409,'Season is not open.');if(s.rulesVersion!==VERSION)reject(409,'Season engine version unavailable.')}
-export default {async fetch(req,env){if(!new URL(req.url).pathname.startsWith('/api/league/'))return env.ASSETS.fetch(req);
+export default {async fetch(req,env){const url=new URL(req.url);if(url.pathname==='/'){url.pathname='/index.html';return env.ASSETS.fetch(new Request(url,req))}if(!url.pathname.startsWith('/api/league/'))return env.ASSETS.fetch(req);
  try{if(!['GET','POST'].includes(req.method))reject(405,'Method not allowed.');if(req.method==='POST')sameOrigin(req);return await env.LEAGUE.get(env.LEAGUE.idFromName('season-01')).fetch(req)}
  catch(e){return json({ok:false,error:e instanceof LeagueError?e.message:'League temporarily unavailable.'},e instanceof LeagueError?e.status:503)}
 }};
