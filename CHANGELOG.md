@@ -4,6 +4,52 @@ All notable user-visible changes to Startup Manager 2027 are tracked here. Versi
 
 ## [Unreleased]
 
+## [2.2.0-beta.4] (candidate, 2026-12-10)
+
+Save safety, offline play and automatic cloud sync. Built on `feature/founder-league` at `e311fd7`. Not deployed until its PR is merged. Each fix below has a regression test that failed before the change. See SPEC.md §8 for the full quality register.
+
+### Saves never lost or overwritten silently
+- Careers now live in IndexedDB instead of localStorage, so long careers no longer run out of browser storage. Existing saves migrate automatically on first load and are verified before the old copies are removed.
+- Every autosave carries a revision. An older tab can no longer overwrite newer progress from another tab; it pauses saving and offers to load the latest progress or keep its own copy as a backup (F01).
+- Saving happens only when something changed, shortly after each action and when you leave or hide the tab. The unconditional save on page unload is gone.
+- Starting, loading, importing or restoring a career backs up the current one in the same step. If that backup cannot be stored, nothing changes and you are told why (F02).
+- Your own saves (up to 8) are never deleted automatically. Up to 6 automatic backups rotate separately. Load career now lists both, with Export and a confirmed Delete that reports failures honestly (F26).
+- Damaged or incompatible saves are rejected before they replace anything. A damaged autosave opens a recovery screen with export, new career, import and any other save (F03).
+- A failed save now shows a visible notice on every screen size. Settings shows the last save result.
+- Actions and time steps run on a copy of the career and apply only if they complete.
+
+### Offline play and cloud sync
+- The game is cached by a service worker and opens without a connection. Solo careers and War Room play offline; Founder League stays online-only.
+- Signed-in players who have saved or loaded a career through the cloud once now get automatic background sync whenever they are online. Offline progress uploads when the connection returns.
+- If the career changed on this device and on another device since the last sync, the game shows both and asks which to keep. The other is kept as a backup. A newer cloud copy with no local changes is offered, never forced.
+- Cloud saves can now be up to 8 MB (was 750 KB), stored in chunks under the 2 MB Durable Object value limit (F19). The status response adds `careerId`.
+- Account page: "Keep this career synced automatically" toggle. Privacy page and PLAYER-ACCOUNTS.md updated to match.
+
+### Gameplay rules
+- A pending critical decision now stops Continue, autoplay and the Space key until you resolve or postpone it, and Continue opens it (F05). The stop reason is reported even on the last day of a step.
+- Management actions are refused during an active negotiation, matching ranked play and Mira (F07).
+- Decisions about an employee who has left close as "No longer relevant" instead of affecting another employee.
+- A cash crisis can no longer freeze a career: take a rescue round (heavy dilution, terms shown first) or wind the company down. Mira routes a cash crisis to Finance instead of calling the career concluded (F06).
+- Board removal is final: a later cash change no longer reinstates the CEO, and management actions are closed.
+- Dismissing an employee, discontinuing a product, rescue rounds and winding down now ask for confirmation with the exact outcome.
+- Negotiation "Live" mode is now Autopilot: it listens first, then answers the counterparty's real concern, and waits for each exchange to finish.
+
+### Fixes and polish
+- Boot guard: if a game file fails to load, a retry screen replaces the endless loading screen (F12).
+- Sound: device failures fall back to silence without errors (F13); added a master gain and compressor.
+- 2D mode respects the operating system's reduced-motion setting (F09) and hides zoom controls it cannot use (F20).
+- Notices no longer block taps on the controls beneath them and sit clear of the Continue bar (F08).
+- Focus moves to the new screen's heading after navigation (F10, partial). In-world text below 9 px raised to 9 px.
+- The fundraising card names the investor its button opens. Sales lists lost customers as lost. Acquisition results link to the League. The calendar shows decision deadlines instead of blank rows. Space no longer advances time while the 3D view has focus. Negative amounts no longer wrap after the minus sign.
+- Module cache-busting unified, so one engine instance loads per page.
+
+### Release process
+- New suites: `tests/engine-safety-test.mjs`, `tests/save-safety-test.mjs`, `tests/offline-sync-browser.mjs`; offline cache freshness check. The 3D browser suite was repaired (welcome dialog and hidden graphics control) and now runs in browser-enabled gates and CI (F11).
+- SPEC.md rewritten as the single source of truth with release identity, rules, storage and sync guarantees, quality register and open decisions. README now leads with the current release block.
+
+### Known open items
+- F04 organizer credential (owner action), F14 to F18, F21, F23, F24, contrast and touch-target sizes, WebGL context-loss recovery, ledger compaction, security headers, balance decisions. Physical iOS Safari and Android checks and real Google sign-in remain manual.
+
 - Added optional Google sign-in and a private, user-controlled cloud copy of one solo career. Guest play and local saves remain available without an account.
 
 - Recovery: remove unavailable Analytics Engine binding after native deploy error 10089; store capped daily aggregate gameplay counts in an isolated SQLite object and expose a private seven-day organizer report. No changes to ranked state, saves, rules or the existing namespace. Release gate verifies actual persistence, authorization and isolation.

@@ -30,3 +30,12 @@ Views owned by agent. Export renderPage(page,state,ui,helpers) returns HTML stri
 
 ## Scene module interface
 Export mountCampus(canvas,options={employees,quality,onSelect,reduceMotion}), mountBoardroom(canvas,options={confidence,speaker,reduceMotion}), portrait(avatarIndex,size=40) (HTML string), each mount returns {destroy(),setFocus(location),update(options)}. Canvas2D/CSS rich isometric stylized original artwork with moving staff, plants, architecture, tables, light reflections, atmospheric detail. No external assets required. Scenes mounted by root. Agent owns scenes.js and scenes.css only.
+
+## Additions in 2.2.0-beta.4
+- `state.endKind`: `''` while playing, `'liquidity'` (recoverable cash pause), `'removed'` (final board removal) or `'bankrupt'` (final wind-down). `state.ended` keeps its meaning. Older saves are normalized on first use.
+- `advance(state, days, {interrupt:true})` refuses while an unresolved, unpostponed critical decision with choices exists: `{ok:false, reason:'decision', messageId}`. It also refuses with `reason:'meeting'` during an active deal and `reason:<endKind>` when ended. Successful results add `reason` (`'decision'` or an end kind or `null`) and `messageId`, and `interrupted` is true when a new critical message arrived, even on the final day. `{interrupt:false}` keeps the previous behavior for simulations.
+- `act()` refuses every action except `readMessage`, `archiveMessage` and `requestAdvice` while a deal is active or after a final end state.
+- New actions, valid only while `endKind==='liquidity'`: `rescueRound {}` and `windDown {}`.
+- `validate()` additionally checks the shape of every nested record that screens read (employees, talent, products, leads, customers, competitors, messages and their choices, news, history, ledger, cap table, campaigns, expansions, achievements, career log, events, promises, receivables, loans, scheduled items, investors, partners) and `endKind`.
+- Storage API (`dist/persistence.js`) is asynchronous and revision-checked: `openStore`, `saveActive(state, baseRevision)`, `replaceActive(state, archiveName)`, `saveSlot(state, name, {kind})`, `deleteSlot`, `loadSlot`; see SPEC.md §5.
+- Player cloud API: `status` and `download` summaries include `careerId`; `save` accepts up to 8,000,000 bytes.
