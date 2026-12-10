@@ -4,6 +4,10 @@ All notable user-visible changes to Startup Manager 2027 are tracked here. Versi
 
 ## [Unreleased]
 
+### Quick start and tracing
+- Mira adds contextual signup/setup hints, a short first-career welcome and a seven-step interactive, skippable, resumable walkthrough of actual controls in both career modes. No automatic simulation actions. Mobile guide uses a dedicated layout region.
+- Confirmed Cloudflare account and active game zone. Owner approved 5% metadata-only tracing; Wrangler config enabled, live Worker trace sampling and query redaction verified. Live agent spans and new code deployment pending.
+
 ### Mira and operations
 - Validated simulation regressions, unit tests and Wrangler dry run; local two-player HTTP tests passed. Mobile browser acceptance remains incomplete; tracing activation and actual email delivery pending.
 - First-run Mira field guide in offline and ranked modes; direct navigation, confirmed recommendation actions, current cash and runway.
