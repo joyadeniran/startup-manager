@@ -1,0 +1,22 @@
+# Cloudflare operations and Mira onboarding
+
+Development candidate; no Cloudflare deployment or paid upgrade performed by this change.
+
+## Account access
+
+Official Cloudflare OAuth MCP endpoint: https://mcp.cloudflare.com/mcp. ChatGPT web workspace admin: Plugins → + → Add custom MCP server, enter endpoint and OAuth, authorize, review tools and publish for intended users. An alternative is Wrangler OAuth login on a trusted terminal, or GitHub integration for builds and deployments. Never commit API tokens or store them in public browser code. Restrict access to the required account/zone and services.
+
+## Tracing (pending explicit choice)
+
+Source: https://developers.cloudflare.com/agent-setup/tracing.md. The deployable target is wrangler.json / server/worker.js; no Think, Flue, AI SDK or remote model calls are installed. Mira is a deterministic custom game advisor. The authenticated advisor endpoint and approved/requested recommendation command handlers are the server turn boundaries. server/agent-tracing.js prepares one invoke_agent and nested execute_tool span, opaque company-entry UUID for conversation identity, fixed agent identity. There are no model/chat spans or captured input/output messages or tool arguments/results. Browser-only offline advice cannot emit Worker traces.
+
+The guide requests explicit sampling (1, 0.05 or custom) and payload consent. Current config retains original observability and sets MIRA_TRACING=pending-consent. The optional config example is **not active**; after explicit choice, merge the traces/agents flags and selected rate into the existing observability configuration and set MIRA_TRACING=enabled. Example rate 0.05 is a recommendation, not approved. Metadata-only is recommended; never include credentials, private names, email addresses or recovery codes. If content recording is requested, review redaction and design separately. Do not activate without consent or deploy as part of tracing setup; validate with existing tests and Wrangler dry run. After separately authorized deployment, run an authenticated sampled advisor turn and verify agent spans in Cloudflare dashboard. No live trace has been verified.
+
+## Email Service (free verified destination)
+
+Cloudflare DNS domain ownership must be verified. In Compute → Email Service, onboard the sending domain and verify a destination address. Review provider-generated SPF/DKIM/DMARC records; do not overwrite existing mail routing or DMARC policies blindly. Set a runtime EMAIL send binding (see config/cloudflare-optional.example.json), runtime vars/secrets LEAGUE_EMAIL_FROM, LEAGUE_EMAIL_TO and LEAGUE_PUBLIC_ORIGIN (HTTPS game origin, no path). Keep the recipient limited to your verified operator address; configure a provider-side destination allowlist where available. Free plan can send to verified addresses; arbitrary participant transactional emails require Paid or another approved provider. For incoming hello/support mail, configure Email Routing to your verified mailbox after domain verification; no mailbox is provisioned by the repository.
+
+Open /league-admin.html on an authorized deployment. Enter your private LEAGUE_ADMIN_TOKEN (memory only), configure dates, create private invitations, optionally send an organizer notification, test email or finalize after the deadline. Tokens and invitation codes are never included in outgoing email. No user-supplied recipient, message text or credentials. Email attempts limited to one/minute and 20/day per pilot. A failed notification does not invalidate the invitation. Provider acceptance is not confirmed delivery.
+
+## Validation
+npm run test:mira, npm run test:league, npm run test:league:http, npm test, npm run audit, npm run test:3d, npm run test:scene-status, npm run test:advisor and Wrangler dry run. No live email delivery, account/DNS ownership, or sampled Agent dashboard verification is implied.

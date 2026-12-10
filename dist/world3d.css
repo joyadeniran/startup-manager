@@ -366,3 +366,6 @@
  .modal-overlay{padding:8px;align-items:center}.modal-dialog{max-height:calc(100dvh - 16px)}.modal-heading{position:sticky;top:0;background:#19221c;z-index:3}.modal-body{padding:12px 16px}
 }
 @media(max-width:620px) and (orientation:landscape){.world-nav>button,.world-menu summary{padding-inline:2px;font-size:8px}.world-camera .world-icon,.world-tools .world-icon{min-width:26px}.world-continue select{max-width:42px;min-width:42px}.world-continue .world-primary{padding:5px 4px}}
+
+/* Mira field guide */
+.mira-offline .help-grid{margin:15px 0}.mira-guide-step{text-align:left;white-space:normal;min-height:85px;color:inherit;cursor:pointer}.mira-guide-step:hover{border-color:var(--green)}.mira-guide-step p{font-size:12px;line-height:1.5;margin-top:6px}.mira-offline .v-decision-box{margin:14px 0}

@@ -5,6 +5,8 @@ All notable user-visible changes to Startup Manager 2027 are tracked here. Versi
 ## [Unreleased]
 
 ### Mira and operations
+- First-run Mira field guide in offline and ranked modes; direct navigation, confirmed recommendation actions, current cash and runway.
+- Organizer console for configuring a season, issuing private invitations, testing verified-address email and finalizing standings.
 - Shared state-aware chief-of-staff onboarding and authenticated ranked briefing; use existing server-validated advice actions.
 - Prepared custom Cloudflare metadata-only spans (activation pending explicit sampling/privacy consent).
 - Organizer email test and invitation notifications, verified-recipient configuration, rate cap and safe provider-failure handling. No live email or deployment yet.
