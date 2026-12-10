@@ -12,3 +12,5 @@ $('#copy').onclick=()=>run(async()=>{if(!code)throw Error('No new invitation.');
 $('#email').onclick=()=>run(async()=>{const j=await request('admin/email-test',{});result.textContent=j.email?.accepted?'Test accepted by email provider. Check the verified inbox for actual delivery.':'Email not accepted.'});
 $('#finalize').onclick=()=>{if(!confirm('Permanently finalize this season?'))return;run(async()=>{await request('admin/finalize',{});await refresh();result.textContent='Season finalized.'})};
 refresh().catch(e=>{$('#season').textContent=e.message});
+
+$('#playtest').onclick=()=>run(async()=>{const {checkins,count}=await request('admin/playtest',{});$('#playtest-output').textContent=[count+' self-reported check-ins in the last 30 days (latest 100 shown)',...checkins.map(x=>x.day+' · '+x.alias)].join('\n');result.textContent='Playtest check-ins loaded.'});

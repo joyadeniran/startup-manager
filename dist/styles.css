@@ -53,3 +53,10 @@ body{font-size:1rem}.nav-item{font-size:.875rem}.home-head p,.advisor-box p{font
 @media(max-width:760px){.founder-identity{padding:14px;gap:15px}.founder-identity>button>.avatar{width:94px!important;height:94px!important}.founder-identity h3{font-size:.92rem}.founder-identity p{font-size:.73rem}.founder-cast{gap:6px}.founder-choice{padding:4px}.title-art canvas{left:27%;top:5%;width:135%;height:85%;opacity:.82}.title-art:before{background:linear-gradient(90deg,#111a15 5%,#111a15dd 35%,transparent 70%)}.deal-speaker{padding-top:28px}.deal-person .avatar{width:36px!important;height:36px!important}.campus-location{max-width:56%;padding:8px 9px}}
 @media(prefers-reduced-motion:reduce){.founder-choice{transition:none}}
 .reduce-motion .founder-choice{transition:none}
+
+[data-analytics-choice]{margin-block:1rem;padding:.7rem;border:1px solid #515d44;border-radius:.65rem;max-width:34rem}
+[data-analytics-choice] button,.playtest-checkin button{min-height:44px;padding:.4rem .6rem}
+.playtest-checkin{position:fixed;z-index:120;bottom:max(.75rem,env(safe-area-inset-bottom));right:.75rem;width:min(24rem,calc(100vw - 1.5rem));max-height:70dvh;overflow:auto;background:#17211b;color:#fff;border:1px solid #82966e;border-radius:.75rem;padding:.8rem;box-shadow:0 .4rem 2rem #0008}
+.playtest-checkin label{display:block;margin-block:.6rem}
+.playtest-checkin input{max-width:68%;min-height:40px}
+.playtest-checkin a,[data-analytics-choice] a{color:#c9ff64;text-decoration:underline}

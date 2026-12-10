@@ -2,7 +2,7 @@ import {spawn,spawnSync} from 'node:child_process';
 import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {randomBytes} from 'node:crypto';
+import {randomBytes,randomUUID} from 'node:crypto';
 import {createServer} from 'node:net';
 const npm=process.platform==='win32'?'npm.cmd':'npm',npx=process.platform==='win32'?'npx.cmd':'npx';
 function run(command,args,env=process.env){const r=spawnSync(command,args,{stdio:'inherit',env});if(r.error||r.status!==0)throw Error(command+' '+args.join(' ')+' failed')}
@@ -26,8 +26,21 @@ try{
  if((await report()).status!==401)throw Error('Unauthenticated gameplay report exposed');
  const response=await report(secret),j=await response.json();if(!response.ok||!j.ok||j.metrics.daily.length!==1||j.metrics.daily[0].count!==3||j.metrics.counts.length!==1||j.metrics.counts[0].count!==3)throw Error('Aggregate counts wrong: '+JSON.stringify(j));
  const denied=await fetch(url+'/__metrics/read');if(denied.ok)throw Error('Internal metrics route exposed');
+ const checkin={id:randomUUID(),alias:'Test Founder'};
+ const submit=(b,origin=url)=>fetch(url+'/api/playtest',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify(b)});
+ const checkins=token=>fetch(url+'/api/league/admin/playtest',{method:'POST',headers:{Origin:url,'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:'{}'});
+ if((await submit(checkin,'https://example.com')).status!==403)throw Error('Cross-origin check-in accepted');
+ if((await submit({...checkin,alias:'foo@example.com'})).status!==400)throw Error('Invalid nickname accepted');
+ if((await submit(checkin)).status!==201||(await submit(checkin)).status!==200||(await submit({...checkin,alias:'Other'})).status!==409)throw Error('Check-in write or retry handling failed');
+ if((await checkins()).status!==401||(await fetch(url+'/__playtest/read')).ok)throw Error('Private playtest data exposed');
+ const reportCheckins=await (await checkins(secret)).json();
+ if(reportCheckins.count!==1||reportCheckins.checkins[0]?.alias!==checkin.alias||Object.keys(reportCheckins.checkins[0]).length!==2)throw Error('Invalid check-in report');
+ const gameplayAfter=await (await report(secret)).json();
+ if(JSON.stringify(gameplayAfter.metrics.counts)!==JSON.stringify(j.metrics.counts))throw Error('Check-in changed gameplay analytics');
+ console.log('PASS private playtest check-ins, invalid/cross-origin rejection, retries and telemetry isolation');
  const after=await ranked();for(const k of ['invites','used','actions','active24h'])if(before.stats[k]!==after.stats[k])throw Error('Analytics changed ranked data');
  console.log('PASS real local analytics endpoint, durable aggregate counts, private report and unchanged ranked state');
+ if(process.env.PLAYTEST_BROWSER==='1')run(process.execPath,['tests/public-playtest-browser.mjs'],{...process.env,LEAGUE_URL:url,LEAGUE_ADMIN_TOKEN:secret});
 }finally{try{if(process.platform==='win32')child.kill();else process.kill(-child.pid,'SIGTERM')}catch{}await new Promise(r=>setTimeout(r,500));rmSync(dir,{recursive:true,force:true})}
 if(!process.argv.includes('--http-only'))run(npx,['--yes','wrangler@4.173.0','deploy','--dry-run','--outdir',join(tmpdir(),'sm27-release-bundle')]);
 console.log('PASS release gate');

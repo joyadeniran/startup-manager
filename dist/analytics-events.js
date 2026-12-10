@@ -1,6 +1,7 @@
 // A deliberately closed telemetry schema. Never add arbitrary labels, IDs or text.
 export const EVENT_DETAILS=Object.freeze({
  session_start:['first','returning','unknown'],
+ first_move:['people','product','sales','strategy','time'],
  engagement:['1m','5m','15m','30m'],
  career_start:['career','practice'],
  career_resume:['continue','load'],
@@ -18,6 +19,14 @@ export const EVENT_DETAILS=Object.freeze({
  renderer:['webgl','2d'],
  runtime_error:['render','script','promise','network','api']
 });
+const moveTypes={
+ hire:'people',train:'people',dismiss:'people',promote:'people',renew:'people',assign:'people',
+ improveProduct:'product',launch:'product',retireProduct:'product',setPrice:'product',buildProduct:'product',
+ campaign:'sales',advanceLead:'sales',dealTurn:'sales',
+ setBudget:'strategy',infrastructure:'strategy',compliance:'strategy',research:'strategy',upgradeFacility:'strategy',
+ boardStrategy:'strategy',borrow:'strategy',repay:'strategy',resolveMessage:'strategy',advance:'time'
+};
+export const moveCategory=type=>Object.hasOwn(moveTypes,type)?moveTypes[type]:null;
 export const MODES=['offline','ranked'];
 export const VIEWPORTS=['small','medium','large'];
 export const MAX_BATCH=8;
