@@ -246,7 +246,7 @@
  .v-product{gap:15px;padding:18px}
  .v-product-illustration{width:98px}
  .v-product-art{width:98px;height:76px}
- .v-product-illustration>span{font-size:8px;letter-spacing:.9px;line-height:1.5}
+ .v-product-illustration>span{font-size:9px;letter-spacing:.9px;line-height:1.5}
  .v-product-main{width:calc(100% - 113px)}
  .v-product-main>p{font-size:12px}
  .v-product-metrics{gap:15px 10px}

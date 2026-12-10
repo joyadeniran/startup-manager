@@ -1,7 +1,7 @@
-import {advisorActions} from './engine.js';
+import {advisorActions} from './engine.js?v=2.2.0-beta.4';
 import {createTelemetry} from './analytics.js?v=1';
 const telemetry=createTelemetry('ranked');
-import {mountImmersive} from './world3d.js?v=2.1.3';
+import {mountImmersive} from './world3d.js?v=2.2.0-beta.4';
 import {tourStore,tutorialStep,tourLabel,showTour,clearTour,revealTourTarget,attachFieldHints,JOIN_HINTS} from './tutorial.js?v=1';
 const root=document.querySelector('#league'),notice=document.querySelector('#notice'),dialog=document.querySelector('#profile');
 telemetry.init();telemetry.watch(root);

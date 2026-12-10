@@ -1,17 +1,18 @@
 import assert from 'node:assert/strict';
 import {chromium,devices} from 'playwright';
 import {createGame} from '../dist/engine.js';
-const local=process.env.LEAGUE_URL,saveKey='startup-manager-2027:autosave';
+const local=process.env.LEAGUE_URL,saveKey='startup-manager-2027:autosave',P='./persistence.js?v='+JSON.parse((await import('node:fs')).readFileSync(new URL('../package.json',import.meta.url),'utf8')).version;
 assert.match(local||'',/^http:\/\/127\.0\.0\.1:\d+$/);
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,headless:true,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 async function signIn(page){
  const diagnostics=[];
  page.on('response',r=>{const u=new URL(r.url());if(u.pathname.startsWith('/api/player/'))diagnostics.push([u.pathname,r.status()])});
  await page.getByRole('button',{name:'Continue with Google'}).click();
- try{await page.getByText('Signed in. Nothing syncs until you choose it.').waitFor({timeout:12000})}
+ try{await page.getByText('Signed in. A career syncs only after you save it to the cloud or load it here.').waitFor({timeout:12000})}
  catch(e){throw Error(JSON.stringify({routes:diagnostics,view:new URL(page.url()).pathname,status:await page.locator('#cloud-status').textContent({timeout:1500}).catch(()=>null)}),{cause:e})}
 }
-const read=p=>p.evaluate(k=>JSON.parse(localStorage.getItem(k))?.state,saveKey);
+// Saves live in IndexedDB since 2.2.0-beta.4; read them through the game's own storage module.
+const read=p=>p.evaluate(async m=>{const S=await import(m);await S.openStore();await S.refreshActive();return S.loadAuto()},P);
 try{
  const desktop=await browser.newContext({viewport:{width:1280,height:853},reducedMotion:'reduce'});
  const p=await desktop.newPage();await p.goto(local);
@@ -28,7 +29,7 @@ try{
  const onDesktop=await read(p);
  await p.getByRole('button',{name:'Save my career to the cloud'}).click();
  await p.getByRole('button',{name:'Save cloud copy',exact:true}).click();
- await p.getByText('Cloud copy saved.',{exact:true}).waitFor();
+ await p.getByText('Cloud copy saved.',{exact:false}).waitFor();
  assert.deepEqual(await read(p),onDesktop);
  const phone=await browser.newContext({...devices['iPhone 13'],reducedMotion:'reduce'});
  const q=await phone.newPage();await q.goto(local+'/account.html');
@@ -42,8 +43,8 @@ try{
  await q.getByRole('button',{name:'Load cloud career',exact:true}).click();
  try{await q.getByText('Career loaded on this device.',{exact:false}).waitFor({timeout:9000})}catch(e){throw Error('Restore status: '+await q.locator('#cloud-status').textContent(),{cause:e})}
  assert.deepEqual(await read(q),onDesktop);
- const slots=await q.evaluate(()=>JSON.parse(localStorage.getItem('startup-manager-2027:slots')));
- assert.equal(slots[0].state.company.name,'Phone Guest Company');
+ const backup=await q.evaluate(async m=>{const S=await import(m);await S.openStore();await S.refreshActive();const first=S.slots()[0];return {meta:first,state:await S.loadSlot(first.id)}},P);
+ assert.equal(backup.state.company.name,'Phone Guest Company','the legacy local career was migrated, then backed up before the cloud career replaced it');assert.equal(backup.meta.kind,'backup');
  await q.getByRole('link',{name:'Back to the game',exact:false}).click();
  await q.getByRole('button',{name:'Continue · Aster Labs',exact:true}).waitFor();
  await q.getByRole('button',{name:'Continue · Aster Labs',exact:true}).click();

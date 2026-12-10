@@ -8,7 +8,16 @@ A browser business-management game about building a company, backing your people
 - [CHANGELOG.md](CHANGELOG.md) — release history and upcoming changes.
 - [CONTRACT.md](CONTRACT.md) — engine/state interfaces; [QA.md](QA.md) and [QA-3D.md](QA-3D.md) — test evidence.
 
-**Current baseline: v2.1.3.** The Market league ranks your local career against AI rivals; it is not an online player leaderboard. Online Founder League is proposed in the spec, not yet implemented.
+## Current release (read this first)
+
+- **Play:** https://startupmanager.app/ (Cloudflare Worker with static assets).
+- **Release branch:** `feature/founder-league`, deployed automatically by Cloudflare Native Builds. `main` is stale at 2.1.3.
+- **Version:** 2.2.0-beta.3 is live; 2.2.0-beta.4 (save safety, offline play, automatic cloud sync) is a candidate. See [CHANGELOG.md](CHANGELOG.md).
+- **Older hosts:** the Vercel and GitHub Pages links below serve the 2.1.3 edition from `main`. Saves are stored per site; to move a career, use Settings, Export JSON backup on the old site, then Import JSON save on startupmanager.app.
+- **Offline:** once loaded, the game opens without a connection and solo careers play offline. Founder League needs a connection.
+- **Scope and status of every feature:** [SPEC.md](SPEC.md) §0 and §2.
+
+The historical sections below describe the 2.1 editions.
 
 ## Immersive edition (2.1 — Living Enterprise)
 

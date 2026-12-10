@@ -1,14 +1,13 @@
-import {validate} from './engine.js?v=2.1.2';
-import {loadAuto,autoSave,saveSlot,slots} from './persistence.js';
+import {validate} from './engine.js?v=2.2.0-beta.4';
+import {replaceActive} from './persistence.js?v=2.2.0-beta.4';
+import {linkCareer} from './cloud-sync.js?v=2.2.0-beta.4';
 
-// Keep the overwritten career in the existing Load career list before changing the autosave.
-export function installCloudCareer(state){
+// Install a downloaded cloud career as the active career. The career currently on this device is archived
+// as an automatic backup in the same storage transaction; if that cannot be written, nothing changes.
+export async function installCloudCareer(state,cloudRevision){
  if(state?.warRoom||!validate(state).ok)throw Error('The cloud career could not be validated. Your local career was not replaced.');
- const current=loadAuto();
- if(current){
-  const backup=saveSlot(current,`${current.company.name} · before cloud restore`);
-  if(!backup.ok||!slots().some(s=>s.id===backup.item.id&&s.state?.id===current.id&&s.state?.day===current.day))
-   throw Error('Could not back up the local career. Nothing was replaced.');
- }
- if(!autoSave(state))throw Error('Could not write the cloud career to this device. The local career was not replaced.');
+ const r=await replaceActive(state,'Before loading cloud career');
+ if(!r.ok)throw Error(r.code==='quota'?'This device is out of storage, so the local career could not be backed up. Nothing was replaced.':'Could not back up the local career. Nothing was replaced.');
+ if(Number.isSafeInteger(cloudRevision))await linkCareer(state,cloudRevision,r.revision);
+ return r;
 }

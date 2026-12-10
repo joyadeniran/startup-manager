@@ -28,10 +28,17 @@ assert.notEqual(a,secondDevice);
 assert.equal((await read('status',a)).save,null);
 const state=createGame({founderName:'Test Founder',companyName:'Fixture Labs',industry:'SaaS',location:'Lagos',capital:180000,seed:2027});
 assert.equal((await write('save',a,{state:{bad:true},expectedRevision:0})).status,400);
-assert.equal((await write('save',a,{state:{...state,unused:'x'.repeat(750001)},expectedRevision:0})).status,413);
+assert.equal((await write('save',a,{state:{...state,unused:'x'.repeat(8000001)},expectedRevision:0})).status,413);
+// A mature career larger than one 2 MB SQLite value round-trips through chunked storage (F19).
+const big={...state,company:{...state.company,name:'Fixture 😀 Labs'},padding:Array.from({length:2600},(_,i)=>({i,note:'é😀'.repeat(400)}))};
+const bigJson=JSON.stringify(big);assert.ok(bigJson.length>2100000,'fixture exceeds one SQLite value');
 assert.equal((await write('save',a,{state,expectedRevision:0})).status,200);
 assert.equal((await read('download',secondDevice)).state.company.name,'Fixture Labs');
 assert.equal((await read('download',b)).save,null);
+const savedBig=await write('save',b,{state:big,expectedRevision:0});assert.equal(savedBig.status,200,'large career accepted');
+const gotBig=await read('download',b);assert.equal(JSON.stringify(gotBig.state),bigJson,'large career round-trips byte for byte, including emoji across chunk boundaries');
+assert.equal(gotBig.save.careerId,state.id,'summary identifies the career');
+const smaller=await write('save',b,{state,expectedRevision:1});assert.equal(smaller.status,200);assert.equal(JSON.stringify((await read('download',b)).state),JSON.stringify(state),'old chunks are cleared when a smaller save replaces a larger one');
 const rotated={'X-Fixture-Rotated':'yes'},pilot={'X-Fixture-Pilot':'yes'};
 assert.equal((await req('status',{cookie:a,mode:rotated})).status,401);
 const refreshed=await login('a',rotated);

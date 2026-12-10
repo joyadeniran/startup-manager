@@ -1,6 +1,6 @@
 {
   "name": "startup-manager-2027",
-  "version": "2.2.0-beta.3",
+  "version": "2.2.0-beta.4",
   "private": true,
   "type": "module",
   "scripts": {
@@ -22,7 +22,11 @@
     "test:league:local": "node scripts/verify-release.mjs --http-only",
     "test:superadmin": "node tests/superadmin-test.mjs",
     "test:superadmin:http": "node tests/superadmin-http-test.mjs",
-    "test:player-auth": "node tests/player-auth-test.mjs"
+    "test:player-auth": "node tests/player-auth-test.mjs",
+    "test:engine-safety": "node tests/engine-safety-test.mjs",
+    "test:save-safety": "node tests/save-safety-test.mjs",
+    "build:offline": "node scripts/build-offline.mjs",
+    "check:offline": "node scripts/build-offline.mjs --check"
   },
   "dependencies": {
     "jose": "6.3.1"
