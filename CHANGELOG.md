@@ -4,6 +4,21 @@ All notable user-visible changes to Startup Manager 2027 are tracked here. Versi
 
 ## [Unreleased]
 
+- Release follow-up: validate real-account load, fairness, physical devices and invitation operations before a formal ranked event.
+
+## [2.2.0-beta.1] — 2026-12-10
+
+### Friends-and-family beta candidate
+- Free local career, procedural living 3D world, mobile layouts and optional seven-stop Mira tour with field hints, pause, replay and real control highlights.
+- Founder League invitation-only competition, persistent server state, public limited standings, authenticated advice and organizer console. No fake participants; no public registration or prize event.
+- Social share metadata and beta branding on the game homepage. Permanent Cloudflare domain `startupmanager.app`; keep existing Vercel site as the older fallback.
+- Consent recorded for 5% metadata-only tracing. Account-side Worker traces enabled; actual sampled Mira trace verification and outbound email delivery remain open.
+- Previous verification: simulation regressions, local two-player HTTP tests including direct advisor action, and Chromium tutorial navigation on both career modes. Physical Safari/Android GPU performance, real-account load/anti-abuse, scoring review and season operations remain pilot gates.
+
+Deployment status will be recorded after the live smoke test.
+
+## Historical development notes
+
 ### Quick start and tracing
 - Mira adds contextual signup/setup hints, a short first-career welcome and a seven-step interactive, skippable, resumable walkthrough of actual controls in both career modes. No automatic simulation actions. Mobile guide uses a dedicated layout region.
 - Confirmed Cloudflare account and active game zone. Owner approved 5% metadata-only tracing; Wrangler config enabled, live Worker trace sampling and query redaction verified. Live agent spans and new code deployment pending.

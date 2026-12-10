@@ -1,6 +1,6 @@
 {
   "name": "startup-manager-2027",
-  "version": "2.1.3",
+  "version": "2.2.0-beta.1",
   "private": true,
   "type": "module",
   "scripts": {

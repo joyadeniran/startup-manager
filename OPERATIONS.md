@@ -24,3 +24,7 @@ npm run test:mira, npm run test:league, npm run test:league:http, npm test, npm 
 ### Verification — 2026-12-10
 
 Mira unit tests, league unit tests, existing engine (12 groups), integration audit, 10 scene cases, 6 loading cases, advisor tests, and Wrangler dry run passed. The local two-player HTTP suite passed repeatedly; the additional advisor endpoint assertions are committed for regression testing. Browser QA reached ranked onboarding and the approval dialog at a 390px viewport, but the browser runner timed out before full interaction and offline-onboarding acceptance. Do not treat that as a completed browser pass. No actual email was sent; mocked provider contract and missing-binding behavior were checked. Tracing remains pending consent and live verification. No production deployment was made.
+
+## Friends beta release policy
+
+Public career play is free and requires no account. Private competition is separately gated by organizer configuration and individual invitations. Keep admin secrets out of the repository and chat. Do not share organizer credentials or populate the public league with test companies. No paid upgrade or prize-bearing competition is authorized by this release. Keep the original deployed version available for rollback.
