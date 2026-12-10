@@ -4,6 +4,11 @@ All notable user-visible changes to Startup Manager 2027 are tracked here. Versi
 
 ## [Unreleased]
 
+### Open source
+- Startup Manager is now open source under the GNU AGPL v3.0. The name and logo stay reserved (TRADEMARKS.md).
+- New contributor guide, contributor licence agreement signed in the pull request, security policy, code of conduct, issue and pull request templates, and owner review on every change.
+- The release gate now runs on pull requests to `main` as well, with no secrets, so forks are tested safely.
+
 ## [2.2.0-beta.5] (candidate, 2026-12-11)
 
 Owner balance decisions of 11 December 2026. See SPEC.md §4 and §9.

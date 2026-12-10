@@ -188,7 +188,8 @@ Status of every finding from the two December 10 audits: Claude's (C) and the Ch
 2. Decided 10 December 2026: cloud sign-in opens to everyone with beta.4.
 3. Decided 11 December 2026: see §4.6.
 4. Ranked fairness: valuation includes cash, so raising money lifts the proposed founder-equity score; decide before the first scored season.
-5. Bring `main` up to the release branch, or retire it.
+5. Decided 11 December 2026: `main` becomes the production branch. Steps: merge the sync pull request into `main`, set Cloudflare's production branch to `main`, turn on branch protection, then retire `feature/founder-league`. Disconnect or redirect the old Vercel and GitHub Pages hosts first (see §12).
+6. Decided 11 December 2026: the project is open source under AGPL-3.0-only, with a contributor licence agreement (CLA.md, signed in the pull request by CLA Assistant Lite), a trademark notice for the name and logo, and owner review on every change (CODEOWNERS). Owner-decision areas are listed in CONTRIBUTING.md.
 
 ## 10. Verification and release gates
 
@@ -202,6 +203,19 @@ Status of every finding from the two December 10 audits: Claude's (C) and the Ch
 - Do not mark Planned as Shipped until code, tests and deployment exist.
 
 ---
+
+## 12. Open source and contributions (decided 11 December 2026)
+
+| Item | Decision |
+| --- | --- |
+| Licence | GNU AGPL v3.0 only (`LICENSE`, `package.json`). Chosen so anyone can learn from, fork and improve the game, while anyone who runs a modified copy as a public service must share their changes. Bundled Three.js stays MIT. |
+| Contributor agreement | `CLA.md`, version 1.0. Contributors keep their copyright and grant the maintainer a broad licence, so the project can offer other licences later (for example to sponsors or partners). Signed by comment, recorded on the `cla-signatures` branch by `.github/workflows/cla.yml`. Have a lawyer review before the first paid licensing deal. |
+| Name and logo | Not licensed with the code (`TRADEMARKS.md`). Forks must rebrand. |
+| Review | `.github/CODEOWNERS` requests the owner on every pull request. Owner-decision areas: league scoring and server, accounts and personal data, economics and balance, prizes and privacy. |
+| CI | `Release gate` workflow runs `npm run verify:release` with no secrets on pull requests to `main` and `feature/founder-league`, so forked pull requests are tested safely. |
+| Security | `SECURITY.md`: GitHub private vulnerability reporting. |
+| Branch protection (owner, in GitHub settings) | On `main`: require a pull request, one approving review, code owner review, the `verify` and `cla` checks, and block force pushes and deletion. |
+| Old hosts | `startupmanager-one.vercel.app` and GitHub Pages build from `main`. Before `main` moves to 2.2, disconnect them or turn them into a notice that links to startupmanager.app, because they cannot run the `/api` services. |
 
 ## Appendix A. Development notes, 2.2.0-beta.1 to beta.3 (historical, unchanged)
 

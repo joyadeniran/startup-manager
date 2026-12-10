@@ -1,9 +1,9 @@
-name: Superadmin release verification
+name: Release gate
 on:
   push:
-    branches: [feature/superadmin-command-centre]
+    branches: [main, feature/founder-league]
   pull_request:
-    branches: [feature/founder-league]
+    branches: [main, feature/founder-league]
 permissions:
   contents: read
 jobs:
