@@ -123,3 +123,5 @@ npm run test:browser
 ## Founder League development
 
 The v2.2 branch adds an invite-only competition cockpit and Cloudflare Worker + SQLite Durable Object backend. Offline career still works on static hosts. See [DEPLOY-LEAGUE.md](DEPLOY-LEAGUE.md). No season opens before organizer provisioning.
+
+**Founder League preview:** a temporary Cloudflare Worker was successfully deployed; permanent ownership and an organizer-configured season remain pending. See SPEC.md for verification status.

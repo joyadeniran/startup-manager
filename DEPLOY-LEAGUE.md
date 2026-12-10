@@ -1,6 +1,6 @@
 # Founder League pilot — Cloudflare deployment
 
-Development candidate on `feature/founder-league`. No live Cloudflare resources created. Existing Vercel career is unchanged.
+Development candidate on `feature/founder-league`. A temporary Cloudflare preview was deployed; it must be claimed by the owner within the provider's 60-minute window. Existing Vercel career is unchanged. No season was opened.
 
 ## Local verification
 Use Node 22+ and Wrangler 4. Run `npm run test:league`, `npm test`, `npm run audit` and `npm run test:3d`.
@@ -29,3 +29,12 @@ Organizer routes require `Authorization: Bearer <private admin token>` and `Cont
 One season, 50 invitations, 500 accepted actions per entry, 90 game days, 1 MB state limit. Browser submits allowlisted commands with expected revision/idempotency key; server-owned state and score update in SQLite transaction. No imported saves or client scores. Score is founder equity value in cents, tie-break net cash then equal rank. Cumulative-profit tie-break deferred. Separate responsive cockpit uses existing procedural 3D and subset of engine operations, not every offline screen. Offline career remains independent.
 
 Cloudflare Free quotas apply. Actual deployed CPU/load, rate limiting, stronger account recovery, audit replay, privacy/retention, moderation workflow, scoring fairness and backup/restore remain launch gates. Future seasons require explicit versioned namespace management; never change active rules/engine. See SPEC.md.
+
+## Dashboard Git integration
+
+After claiming the Worker, connect GitHub in Workers & Pages → startup-manager-league → Settings → Builds. Select `joyadeniran/startup-manager`, production branch `feature/founder-league` for this separate pilot, root `/`, no build command, deploy command `npx wrangler@4 deploy`. Keep the existing Vercel deployment on main. Set `LEAGUE_ADMIN_TOKEN` as a runtime **secret** in the Cloudflare dashboard, not a Git build variable. Do not configure the season until review and staging tests complete. The provider may expire the temporary deployment if it is not claimed.
+
+
+### Preview verification — 2026-12-10 WAT
+
+Cloudflare Wrangler dry-run passed. Temporary Workers deployment was created and returned HTTP 200 for `/league.html` and `/api/league/leaderboard`, with no configured season or player records. It requires the owner's Cloudflare claim to persist; do not rely on the temporary hostname as the permanent production URL. The two-invite HTTP test passed against actual local Wrangler/SQLite Durable Objects, including duplicate requests, concurrent revision conflicts, private state and public standings. All 12 engine and 12 integration groups and ten scene cases passed; league unit tests passed. The Chromium browser run reached negotiation after independent desktop/mobile joins, a confirmed infrastructure action, public standings/profile and hiring, but its sandbox stopped before the final test assertion. Full browser acceptance, live Cloudflare mutation/load tests, permanent auth/recovery, privacy/retention, scoring fairness and a completed official pilot remain gates. No paid plan or domain purchase was made.

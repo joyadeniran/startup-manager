@@ -7,7 +7,7 @@ All notable user-visible changes to Startup Manager 2027 are tracked here. Versi
 ### Founder League v2.2 (development branch)
 - Cloudflare Workers + SQLite Durable Object API, locked season, private invitations, server-owned state, revision/idempotency checks, public provisional/final standings.
 - Responsive competition cockpit, public company profiles, engine-backed commands, procedural 3D reuse and separate offline career.
-- Fixed 90-day scenario, 50-invitation pilot, organizer moderation/finalization, unit and HTTP integration tests. Deployment/live acceptance pending.
+- Fixed 90-day scenario, 50-invitation pilot, organizer moderation/finalization, unit and HTTP integration tests. Temporary Cloudflare preview deployed; owner claim, configured season and complete acceptance pending.
 
 ### Documentation
 - Establish the product specification, release history, explicit feature status and proposed Founder League MVP.
@@ -91,3 +91,8 @@ Commits [1a4f0d2](https://github.com/joyadeniran/startup-manager/commit/1a4f0d2)
 ### Added
 - Initial playable browser career: founder setup, company operations, financial statements, recruitment, products, AI competitors, negotiations, events, War Room and saves.
 - Original vector-drawn portraits and venues replaced generated artwork; established twelve character identities and furnished isometric headquarters.
+
+
+### Preview verification — 2026-12-10 WAT
+
+Cloudflare Wrangler dry-run passed. Temporary Workers deployment was created and returned HTTP 200 for `/league.html` and `/api/league/leaderboard`, with no configured season or player records. It requires the owner's Cloudflare claim to persist; do not rely on the temporary hostname as the permanent production URL. The two-invite HTTP test passed against actual local Wrangler/SQLite Durable Objects, including duplicate requests, concurrent revision conflicts, private state and public standings. All 12 engine and 12 integration groups and ten scene cases passed; league unit tests passed. The Chromium browser run reached negotiation after independent desktop/mobile joins, a confirmed infrastructure action, public standings/profile and hiring, but its sandbox stopped before the final test assertion. Full browser acceptance, live Cloudflare mutation/load tests, permanent auth/recovery, privacy/retention, scoring fairness and a completed official pilot remain gates. No paid plan or domain purchase was made.
