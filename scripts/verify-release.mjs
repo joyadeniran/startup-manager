@@ -32,7 +32,7 @@ try{
  console.log('PASS real local analytics endpoint, durable aggregate counts, private report and unchanged ranked state');
  run(npm,['run','test:superadmin:http'],{...process.env,LEAGUE_URL:url,LEAGUE_ADMIN_TOKEN:secret,SUPERADMIN_TOKEN:superSecret});
  run(process.execPath,['tests/player-cloud-http.mjs'],{...process.env,LEAGUE_URL:url});
- if(process.env.PLAYER_BROWSER==='1'){run(process.execPath,['tests/player-cloud-browser.mjs'],{...process.env,LEAGUE_URL:url});run(process.execPath,['tests/offline-sync-browser.mjs'],{...process.env,LEAGUE_URL:url});run(process.execPath,['tests/equity-browser.mjs']);}
+ if(process.env.PLAYER_BROWSER==='1'){run(process.execPath,['tests/player-cloud-browser.mjs'],{...process.env,LEAGUE_URL:url});run(process.execPath,['tests/offline-sync-browser.mjs'],{...process.env,LEAGUE_URL:url});run(process.execPath,['tests/equity-browser.mjs']);run(process.execPath,['tests/title-layout-browser.mjs']);}
  if(process.env.RUN_SUPERADMIN_BROWSER==='1')run(process.execPath,['tests/superadmin-browser-test.mjs'],{...process.env,LEAGUE_URL:url,LEAGUE_ADMIN_TOKEN:secret,SUPERADMIN_TOKEN:superSecret});
 }finally{try{if(process.platform==='win32')child.kill();else process.kill(-child.pid,'SIGTERM')}catch{}await new Promise(r=>setTimeout(r,500));rmSync(dir,{recursive:true,force:true})}
 if(!process.argv.includes('--http-only'))run(npx,['--yes','wrangler@4.173.0','deploy','--dry-run','--outdir',join(tmpdir(),'sm27-release-bundle')]);

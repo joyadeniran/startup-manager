@@ -148,6 +148,7 @@ Status of every finding from the two December 10 audits: Claude's (C) and the Ch
 
 | ID | Finding | Status in 2.2.0-beta.4 | Evidence |
 | --- | --- | --- | --- |
+| T01 | Title screen at 761 px and wider: footer links broke into single-word columns and ran into the scene, headline spilled onto the office, bright strip at the scene's left edge (owner report, 11 December 2026; missed by both audits) | Fixed | `tests/title-layout-browser.mjs` (9 sizes) |
 | F01 | Stale tab writes over newer career | Fixed | `tests/save-safety-test.mjs`, `tests/offline-sync-browser.mjs` |
 | F02, C-P0-1 | Replacement ignores failed archive; slots silently evicted; quota loss | Fixed | `tests/save-safety-test.mjs` |
 | F03, C-P0-2 | Damaged save breaks Continue and recovery | Fixed | `tests/engine-safety-test.mjs`, `tests/save-safety-test.mjs`, recovery screen |
