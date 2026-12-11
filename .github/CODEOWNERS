@@ -1,0 +1,9 @@
+# Every change is reviewed by the maintainer. These paths are owner-decision areas (see CONTRIBUTING.md).
+*                     @joyadeniran
+/server/              @joyadeniran
+/wrangler.json        @joyadeniran
+/dist/engine.js       @joyadeniran
+/dist/league*.js      @joyadeniran
+/.github/             @joyadeniran
+/LICENSE              @joyadeniran
+/CLA.md               @joyadeniran

@@ -12,10 +12,14 @@ A browser business-management game about building a company, backing your people
 
 - **Play:** https://startupmanager.app/ (Cloudflare Worker with static assets).
 - **Release branch:** `feature/founder-league`, deployed automatically by Cloudflare Native Builds. `main` is stale at 2.1.3.
-- **Version:** 2.2.0-beta.3 is live; 2.2.0-beta.4 (save safety, offline play, automatic cloud sync) is a candidate. See [CHANGELOG.md](CHANGELOG.md).
+- **Version:** 2.2.0-beta.4 (save safety, offline play, automatic cloud sync, open sign-in) is live. See [CHANGELOG.md](CHANGELOG.md).
 - **Older hosts:** the Vercel and GitHub Pages links below serve the 2.1.3 edition from `main`. Saves are stored per site; to move a career, use Settings, Export JSON backup on the old site, then Import JSON save on startupmanager.app.
 - **Offline:** once loaded, the game opens without a connection and solo careers play offline. Founder League needs a connection.
 - **Scope and status of every feature:** [SPEC.md](SPEC.md) §0 and §2.
+
+## Contributing and licence
+
+Startup Manager is open source under the [GNU AGPL v3.0](LICENSE): you can read, run, change and share the code, and anyone who runs a modified version as an online service must publish their changes under the same licence. The name and logo are reserved: see [TRADEMARKS.md](TRADEMARKS.md). Contributions from anywhere are welcome: start with [CONTRIBUTING.md](CONTRIBUTING.md). Contributors sign a short [CLA](CLA.md) once. Report security problems privately: [SECURITY.md](SECURITY.md). Three.js is bundled under its own MIT licence.
 
 The historical sections below describe the 2.1 editions.
 
