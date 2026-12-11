@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {SignJWT,generateKeyPair} from 'jose';
-import {accountKey,authParams,authState,googleStart,parseSession,random,sessionValue,verifyIdentity,verifyState} from '../server/player-auth.js';
+import {accountKey,authParams,authState,exchangeGoogle,GoogleSignInFailure,googleStart,parseSession,random,sessionValue,verifyIdentity,verifyState} from '../server/player-auth.js';
 const key=random(),cfg={key,client:'fixture.apps.googleusercontent.com',origin:'http://127.0.0.1:4242'};
 const flow=await authState(key,1000);
 assert.equal(await verifyState(key,flow.cookie,flow.state,1200),true);
@@ -27,3 +27,18 @@ for(const values of [{nonce:'wrong'},{issuer:'https://example.com'},{aud:'wrong'
 const invalid=await sign(),wrong=(await generateKeyPair('RS256')).publicKey;
 await assert.rejects(()=>verifyIdentity(invalid,cfg.client,params.nonce,wrong));
 console.log('PASS Google authorization state, PKCE, session integrity and signed identity checks');
+
+const originalFetch=globalThis.fetch;
+try{
+ const cases=[
+  [()=>new Response(JSON.stringify({error:'invalid_client',error_description:'private details'}),{status:401}),'token_invalid_client'],
+  [()=>new Response(JSON.stringify({error:'unexpected-private-content'}),{status:400}),'token_rejected'],
+  [()=>new Response(JSON.stringify({id_token:'not a token'}),{status:200}),'identity_not_verified'],
+  [()=>{throw new Error('private network details')},'token_request_failed']
+ ];
+ for(const [respond,stage] of cases){
+  globalThis.fetch=async()=>respond();
+  await assert.rejects(()=>exchangeGoogle({...cfg,clientSecret:'fixture-only'},'disposable-fixture-code',flow.state),e=>e instanceof GoogleSignInFailure&&e.stage===stage&&e.message==='Google sign-in failed');
+ }
+}finally{globalThis.fetch=originalFetch}
+console.log('PASS token exchange failures expose only fixed diagnostic labels');
