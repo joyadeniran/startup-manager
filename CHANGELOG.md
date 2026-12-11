@@ -4,6 +4,9 @@ All notable user-visible changes to Startup Manager 2027 are tracked here. Versi
 
 ## [Unreleased]
 
+### Fixed
+- Google sign-in for cloud saves works again. Every sign-in was failing after the Google account screen because the server's request to confirm the sign-in with Google was refused by Cloudflare.
+
 ### Open source
 - Startup Manager is now open source under the GNU AGPL v3.0. The name and logo stay reserved (TRADEMARKS.md).
 - New contributor guide, contributor licence agreement signed in the pull request, security policy, code of conduct, issue and pull request templates, and owner review on every change.

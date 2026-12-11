@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {SignJWT,generateKeyPair} from 'jose';
-import {accountKey,authParams,authState,googleStart,parseSession,random,sessionValue,verifyIdentity,verifyState} from '../server/player-auth.js';
+import {accountKey,authParams,authState,exchangeGoogle,googleStart,parseSession,random,sessionValue,verifyIdentity,verifyState} from '../server/player-auth.js';
 const key=random(),cfg={key,client:'fixture.apps.googleusercontent.com',origin:'http://127.0.0.1:4242'};
 const flow=await authState(key,1000);
 assert.equal(await verifyState(key,flow.cookie,flow.state,1200),true);
@@ -26,4 +26,12 @@ for(const values of [{nonce:'wrong'},{issuer:'https://example.com'},{aud:'wrong'
 }
 const invalid=await sign(),wrong=(await generateKeyPair('RS256')).publicKey;
 await assert.rejects(()=>verifyIdentity(invalid,cfg.client,params.nonce,wrong));
+// Cloudflare Workers (compatibility date 2025-04-01) throw on redirect:'error', which broke every live sign-in.
+const realFetch=globalThis.fetch;let seen;
+globalThis.fetch=async (u,init)=>{seen=init;return new Response('{}',{status:400})};
+await assert.rejects(()=>exchangeGoogle({...cfg,clientSecret:'fixture-secret-0000'},'code',flow.state),/did not confirm/);
+assert.ok(['follow','manual'].includes(seen.redirect),'token exchange must use a redirect mode Workers accept');
+globalThis.fetch=async ()=>new Response(null,{status:302,headers:{Location:'https://example.com'}});
+await assert.rejects(()=>exchangeGoogle({...cfg,clientSecret:'fixture-secret-0000'},'code',flow.state),/did not confirm/);
+globalThis.fetch=realFetch;
 console.log('PASS Google authorization state, PKCE, session integrity and signed identity checks');

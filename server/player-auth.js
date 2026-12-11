@@ -52,7 +52,8 @@ export async function verifyIdentity(idToken,client,nonce,publicKeys=keys,pilotE
 }
 export async function exchangeGoogle(config,code,state){
  const {nonce,verifier}=await authParams(config,state);
- const response=await fetch(EXCHANGE,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({code,client_id:config.client,client_secret:config.clientSecret,redirect_uri:config.origin+'/api/player/callback',grant_type:'authorization_code',code_verifier:verifier}),signal:AbortSignal.timeout(8000),redirect:'error'});
+ const response=await fetch(EXCHANGE,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({code,client_id:config.client,client_secret:config.clientSecret,redirect_uri:config.origin+'/api/player/callback',grant_type:'authorization_code',code_verifier:verifier}),signal:AbortSignal.timeout(8000),redirect:'manual'});
+ // Cloudflare Workers reject redirect:'error' at this compatibility date, so a redirect is refused by the ok check instead.
  if(!response.ok)throw Error('Identity provider did not confirm sign-in');
  return verifyIdentity((await response.json()).id_token,config.client,nonce,keys,config.pilotEmail);
 }
