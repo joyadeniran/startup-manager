@@ -51,8 +51,9 @@ export async function handlePlayer(req,env,{exchange=exchangeGoogle,start=google
    const clear=cookie(cfg,'oauth','',0,true),error=()=>redirect('/account.html?signin=retry',[clear]);
    if(!code||code.length>4096||!await verifyState(cfg.key,flow,state))return error();
    try{
-    const sub=await exchange(cfg,code,state),id=await accountKey(cfg.idKey,sub),secret=random(),digest=await sha(secret);
-    const r=await call(env,id,'login',{digest});
+    const who=await exchange(cfg,code,state),sub=typeof who==='string'?who:who?.sub,email=typeof who?.email==='string'?who.email:null;
+    const id=await accountKey(cfg.idKey,sub),secret=random(),digest=await sha(secret);
+    const r=await call(env,id,'login',{digest,email});
     if(!r.ok)return error();
     return redirect('/account.html',[clear,cookie(cfg,'session',await sessionValue(await sessionSigningKey(cfg.key,cfg.audience,cfg.pilotEmail),id,secret),SESSION_AGE/1000)]);
    }catch{return error()}
@@ -74,6 +75,8 @@ export class PlayerCloud extends DurableObject{
  constructor(ctx,env){
   super(ctx,env);this.ctx=ctx;this.sql=ctx.storage.sql;
   this.sql.exec('CREATE TABLE IF NOT EXISTS player_sessions (digest TEXT PRIMARY KEY, issued INTEGER NOT NULL, expires INTEGER NOT NULL)');
+  // Added Dec 2026: the signed-in email, kept only with its session so the account page can show who is signed in.
+  if(!this.sql.exec('PRAGMA table_info(player_sessions)').toArray().some(c=>c.name==='email'))this.sql.exec('ALTER TABLE player_sessions ADD COLUMN email TEXT');
   this.sql.exec('CREATE TABLE IF NOT EXISTS cloud_career (slot INTEGER PRIMARY KEY CHECK(slot=1), revision INTEGER NOT NULL, updated INTEGER NOT NULL, state TEXT NOT NULL)');
   this.sql.exec('CREATE TABLE IF NOT EXISTS cloud_chunks (idx INTEGER PRIMARY KEY, data TEXT NOT NULL)');
  }
@@ -85,11 +88,13 @@ export class PlayerCloud extends DurableObject{
   return this.ctx.storage.transactionSync(()=>{
    if(route==='login'){
     sql.exec('DELETE FROM player_sessions WHERE expires<=?',now);
-    sql.exec('INSERT INTO player_sessions VALUES(?,?,?)',b.digest,now,now+SESSION_AGE);
+    const email=typeof b.email==='string'&&b.email.length<=320?b.email:null;
+    sql.exec('INSERT INTO player_sessions(digest,issued,expires,email) VALUES(?,?,?,?)',b.digest,now,now+SESSION_AGE,email);
     sql.exec('DELETE FROM player_sessions WHERE digest NOT IN (SELECT digest FROM player_sessions ORDER BY issued DESC, digest LIMIT 12)');
     return json({ok:true});
    }
-   const auth=sql.exec('SELECT issued FROM player_sessions WHERE digest=? AND expires>?',b.digest,now).toArray()[0];
+   sql.exec('DELETE FROM player_sessions WHERE expires<=?',now);
+   const auth=sql.exec('SELECT issued,email FROM player_sessions WHERE digest=? AND expires>?',b.digest,now).toArray()[0];
    if(!auth)return fail(401,'Sign in again to continue.');
    if(route==='signout'){
     if(!hasKeys(b.payload,[]))return fail(400,'Invalid request.');
@@ -105,9 +110,9 @@ export class PlayerCloud extends DurableObject{
    // Legacy rows hold the JSON inline; chunked rows store '' and keep the JSON in cloud_chunks.
    const stateOf=row=>row.state!==''?row.state:sql.exec('SELECT data FROM cloud_chunks ORDER BY idx').toArray().map(r=>r.data).join('');
    if(route==='status'||route==='download'){
-    const row=slot();if(!row)return json({ok:true,save:null});
+    const row=slot();if(!row)return json({ok:true,save:null,account:{email:auth.email||null}});
     const state=JSON.parse(stateOf(row));
-    return json({ok:true,save:summarize(row,state),...(route==='download'?{state}:{})});
+    return json({ok:true,save:summarize(row,state),account:{email:auth.email||null},...(route==='download'?{state}:{})});
    }
    if(route!=='save')return fail(404,'Unknown player account action.');
    const data=b.payload;

@@ -26,6 +26,8 @@ assert.equal((await req('start',{method:'POST',origin:'https://example.com'})).s
 const a=await login('a'),secondDevice=await login('a'),b=await login('b');
 assert.notEqual(a,secondDevice);
 assert.equal((await read('status',a)).save,null);
+assert.equal((await read('status',a)).account.email,'pilot@example.test','status shows the email this session signed in with');
+assert.equal((await read('status',b)).account.email,'other@example.test');
 const state=createGame({founderName:'Test Founder',companyName:'Fixture Labs',industry:'SaaS',location:'Lagos',capital:180000,seed:2027});
 assert.equal((await write('save',a,{state:{bad:true},expectedRevision:0})).status,400);
 assert.equal((await write('save',a,{state:{...state,unused:'x'.repeat(8000001)},expectedRevision:0})).status,413);

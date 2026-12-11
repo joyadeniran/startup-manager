@@ -1,13 +1,16 @@
-import {openStore,refreshActive,loadAuto,activeRevision} from './persistence.js?v=2.2.0-beta.5';
+import {openStore,refreshActive,loadAuto,activeRevision,activeSavedAt} from './persistence.js?v=2.2.0-beta.5';
 import {installCloudCareer} from './cloud-career.js?v=2.2.0-beta.5';
-import {linkCareer,autoSyncEnabled,setAutoSync} from './cloud-sync.js?v=2.2.0-beta.5';
+import {linkCareer,autoSyncEnabled,setAutoSync,getLink} from './cloud-sync.js?v=2.2.0-beta.5';
 import {funnel} from './analytics.js?v=2';
 await openStore();
 const $=id=>document.getElementById(id),status=$('cloud-status'),settings=$('cloud-settings'),signin=$('cloud-signin');
 const saveButton=$('cloud-save'),restoreButton=$('cloud-restore'),dialog=$('cloud-confirm'),word=$('cloud-delete-word'),yes=$('cloud-confirm-yes');
-let cloud=null,busy=false;
+let cloud=null,busy=false,link=null,autoOn=true;
 const notice=value=>{status.textContent=value};
-const setPanel=value=>{settings.hidden=!value};
+const when=t=>t?new Date(t).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}):'';
+const describe=(name,day,t)=>`${name} · day ${day}`+(t?` · saved ${when(t)}`:'');
+// Signed in and signed out look different: the guest pitch is only for people who aren't signed in.
+const setPanel=value=>{settings.hidden=!value;$('cloud-danger').hidden=!value;$('cloud-intro').hidden=!!value;$('cloud-title').textContent=value?'Cloud saves are on.':'Your career, on another device.'};
 async function api(path,body){
  const r=await fetch('/api/player/'+path,{cache:'no-store',credentials:'same-origin',...(body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})});
  let data;try{data=await r.json()}catch{}
@@ -16,7 +19,10 @@ async function api(path,body){
 }
 function buttons(){
  const local=loadAuto();
- $('cloud-local').textContent=local?`On this device: ${local.company.name} · day ${local.day}.`:'No solo career on this device yet.';
+ $('cloud-local').textContent=local?describe(local.company.name,local.day,activeSavedAt()):'No solo career on this device yet.';
+ const linked=!!(cloud&&link&&link.careerId===cloud.careerId&&local&&local.id===cloud.careerId);
+ $('cloud-syncing').textContent=!cloud?'Nothing yet':linked?`${cloud.company}${autoOn?' · automatic sync on':' · automatic sync off'}`:`${cloud.company} is in the cloud, but not linked to this device`;
+ $('cloud-last-sync').textContent=cloud?when(cloud.updated):'Never';
  saveButton.disabled=busy||!local||!!local.warRoom;restoreButton.disabled=busy||!cloud;
  for(const id of ['cloud-signout','cloud-delete','cloud-refresh'])$(id).disabled=busy;
 }
@@ -25,8 +31,11 @@ function summary(save){
  $('cloud-summary').textContent=save?`Saved in the cloud: ${save.company} · day ${save.day} · ${new Date(save.updated).toLocaleString()}.`:'No cloud copy yet. Save an existing career here, or start one in the game first.';
  buttons();
 }
-function ask(title,copy,label,deleting=false){
- $('cloud-confirm-title').textContent=title;$('cloud-confirm-copy').textContent=copy;yes.textContent=label;
+// tone: 'primary' for saves and loads, 'danger' for deletes. Only a real delete asks for the typed word.
+function ask(title,copy,label,{deleting=false,tone=deleting?'danger':'primary',compare=[],warning=''}={}){
+ $('cloud-confirm-title').textContent=title;$('cloud-confirm-copy').textContent=copy;yes.textContent=label;yes.className=tone;
+ const list=$('cloud-confirm-compare');list.replaceChildren(...compare.flatMap(([k,v])=>{const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=k;dd.textContent=v;return [dt,dd]}));list.hidden=!compare.length;
+ $('cloud-confirm-warning').textContent=warning;$('cloud-confirm-warning').hidden=!warning;
  $('cloud-delete-confirm').hidden=!deleting;word.value='';word.required=false;yes.disabled=deleting;
  word.oninput=()=>{yes.disabled=deleting&&word.value!=='DELETE'};
  dialog.returnValue='';
@@ -40,14 +49,19 @@ async function operate(task){
  }finally{busy=false;buttons()}
 }
 async function refresh(){
- const {save}=await api('status');funnel().reach('signin');setPanel(true);signin.hidden=true;summary(save);
+ const {save,account}=await api('status');funnel().reach('signin');
+ $('cloud-email').textContent=account?.email?`${account.email} · cloud saves are on in this browser.`:'Cloud saves are on in this browser.';link=await getLink().catch(()=>null);setPanel(true);signin.hidden=true;summary(save);
 }
 saveButton.onclick=()=>operate(async()=>{
  const state=loadAuto();if(!state||state.warRoom)throw Error('Start or load a solo career first.');
  const revision=cloud?.revision||0;
- if(!await ask(cloud?'Replace your cloud copy?':'Save this career to the cloud?',cloud?`Replace the cloud copy of ${cloud.company} (day ${cloud.day}) with ${state.company.name} (day ${state.day})? This won’t delete anything on this device.`:`Save ${state.company.name} (day ${state.day}) to your private account? Your local copy stays here.`,cloud?'Replace cloud copy':'Save cloud copy'))return;
+ const sameCareer=cloud&&cloud.careerId===state.id;
+ const warning=!cloud?'':!sameCareer?`This is a different career. ${cloud.company} in the cloud will be replaced by ${state.company.name}.`:cloud.day>state.day?`The cloud copy is further ahead (day ${cloud.day}). Replacing it loses that progress unless another device still has it.`:'';
+ const ok=cloud?await ask('Replace your cloud copy?','Upload the career on this device and use it as your cloud copy. Nothing on this device changes.','Replace cloud copy',{compare:[['In the cloud',describe(cloud.company,cloud.day,cloud.updated)],['On this device',describe(state.company.name,state.day,activeSavedAt())]],warning})
+  :await ask('Save this career to the cloud?',`Save ${state.company.name} (day ${state.day}) to your private account? Your local copy stays here.`,'Save cloud copy');
+ if(!ok)return;
  await refreshActive();const localRevision=activeRevision();if(JSON.stringify(loadAuto())!==JSON.stringify(state))throw Error('The local career changed in another tab. Please try again.');
- const result=await api('save',{state,expectedRevision:revision});await linkCareer(state,result.save.revision,localRevision);funnel().reach('cloud');summary(result.save);notice('Cloud copy saved. This career now syncs automatically when you are online.');
+ const result=await api('save',{state,expectedRevision:revision});await linkCareer(state,result.save.revision,localRevision);funnel().reach('cloud');link=await getLink().catch(()=>null);summary(result.save);notice('Cloud copy saved. This career now syncs automatically when you are online.');
 });
 restoreButton.onclick=()=>operate(async()=>{
  const intended=cloud,local=loadAuto();if(!intended)return;
@@ -55,15 +69,15 @@ restoreButton.onclick=()=>operate(async()=>{
  const result=await api('download');
  if(!result.save||result.save.revision!==intended.revision)throw Error('The cloud save changed on another device. Refresh before loading it.');
  await refreshActive();if(JSON.stringify(loadAuto())!==JSON.stringify(local))throw Error('The local career changed in another tab. Please try again.');
- await installCloudCareer(result.state,result.save.revision);funnel().reach('cloud');buttons();notice('Career loaded on this device. Go back to the game and select Continue.');
+ await installCloudCareer(result.state,result.save.revision);funnel().reach('cloud');link=await getLink().catch(()=>null);buttons();notice('Career loaded on this device. Go back to the game and select Continue.');
 });
 $('cloud-refresh').onclick=()=>operate(async()=>{await refresh();notice('Cloud status updated.')});
 $('cloud-signout').onclick=()=>operate(async()=>{await api('signout',{});cloud=null;setPanel(false);signin.hidden=false;notice('Signed out. Your local career is still here.')});
 $('cloud-delete').onclick=()=>operate(async()=>{
- if(!await ask('Delete your cloud account?', 'This removes your cloud copy and signs you out on every device. It won’t delete saves stored in this browser. To undo a mistake before deleting, export a local copy first.', 'Delete cloud account',true))return;
+ if(!await ask('Delete your cloud account?', 'This removes your cloud copy and signs you out on every device. It won’t delete saves stored in this browser. To undo a mistake before deleting, export a local copy first.', 'Delete cloud account',{deleting:true}))return;
  await api('delete',{confirm:'DELETE'});cloud=null;setPanel(false);signin.hidden=false;notice('Cloud account deleted. Local saves are unchanged.');
 });
-const auto=$('cloud-auto');autoSyncEnabled().then(on=>{auto.checked=on});auto.onchange=()=>setAutoSync(auto.checked).then(()=>notice(auto.checked?'Automatic sync is on for this device.':'Automatic sync is off. Cloud copies only change when you save here.'));
+const auto=$('cloud-auto');autoSyncEnabled().then(on=>{auto.checked=autoOn=on;buttons()});auto.onchange=()=>setAutoSync(autoOn=auto.checked).then(()=>buttons()).then(()=>notice(auto.checked?'Automatic sync is on for this device.':'Automatic sync is off. Cloud copies only change when you save here.'));
 async function init(){
  try{
   const availability=await api('available');
