@@ -15,6 +15,8 @@ const hash=createHash('sha256');for(const f of files){hash.update(f);hash.update
 const version=hash.digest('hex').slice(0,16);
 const assets=['./',...files.map(f=>'./'+f)];
 const swPath=join(dist,'sw.js'),current=readFileSync(swPath,'utf8');
+// A merge can leave conflict markers in sw.js or a shipped file; a broken worker silently disables offline play.
+for(const f of [...files,'sw.js'])if(/^(<{7}|>{7}) /m.test(readFileSync(join(dist,f),'utf8')))throw Error('Merge conflict markers in dist/'+f);
 const next=current.replace(/const VERSION='[^']*';/,`const VERSION='${version}';`).replace(/const ASSETS=\[[^\]]*\];/,`const ASSETS=${JSON.stringify(assets)};`);
 if(process.argv.includes('--check')){
  if(next!==current){console.error('dist/sw.js is stale. Run: node scripts/build-offline.mjs');process.exit(1)}

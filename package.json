@@ -27,7 +27,8 @@
     "test:save-safety": "node tests/save-safety-test.mjs",
     "build:offline": "node scripts/build-offline.mjs",
     "check:offline": "node scripts/build-offline.mjs --check",
-    "test:equity": "node tests/equity-choice-test.mjs"
+    "test:equity": "node tests/equity-choice-test.mjs",
+    "test:title-layout": "node tests/title-layout-browser.mjs"
   },
   "dependencies": {
     "jose": "6.3.1"
