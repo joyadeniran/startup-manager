@@ -142,6 +142,7 @@ export async function refreshActive(){parseActive(await backend.readActive());co
 // ---------- Reads ----------
 export function loadAuto(){return clone(cache.active)}
 export function activeRevision(){return cache.revision}
+export function activeSavedAt(){return cache.savedAt}
 export function damagedActive(){return cache.damaged?{...cache.damaged}:null}
 export function slots(){return cache.slots.map(s=>({...s}))}
 export async function loadSlot(id){const json=await backend.readSlot(id);if(!json)return null;try{return JSON.parse(json)}catch{return null}}
