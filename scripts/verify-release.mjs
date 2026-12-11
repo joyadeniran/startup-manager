@@ -8,7 +8,7 @@ const npm=process.platform==='win32'?'npm.cmd':'npm',npx=process.platform==='win
 function run(command,args,env=process.env){const r=spawnSync(command,args,{stdio:'inherit',env});if(r.error||r.status!==0)throw Error(command+' '+args.join(' ')+' failed')}
 // Browser-enabled gates (CI sets PLAYER_BROWSER=1) also run the game's real-browser acceptance suite (F11).
 if(!process.argv.includes('--http-only')&&process.env.PLAYER_BROWSER==='1')run(npm,['run','test:browser']);
-if(!process.argv.includes('--http-only'))for(const test of ['test','audit','test:3d','test:scene-status','test:advisor','test:league','test:mira','test:tutorial','test:ui-hotfix','test:analytics','test:superadmin','test:player-auth','test:engine-safety','test:save-safety','check:offline'])run(npm,['run',test]);
+if(!process.argv.includes('--http-only'))for(const test of ['test','audit','test:3d','test:scene-status','test:advisor','test:league','test:mira','test:tutorial','test:ui-hotfix','test:analytics','test:superadmin','test:player-auth','test:engine-safety','test:equity','test:save-safety','check:offline'])run(npm,['run',test]);
 // Real isolated local Worker/SQLite, not the production account. Test credentials are random and disposable.
 const probe=createServer();await new Promise((resolve,reject)=>{probe.once('error',reject);probe.listen(0,'127.0.0.1',resolve)});const port=String(probe.address().port);await new Promise(resolve=>probe.close(resolve));
 const dir=mkdtempSync(join(tmpdir(),'sm27-release-')),secret=randomBytes(32).toString('hex'),superSecret=randomBytes(32).toString('hex'),url='http://127.0.0.1:'+port;
@@ -32,7 +32,7 @@ try{
  console.log('PASS real local analytics endpoint, durable aggregate counts, private report and unchanged ranked state');
  run(npm,['run','test:superadmin:http'],{...process.env,LEAGUE_URL:url,LEAGUE_ADMIN_TOKEN:secret,SUPERADMIN_TOKEN:superSecret});
  run(process.execPath,['tests/player-cloud-http.mjs'],{...process.env,LEAGUE_URL:url});
- if(process.env.PLAYER_BROWSER==='1'){run(process.execPath,['tests/player-cloud-browser.mjs'],{...process.env,LEAGUE_URL:url});run(process.execPath,['tests/offline-sync-browser.mjs'],{...process.env,LEAGUE_URL:url});run(process.execPath,['tests/title-layout-browser.mjs']);}
+ if(process.env.PLAYER_BROWSER==='1'){run(process.execPath,['tests/player-cloud-browser.mjs'],{...process.env,LEAGUE_URL:url});run(process.execPath,['tests/offline-sync-browser.mjs'],{...process.env,LEAGUE_URL:url});run(process.execPath,['tests/equity-browser.mjs']);run(process.execPath,['tests/title-layout-browser.mjs']);}
  if(process.env.RUN_SUPERADMIN_BROWSER==='1')run(process.execPath,['tests/superadmin-browser-test.mjs'],{...process.env,LEAGUE_URL:url,LEAGUE_ADMIN_TOKEN:secret,SUPERADMIN_TOKEN:superSecret});
 }finally{try{if(process.platform==='win32')child.kill();else process.kill(-child.pid,'SIGTERM')}catch{}await new Promise(r=>setTimeout(r,500));rmSync(dir,{recursive:true,force:true})}
 if(!process.argv.includes('--http-only'))run(npx,['--yes','wrangler@4.173.0','deploy','--dry-run','--outdir',join(tmpdir(),'sm27-release-bundle')]);

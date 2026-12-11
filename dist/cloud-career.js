@@ -1,6 +1,6 @@
-import {validate} from './engine.js?v=2.2.0-beta.4';
-import {replaceActive} from './persistence.js?v=2.2.0-beta.4';
-import {linkCareer} from './cloud-sync.js?v=2.2.0-beta.4';
+import {validate} from './engine.js?v=2.2.0-beta.5';
+import {replaceActive} from './persistence.js?v=2.2.0-beta.5';
+import {linkCareer} from './cloud-sync.js?v=2.2.0-beta.5';
 
 // Install a downloaded cloud career as the active career. The career currently on this device is archived
 // as an automatic backup in the same storage transaction; if that cannot be written, nothing changes.

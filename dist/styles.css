@@ -59,7 +59,7 @@ body{font-size:1rem}.nav-item{font-size:.875rem}.home-head p,.advisor-box p{font
 .cloud-career-offer button,.cloud-career-offer a{display:inline-flex;align-items:center;min-height:44px}
 .cloud-career-offer a{color:#c9ff64;text-decoration:underline}
 
-/* 2.2.0-beta.4: save safety, offline and recovery */
+/* 2.2.0-beta.5: save safety, offline and recovery */
 .toast,#toast-root{pointer-events:none}/* Informational toasts never block the controls under them (F08). */
 #save-chip{position:fixed;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:160;max-width:min(560px,calc(100vw - 24px));padding:8px 14px;border-radius:999px;background:#1d2b24;border:1px solid #4f7461;color:#dcebe1;font-size:.8rem;line-height:1.35;text-align:center;box-shadow:0 8px 24px #0007;pointer-events:none}
 #save-chip[data-tone=warning]{background:#3a2a1f;border-color:#a9774f;color:#f6dfc9}

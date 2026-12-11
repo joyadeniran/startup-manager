@@ -4,12 +4,27 @@ All notable user-visible changes to Startup Manager 2027 are tracked here. Versi
 
 ## [Unreleased]
 
+## [2.2.0-beta.5] (candidate, 2026-12-11)
+
+Owner balance decisions of 11 December 2026. See SPEC.md §4 and §9.
+
+### Hiring
+- Founders now choose how much equity to offer a hire, from 0% to 25% (was capped at 5%). More equity still lowers the salary a candidate will accept, and every grant dilutes all existing shareholders, including the founder's league score.
+- The offer form cautions as you type when a grant is above what three in four startups give their first hire (about 4.3%), when it reaches co-founder level (10% or more), or when the whole team would hold more than 20% of the company. Offers like these ask you to confirm before they are sent. Thresholds follow Carta's 2026 startup compensation data.
+- Founder League accepts the same 0 to 25% range.
+
+### Decided, no change
+- Advancing sales leads stays instant: there are no waiting periods between pipeline stages.
+- Founders can promote any employee at any time.
+
+## [2.2.0-beta.4.1] (2026-12-11, released)
+
 ### Fixed
 - Title screen on laptop and desktop widths (761 px and up): the links under the menu buttons no longer break into single-word columns or run into the 3D scene, the headline no longer spills onto the office, and the bright strip along the scene's left edge is gone. A browser check now covers nine screen sizes.
 
-## [2.2.0-beta.4] (candidate, 2026-12-10)
+## [2.2.0-beta.4] (2026-12-11, released)
 
-Save safety, offline play and automatic cloud sync. Built on `feature/founder-league` at `e311fd7`. Not deployed until its PR is merged. Each fix below has a regression test that failed before the change. See SPEC.md §8 for the full quality register.
+Save safety, offline play and automatic cloud sync. Built on `feature/founder-league` at `e311fd7`. Merged in PR #5 and deployed on 11 December 2026. Each fix below has a regression test that failed before the change. See SPEC.md §8 for the full quality register.
 
 ### Saves never lost or overwritten silently
 - Careers now live in IndexedDB instead of localStorage, so long careers no longer run out of browser storage. Existing saves migrate automatically on first load and are verified before the old copies are removed.

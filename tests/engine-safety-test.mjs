@@ -1,4 +1,4 @@
-// Regression tests for v2.2.0-beta.4 engine safety fixes. Each case failed before its fix.
+// Regression tests for v2.2.0-beta.5 engine safety fixes. Each case failed before its fix.
 import assert from 'node:assert/strict';
 import {createGame,advance,act,beginDeal,dealTurn,validate,metrics,INDUSTRIES,LOCATIONS} from '../dist/engine.js';
 import {chiefBrief} from '../dist/onboarding.js';

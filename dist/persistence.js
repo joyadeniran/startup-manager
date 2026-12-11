@@ -1,4 +1,4 @@
-// Career storage, v2 (Startup Manager 2.2.0-beta.4).
+// Career storage, v2 (Startup Manager 2.2.0-beta.5).
 // Guarantees:
 //  - The active career is written with an expected revision. A tab holding an older revision can never
 //    overwrite newer progress (F01); it is told, and its copy can be kept as a separate save.

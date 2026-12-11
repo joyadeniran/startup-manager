@@ -1,4 +1,4 @@
-import {metrics,advisor,advisorActions} from './engine.js?v=2.2.0-beta.4';
+import {metrics,advisor,advisorActions} from './engine.js?v=2.2.0-beta.5';
 
 // Deterministic game advisor. No LLM, special rewards or automatic mutations.
 export function chiefBrief(s){

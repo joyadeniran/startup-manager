@@ -11,7 +11,7 @@ async function signIn(page){
  try{await page.getByText('Signed in. A career syncs only after you save it to the cloud or load it here.').waitFor({timeout:12000})}
  catch(e){throw Error(JSON.stringify({routes:diagnostics,view:new URL(page.url()).pathname,status:await page.locator('#cloud-status').textContent({timeout:1500}).catch(()=>null)}),{cause:e})}
 }
-// Saves live in IndexedDB since 2.2.0-beta.4; read them through the game's own storage module.
+// Saves live in IndexedDB since 2.2.0-beta.5; read them through the game's own storage module.
 const read=p=>p.evaluate(async m=>{const S=await import(m);await S.openStore();await S.refreshActive();return S.loadAuto()},P);
 try{
  const desktop=await browser.newContext({viewport:{width:1280,height:853},reducedMotion:'reduce'});

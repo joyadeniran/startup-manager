@@ -309,3 +309,5 @@
  .v-product-actions{grid-column:1/-1;width:100%;margin:0}
  .v-product-actions>.v-btn{flex:1}
 }
+
+.v-caution{margin:2px 0 18px;padding:12px 14px;border:1px solid rgba(202,163,99,.28);background:rgba(202,163,99,.08);border-radius:7px;color:#e3c48f;font-size:13px;line-height:1.65}.v-caution[data-level="very-high"]{border-color:rgba(216,119,110,.34);background:rgba(216,119,110,.08);color:#f0aaa2}.v-caution[hidden]{display:none}

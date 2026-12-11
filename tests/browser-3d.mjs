@@ -26,7 +26,7 @@ await new Promise((yes,no)=>{server.once('error',no);server.listen(0,'127.0.0.1'
 const url='http://127.0.0.1:'+server.address().port;
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox']});
 const reports=[],errors=[];
-// Since 2.2.0-beta.4 careers are stored in IndexedDB; read them through the game's own storage module.
+// Since 2.2.0-beta.5 careers are stored in IndexedDB; read them through the game's own storage module.
 const V=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8')).version;
 const saved=page=>page.evaluate(async v=>{const S=await import('./persistence.js?v='+v);await S.openStore();await S.refreshActive();return S.loadAuto()},V);
 const waitSaved=(page,test,arg)=>page.waitForFunction(async ([v,src,a])=>{const S=await import('./persistence.js?v='+v);await S.openStore();await S.refreshActive();const st=S.loadAuto();return !!st&&new Function('state','arg','return ('+src+')')(st,a)},[V,test,arg]);
