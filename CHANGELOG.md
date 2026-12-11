@@ -9,7 +9,8 @@ All notable user-visible changes to Startup Manager 2027 are tracked here. Versi
 - Google sign-in for cloud saves works again. Every sign-in was failing after the Google account screen because the server's request to confirm the sign-in with Google was refused by Cloudflare.
 
 ### Changed
-- The Cloud saves page looks different once you're signed in: it shows that you're signed in with Google, which career is syncing, when it last synced and what's on this device, with Sign out beside your account. The guest pitch only shows when you're signed out.
+- The Cloud saves page looks different once you're signed in: it shows that you're signed in with Google and the email you used, which career is syncing, when it last synced and what's on this device, with Sign out beside your account. The guest pitch only shows when you're signed out.
+- Privacy: the Google email you sign in with is now kept with each sign-in session, only to show which account is signed in. It goes when you sign out on that device or delete your cloud account. Sessions from before this change show no email until you sign in again.
 - Actions that delete or end something are red everywhere: deleting a save, deleting your cloud account, dismissing an employee (also in Founder League), discontinuing a product and winding down the company. Confirmations that don't delete anything, like a rescue round or a large equity offer, are no longer red.
 
 ### Open source

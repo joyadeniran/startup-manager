@@ -48,7 +48,8 @@ async function operate(task){
  }finally{busy=false;buttons()}
 }
 async function refresh(){
- const {save}=await api('status');link=await getLink().catch(()=>null);setPanel(true);signin.hidden=true;summary(save);
+ const {save,account}=await api('status');
+ $('cloud-email').textContent=account?.email?`${account.email} · cloud saves are on in this browser.`:'Cloud saves are on in this browser.';link=await getLink().catch(()=>null);setPanel(true);signin.hidden=true;summary(save);
 }
 saveButton.onclick=()=>operate(async()=>{
  const state=loadAuto();if(!state||state.warRoom)throw Error('Start or load a solo career first.');

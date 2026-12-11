@@ -43,17 +43,20 @@ export async function googleStart(config,state){
  url.search=new URLSearchParams({client_id:config.client,redirect_uri:config.origin+'/api/player/callback',response_type:'code',scope:'openid email',state,nonce,code_challenge:challenge,code_challenge_method:'S256',prompt:'select_account'}).toString();
  return url.toString();
 }
-export async function verifyIdentity(idToken,client,nonce,publicKeys=keys,pilotEmail=null){
+export async function verifyIdentity(idToken,client,nonce,publicKeys=keys,pilotEmail=null){return (await verifyIdentityDetails(idToken,client,nonce,publicKeys,pilotEmail)).sub}
+// The verified email is returned only to show the player which account is signed in; it never identifies the account.
+export async function verifyIdentityDetails(idToken,client,nonce,publicKeys=keys,pilotEmail=null){
  const {payload}=await jwtVerify(idToken,publicKeys,{issuer:ISSUERS,audience:client,algorithms:['RS256'],requiredClaims:['iat','exp','sub','nonce'],maxTokenAge:'10 minutes',clockTolerance:10});
  if(payload.nonce!==nonce||(payload.azp!==undefined&&payload.azp!==client)||(Array.isArray(payload.aud)&&payload.aud.length>1&&payload.azp!==client)||
    typeof payload.sub!=='string'||!payload.sub||payload.sub.length>255)throw Error('Invalid identity');
  if(pilotEmail&&(payload.email_verified!==true||typeof payload.email!=='string'||payload.email.toLowerCase()!==pilotEmail))throw Error('Account not eligible for the private pilot');
- return payload.sub;
+ const email=payload.email_verified===true&&typeof payload.email==='string'&&payload.email.length<=320?payload.email:null;
+ return {sub:payload.sub,email};
 }
 export async function exchangeGoogle(config,code,state){
  const {nonce,verifier}=await authParams(config,state);
  const response=await fetch(EXCHANGE,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({code,client_id:config.client,client_secret:config.clientSecret,redirect_uri:config.origin+'/api/player/callback',grant_type:'authorization_code',code_verifier:verifier}),signal:AbortSignal.timeout(8000),redirect:'manual'});
  // Cloudflare Workers reject redirect:'error' at this compatibility date, so a redirect is refused by the ok check instead.
  if(!response.ok)throw Error('Identity provider did not confirm sign-in');
- return verifyIdentity((await response.json()).id_token,config.client,nonce,keys,config.pilotEmail);
+ return verifyIdentityDetails((await response.json()).id_token,config.client,nonce,keys,config.pilotEmail);
 }
