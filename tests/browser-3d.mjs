@@ -90,7 +90,7 @@ try{
  const search=page.locator('input[data-ui-key="talentSearch"]');await page.locator('#workspace-canvas').evaluate(c=>c.dataset.qaIdentity='same');
  await search.fill('no-candidate-xyz');await page.waitForSelector('.v-candidate-grid .v-talent-count');assert.equal(await page.locator('.v-candidate').count(),0);
  await search.fill('');assert.ok(await page.locator('.v-candidate').count()>0);assert.equal(await page.locator('#workspace-canvas').getAttribute('data-qa-identity'),'same');
- await click(page,'.sidebar [data-page="inbox"]');await click(page,'[data-action="requestAdvice"]');const advice=page.locator('[data-action="applyAdvice"][data-key="infrastructure"]');if(await advice.count()){const before=(await saved(page)).accounts.cash;await advice.click();assert.equal((await saved(page)).accounts.cash,before-6000)}
+ await click(page,'.sidebar [data-page="inbox"]');await click(page,'[data-action="requestAdvice"]');const advice=page.locator('[data-action="applyAdvice"][data-key="infrastructure"]');if(await advice.count()){const before=(await saved(page)).accounts.cash;await advice.click();let after=before;for(let i=0;i<40&&after===before;i++){await page.waitForTimeout(100);after=(await saved(page)).accounts.cash}assert.equal(after,before-6000)}
  await desktop.close();
  const expanded=createGame({companyName:'Growth Test',location:'Dubai',capital:2000000,seed:74});
  for(const key of ['engineering','sales','operations','boardroom'])assert.ok(act(expanded,'upgradeFacility',{facility:key}).ok);
