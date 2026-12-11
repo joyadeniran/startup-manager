@@ -25,7 +25,7 @@ for(const {name,engine,options} of configs){
   await page.waitForFunction(()=>document.querySelector('#login-status').textContent.includes('authorization required'));
   assert.equal(await page.locator('#console').isVisible(),false);
   await login(page,token);await page.locator('#console').waitFor({state:'visible'});await waitStatus(page,'Snapshot refreshed');
-  assert.equal(await page.locator('#kpis .kpi').count(),8);assert.equal(await page.locator('#daily progress').count(),7);
+  assert.equal(await page.locator('#kpis .kpi').count(),8);assert.equal(await page.locator('#daily progress').count(),7);assert.equal(await page.locator('#funnel-totals .fkpi').count(),4);
   assert.equal(await page.locator('#token').inputValue(),'');
   const privateState=await page.evaluate(()=>({local:JSON.stringify(localStorage),session:JSON.stringify(sessionStorage),url:location.href,html:document.documentElement.outerHTML}));
   for(const value of Object.values(privateState))assert.ok(!value.includes(token),'Credential retained in browser-visible data');

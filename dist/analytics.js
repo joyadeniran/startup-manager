@@ -1,22 +1,88 @@
-import {validEvent,EVENT_DETAILS,timeBucket,milestones,MAX_BATCH} from './analytics-events.js';
-const CHOICE='sm27:gameplay-analytics:v1',SEEN='sm27:analytics:seen:v1',SESSION='sm27:analytics:session:v1:';
+import {validEvent,EVENT_DETAILS,timeBucket,milestones,MAX_BATCH,FUNNEL_STAGES,dayStages} from './analytics-events.js';
+const NOTICE='sm27:analytics:notice:v1',CHOICE='sm27:gameplay-analytics:v1',SEEN='sm27:analytics:seen:v1',SESSION='sm27:analytics:session:v1:',FUNNEL='sm27:funnel:v1';
+// Anonymous gameplay analytics are on unless the player turns them off (or sends GPC / Do Not Track).
+// Set to false to return to strict opt-in; the privacy page must then say the same thing.
+export const DEFAULT_ON=true;
+const ANALYTICS_HOSTS=['startupmanager.app','localhost','127.0.0.1'];
 const localGet=k=>{try{return localStorage.getItem(k)}catch{return null}};
 const localSet=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
-export function analyticsAllowed(choice,signals){return choice==='yes'&&signals?.globalPrivacyControl!==true&&String(signals?.doNotTrack)!=='1'}
+const localDel=k=>{try{localStorage.removeItem(k)}catch{}};
+const privacySignal=()=>globalThis.navigator?.globalPrivacyControl===true||String(globalThis.navigator?.doNotTrack)==='1'||String(globalThis.window?.doNotTrack)==='1';
+export function analyticsAllowed(choice,signals,defaultOn=DEFAULT_ON){if(signals?.globalPrivacyControl===true||String(signals?.doNotTrack)==='1')return false;return choice==='yes'||(defaultOn&&choice!=='no')}
+const utcDay=()=>new Date().toISOString().slice(0,10);
+const randomId=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
+
+// Player funnel: one anonymous browser ID plus fixed milestones, sent once per milestone and once per day.
+// Shared by the game, Founder League and the account page through localStorage (same origin).
+export function createFunnel({host=globalThis.location?.hostname,allowed=()=>analyticsAllowed(localGet(CHOICE),globalThis.navigator)&&!privacySignal()}={}){
+ const enabledHost=ANALYTICS_HOSTS.includes(host);let pending=new Set(),inflight=false;
+ const read=()=>{try{const v=JSON.parse(localGet(FUNNEL)||'null');if(v&&typeof v.id==='string'&&/^[a-f0-9]{32}$/.test(v.id)&&Array.isArray(v.reached))return v}catch{}return null};
+ function flush(){
+  if(inflight||!pending.size||!enabledHost||!allowed())return;
+  const state=read()||{id:randomId(),reached:[],pinged:''};localSet(FUNNEL,JSON.stringify(state));
+  const stages=[...pending].filter(s=>FUNNEL_STAGES.includes(s));pending=new Set();if(!stages.length)return;
+  inflight=true;
+  try{fetch('/api/funnel',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:state.id,stages}),keepalive:true,credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'})
+   .then(r=>{if(r.status===204){const now=read();if(now&&now.id===state.id){now.reached=[...new Set([...now.reached,...stages])];now.pinged=utcDay();localSet(FUNNEL,JSON.stringify(now))}}})
+   .catch(()=>{}).finally(()=>{inflight=false;if(pending.size)flush()})}catch{inflight=false}
+ }
+ function reach(...stages){
+  if(!enabledHost||!allowed())return false;const state=read(),today=utcDay();
+  for(const s of stages){if(!FUNNEL_STAGES.includes(s))continue;if(!state||!state.reached.includes(s)||(s==='visit'&&state.pinged!==today))pending.add(s)}
+  // Any milestone also counts as a visit today, so the server always sees the active day.
+  if(pending.size&&!pending.has('visit')&&state?.pinged!==today)pending.add('visit');
+  flush();return true;
+ }
+ return {reach,forget(){pending=new Set();localDel(FUNNEL)}};
+}
+let shared=null;
+export const funnel=()=>shared||(shared=createFunnel());
+
 export function createTelemetry(mode,{host=globalThis.location?.hostname}={}){
  // Production and isolated localhost tests only; previews do not contaminate the production dataset.
- const enabledHost=['startupmanager.app','localhost','127.0.0.1'].includes(host);
+ const enabledHost=ANALYTICS_HOSTS.includes(host);
  let choice=typeof window==='undefined'?null:localGet(CHOICE),queue=[],sent=0,timer=null,session=false,lastView='',lastRenderer='',seconds=0,visibleSince=0,seenEngagement=new Set();
- const allowed=()=>enabledHost&&analyticsAllowed(choice,globalThis.navigator)&&String(globalThis.window?.doNotTrack)!=='1';
+ const allowed=()=>enabledHost&&analyticsAllowed(choice,globalThis.navigator)&&!privacySignal();
+ const path=createFunnel({host,allowed});
  const viewport=()=>innerWidth<600?'small':innerWidth<1000?'medium':'large';
  function flush(){clearTimeout(timer);timer=null;if(!allowed()){queue=[];return}const batch=queue.splice(0,MAX_BATCH);if(!batch.length)return;try{void fetch('/api/analytics',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({events:batch}),keepalive:true,credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'}).catch(()=>{})}catch{}if(queue.length)timer=setTimeout(flush,10000)}
- function record(event,detail){if(!allowed()||sent>=120)return false;const e={mode,event,detail,viewport:viewport()};if(!validEvent(e))return false;sent++;queue.push(e);if(queue.length>=MAX_BATCH)flush();else if(!timer)timer=setTimeout(flush,10000);return true}
- function start(){if(!allowed())return;if(session){visibleSince=document.visibilityState==='visible'?Date.now():0;return}session=true;let earlier=false;try{earlier=sessionStorage.getItem(SESSION+mode)==='yes';sessionStorage.setItem(SESSION+mode,'yes')}catch{}
+ function milestone(event,detail){
+  if(event==='career_start')path.reach('career');
+  else if(event==='tutorial_complete')path.reach('tutorial');
+  else if(event==='progress')path.reach('day'+detail);
+  else if(event==='ranked_join'&&detail==='success')path.reach('ranked');
+ }
+ function record(event,detail){if(!allowed())return false;milestone(event,detail);if(sent>=120)return false;const e={mode,event,detail,viewport:viewport()};if(!validEvent(e))return false;sent++;queue.push(e);if(queue.length>=MAX_BATCH)flush();else if(!timer)timer=setTimeout(flush,10000);return true}
+ function start(){if(!allowed())return;path.reach('visit');if(session){visibleSince=document.visibilityState==='visible'?Date.now():0;return}session=true;let earlier=false;try{earlier=sessionStorage.getItem(SESSION+mode)==='yes';sessionStorage.setItem(SESSION+mode,'yes')}catch{}
   if(!earlier)record('session_start',localGet(SEEN)==='yes'?'returning':'first');localSet(SEEN,'yes');visibleSince=document.visibilityState==='visible'?Date.now():0;
  }
- function refreshButtons(){document.querySelectorAll('[data-analytics-preference]').forEach(b=>{b.textContent=allowed()?'Gameplay analytics: on':'Gameplay analytics: off';b.setAttribute('aria-pressed',String(allowed()));b.title='Choose whether to share optional aggregate gameplay metrics'})}
- function updateChoice(){if(!enabledHost||navigator.globalPrivacyControl===true||String(navigator.doNotTrack)==='1'||String(window.doNotTrack)==='1'){choice='no';queue=[];clearTimeout(timer);timer=null;refreshButtons();return}if(allowed()){choice='no';queue=[];clearTimeout(timer);timer=null;visibleSince=0;localSet(CHOICE,choice)}else if(window.confirm('Share optional, anonymous gameplay metrics to improve Startup Manager? No names, saves, credentials or individual tracking identifiers are included. You can turn this off at any time.')){choice='yes';localSet(CHOICE,choice);start()}refreshButtons()}
+ function refreshButtons(){document.querySelectorAll('[data-analytics-preference]').forEach(b=>{b.textContent=allowed()?'Gameplay analytics: on':'Gameplay analytics: off';b.setAttribute('aria-pressed',String(allowed()));b.title='Choose whether to share anonymous gameplay metrics'})}
+ function stop(){queue=[];clearTimeout(timer);timer=null;visibleSince=0;path.forget()}
+ function updateChoice(){localSet(NOTICE,'seen');document.querySelector('.analytics-notice')?.remove();if(!enabledHost||privacySignal()){choice='no';stop();refreshButtons();return}if(allowed()){choice='no';stop();localSet(CHOICE,choice)}else if(window.confirm('Share anonymous gameplay metrics to improve Startup Manager? We count milestones like starting a career or finishing the tutorial, using a random ID for this browser. No names, saves or credentials are included. You can turn this off at any time.')){choice='yes';localSet(CHOICE,choice);start()}refreshButtons()}
  function engagement(){if(!allowed())return;const total=seconds+(visibleSince?Math.max(0,Date.now()-visibleSince)/1000:0);for(const [n,label] of [[60,'1m'],[300,'5m'],[900,'15m'],[1800,'30m']])if(total>=n&&!seenEngagement.has(label)){seenEngagement.add(label);record('engagement',label)}}
- function init(){if(!enabledHost||typeof document==='undefined')return;start();refreshButtons();document.addEventListener('click',e=>{if(e.target.closest?.('[data-analytics-preference]'))updateChoice()});window.addEventListener('storage',e=>{if(e.key===CHOICE){choice=localGet(CHOICE);if(!allowed()){queue=[];clearTimeout(timer);timer=null;visibleSince=0}else start();refreshButtons()}});window.addEventListener('error',e=>{if(e instanceof ErrorEvent)record('runtime_error','script')});window.addEventListener('unhandledrejection',()=>record('runtime_error','promise'));document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){if(visibleSince)seconds+=Math.max(0,Date.now()-visibleSince)/1000;visibleSince=0;engagement();flush()}else if(allowed())visibleSince=Date.now()});window.addEventListener('pagehide',()=>{engagement();flush()});setInterval(()=>{if(document.visibilityState==='visible')engagement()},30000)}
- return {init,record,refreshButtons,watch(root){if(!root||typeof MutationObserver==='undefined')return;const observer=new MutationObserver(records=>{for(const x of records){const v=x.target.dataset?.renderer;if(v&&v!==lastRenderer&&record('renderer',v))lastRenderer=v}});observer.observe(root,{subtree:true,attributes:true,attributeFilter:['data-renderer']})},view(v){if(v!==lastView&&record('workspace',v))lastView=v},renderer(v){if(v!==lastRenderer&&record('renderer',v))lastRenderer=v},advanced(before,after){if(Number.isFinite(before)&&Number.isFinite(after)&&after>before){record('time_advanced',timeBucket(after-before));for(const m of milestones(before,after))record('progress',m)}},deal(status,type){if(status==='active')record('deal_start',EVENT_DETAILS.deal_start.includes(type)?type:'other');else if(status)record('deal_end',EVENT_DETAILS.deal_end.includes(status)?status:'other')},tour(before,after,step){if(after.status==='active'&&before.status!=='active')record('tutorial_start',before.status==='paused'?'resume':before.status==='done'?'replay':'start');if(after.status==='active'&&(before.status!=='active'||before.index!==after.index))record('tutorial_step',step);if(after.status==='done'&&before.status!=='done')record('tutorial_complete','complete');if(after.status==='paused'&&before.status!=='paused')record('tutorial_pause','pause')}};
+ // One-time, non-blocking notice that anonymous analytics are on, with a direct off switch.
+ function notice(){
+  if(!DEFAULT_ON||choice!==null||!allowed()||localGet(NOTICE)==='seen'||document.querySelector('.analytics-notice'))return;
+  const box=document.createElement('aside');box.className='analytics-notice';box.setAttribute('aria-label','Analytics notice');box.setAttribute('role','status');
+  // A compact bar pinned over the top header (brand only, no buttons), on every screen size. It doesn't
+  // move the page, so the title scene stays in view, and it never sits over a menu button.
+  // Any press outside it also dismisses it.
+  const narrow=true;
+  Object.assign(box.style,{background:'#17211b',color:'#fff',font:'13px/1.45 system-ui, sans-serif',boxSizing:'border-box'});
+  if(narrow)Object.assign(box.style,{position:'fixed',zIndex:'110',top:'0',left:'0',right:'0',display:'flex',alignItems:'center',gap:'.6rem',borderBottom:'1px solid #82966e',padding:'max(.4rem, env(safe-area-inset-top)) max(.75rem, env(safe-area-inset-right)) .4rem max(.75rem, env(safe-area-inset-left))',font:'12px/1.35 system-ui, sans-serif'});
+  else Object.assign(box.style,{position:'fixed',zIndex:'110',left:'.75rem',bottom:'max(.75rem, env(safe-area-inset-bottom))',width:'min(22rem, calc(100vw - 1.5rem))',border:'1px solid #82966e',borderRadius:'.75rem',padding:'.7rem .8rem',boxShadow:'0 .4rem 2rem #0008'});
+  const text=document.createElement('p');text.style.margin=narrow?'0':'0 0 .5rem';if(narrow)text.style.flex='1';text.textContent=narrow?'Anonymous gameplay stats are on, to see where players get stuck. ':'We count anonymous gameplay milestones, like finishing the tutorial, to see where players get stuck. No names, saves or sign-in details. ';
+  const link=document.createElement('a');link.href='./privacy.html';link.textContent='Privacy';link.style.color='#c9ff64';text.append(link);
+  const row=document.createElement('div');row.style.cssText='display:flex;gap:.5rem;flex-wrap:'+(narrow?'nowrap;flex:none':'wrap');
+  const mk=(label,primary)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.style.cssText='min-height:44px;padding:.4rem '+(narrow?'.6rem':'.9rem')+';border-radius:.5rem;font:inherit;font-weight:650;cursor:pointer;'+(primary?'background:#c9ff64;color:#162a19;border:1px solid #c9ff64':'background:transparent;color:#fff;border:1px solid #82966e');return b};
+  const ok=mk('OK',true),off=mk('Turn off',false);
+  // Playing on (any press outside the notice) also dismisses it, so it never sits over game controls.
+  const outside=e=>{if(!box.contains(e.target))close()};
+  const close=()=>{localSet(NOTICE,'seen');box.remove();document.removeEventListener('pointerdown',outside,true)};
+  document.addEventListener('pointerdown',outside,true);
+  ok.onclick=close;off.onclick=()=>{close();if(allowed()){choice='no';stop();localSet(CHOICE,choice);refreshButtons()}};
+  row.append(ok,off);box.append(text,row);document.body.append(box);
+ }
+ function init(){if(!enabledHost||typeof document==='undefined')return;start();refreshButtons();notice();document.addEventListener('click',e=>{if(e.target.closest?.('[data-analytics-preference]'))updateChoice()});window.addEventListener('storage',e=>{if(e.key===CHOICE){choice=localGet(CHOICE);if(!allowed()){queue=[];clearTimeout(timer);timer=null;visibleSince=0}else start();refreshButtons()}});window.addEventListener('error',e=>{if(e instanceof ErrorEvent)record('runtime_error','script')});window.addEventListener('unhandledrejection',()=>record('runtime_error','promise'));document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){if(visibleSince)seconds+=Math.max(0,Date.now()-visibleSince)/1000;visibleSince=0;engagement();flush()}else if(allowed())visibleSince=Date.now()});window.addEventListener('pagehide',()=>{engagement();flush()});setInterval(()=>{if(document.visibilityState==='visible')engagement()},30000)}
+ return {init,record,refreshButtons,reach:(...s)=>path.reach(...s),day(n){if(Number.isFinite(n)){const s=dayStages(n);if(s.length)path.reach(...s)}},watch(root){if(!root||typeof MutationObserver==='undefined')return;const observer=new MutationObserver(records=>{for(const x of records){const v=x.target.dataset?.renderer;if(v&&v!==lastRenderer&&record('renderer',v))lastRenderer=v}});observer.observe(root,{subtree:true,attributes:true,attributeFilter:['data-renderer']})},view(v){if(v!==lastView&&record('workspace',v))lastView=v},renderer(v){if(v!==lastRenderer&&record('renderer',v))lastRenderer=v},advanced(before,after){if(Number.isFinite(before)&&Number.isFinite(after)&&after>before){record('time_advanced',timeBucket(after-before));for(const m of milestones(before,after))record('progress',m)}},deal(status,type){if(status==='active')record('deal_start',EVENT_DETAILS.deal_start.includes(type)?type:'other');else if(status)record('deal_end',EVENT_DETAILS.deal_end.includes(status)?status:'other')},tour(before,after,step){if(after.status==='active'&&before.status!=='active')record('tutorial_start',before.status==='paused'?'resume':before.status==='done'?'replay':'start');if(after.status==='active'&&(before.status!=='active'||before.index!==after.index))record('tutorial_step',step);if(after.status==='done'&&before.status!=='done')record('tutorial_complete','complete');if(after.status==='paused'&&before.status!=='paused')record('tutorial_pause','pause')}};
 }

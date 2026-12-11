@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {buildBrief} from '../server/superadmin-brief.js';
+import {buildBrief,biggestDrop} from '../server/superadmin-brief.js';
 import {decideApproval,APPROVAL_TTL} from '../server/metrics-control.js';
 import {handleSuperadmin} from '../server/superadmin.js';
 const data={counts:[{event:'session_start',detail:'returning',count:4},{event:'career_start',detail:'career',count:2},{event:'runtime_error',detail:'script',count:1}],daily:[],dailyCap:5000};
@@ -25,3 +25,9 @@ assert.equal((await handleSuperadmin(req('mira',token,undefined,{topic:'execute 
 assert.equal((await handleSuperadmin(req('confirm',token,undefined,{proposalId:'a',confirmation:'yes'}),env)).status,400);
 assert.equal((await handleSuperadmin(req('snapshot',token,undefined,{extra:'a'.repeat(1100)}),env)).status,413);
 console.log('PASS admin credential isolation, origin, fixed Mira topics, unavailable data, expiry and duplicate approval guards (18 assertions)');
+
+const funnel={players:100,windowDays:30,stages:[{stage:'visit',players:100},{stage:'career',players:35},{stage:'tutorial',players:25},{stage:'day7',players:20},{stage:'day30',players:12}],retention:[{days:7,eligible:40,returned:8}],active:{week:30}};
+assert.deepEqual(biggestDrop(funnel),{from:'visit',to:'career',lost:65,share:.65});
+const fb=buildBrief(null,null,null,'overview',funnel);assert.equal(fb.facts.newPlayers,100);assert.match(fb.lines.join(' '),/35 started a career \(35%\)/);assert.match(fb.recommendations.join(' '),/opening the game and starting a career: 65%/);
+assert.match(buildBrief(null,null,null,'overview',null).notes.join(' '),/funnel data is unavailable/);
+console.log('PASS superadmin funnel briefing and largest drop-off');

@@ -9,6 +9,7 @@
       "/",
       "/api/league/*",
       "/api/analytics",
+      "/api/funnel",
       "/api/superadmin/*",
       "/api/player/*"
     ],

@@ -5,9 +5,16 @@ const request=(path,data={},auth=token,origin=base)=>fetch(base+'/api/superadmin
 const call=async(path,data={},auth=token,status=200,origin=base)=>{
  const r=await request(path,data,auth,origin);const j=await r.json();assert.equal(r.status,status,JSON.stringify(j));return j;
 };
+const funnelPost=(stages,id='a'.repeat(32),origin=base)=>fetch(base+'/api/funnel',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({id,stages})});
+const stageOf=(snap,name)=>snap.funnel.stages.find(x=>x.stage===name).players;
 const collect=()=>fetch(base+'/api/analytics',{method:'POST',headers:{Origin:base,'Content-Type':'application/json'},body:JSON.stringify({events:[{mode:'offline',event:'tutorial_step',detail:'hq',viewport:'small'}]})});
 await call('snapshot',{},null,401);await call('snapshot',{},organizer,401);await call('snapshot',{},token,403,'https://other.test');
 const initial=await call('snapshot');assert.ok(initial.gameplay&&initial.ranked&&initial.control);assert.equal(initial.control.paused,false);
+assert.ok(initial.funnel&&Array.isArray(initial.funnel.stages));
+assert.equal((await funnelPost(['visit','career'])).status,204);assert.equal((await funnelPost(['tutorial'])).status,204);assert.equal((await funnelPost(['visit'],'b'.repeat(32))).status,204);
+assert.equal((await funnelPost(['visit'],'c'.repeat(32),'https://other.test')).status,403);assert.equal((await funnelPost(['private'])).status,400);
+const withFunnel=await call('snapshot');assert.equal(withFunnel.funnel.players,initial.funnel.players+2);assert.equal(stageOf(withFunnel,'career'),stageOf(initial,'career')+1);assert.equal(stageOf(withFunnel,'tutorial'),stageOf(initial,'tutorial')+1);assert.equal(stageOf(withFunnel,'visit'),stageOf(initial,'visit')+2);
+assert.ok(!JSON.stringify(withFunnel).includes('a'.repeat(32)));assert.equal((await fetch(base+'/__metrics/funnel-read')).ok,false);
 assert.equal((await call('mira',{topic:'health'})).brief.action.paused,true);
 assert.equal((await fetch(base+'/__superadmin/ranked')).ok,false);
 assert.equal((await fetch(base+'/__metrics/control')).ok,false);
@@ -22,6 +29,7 @@ assert.deepEqual(attempts.map(r=>r.status).sort(),[200,409]);
 const paused=await call('snapshot');assert.equal(paused.control.paused,true);assert.equal(paused.control.audit.length,1);
 const sum=x=>x.gameplay.daily.reduce((n,d)=>n+d.count,0);
 assert.equal((await collect()).status,204);assert.equal(sum(await call('snapshot')),sum(paused));
+assert.equal((await funnelPost(['visit'],'d'.repeat(32))).status,204);assert.equal((await call('snapshot')).funnel.players,paused.funnel.players);
 await call('prepare',{paused:false,revision:rev},token,409);
 const resume=(await call('prepare',{paused:false,revision:paused.control.revision})).proposal;
 await call('confirm',{proposalId:resume.id,confirmation:'RESUME'});
@@ -30,4 +38,4 @@ const final=await call('snapshot');assert.equal(final.control.paused,false);asse
 for(const k of ['invites','used','actions','active24h'])assert.equal(final.ranked[k],initial.ranked[k]);
 assert.ok(!JSON.stringify(final).includes(token));assert.ok(!JSON.stringify(final).includes('ledger'));
 const page=await fetch(base+'/superadmin.html');assert.equal(page.status,200);assert.match(await page.text(),/Mira for Superadmin/);
-console.log('PASS isolated superadmin endpoints, no ranked changes, pause/resume, replay/concurrency, stale approvals, audit and collection recovery');
+console.log('PASS isolated superadmin endpoints, anonymous player funnel (count, milestones, pause, no raw IDs), no ranked changes, pause/resume, replay/concurrency, stale approvals, audit and collection recovery');

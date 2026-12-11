@@ -34,13 +34,14 @@ export async function handleSuperadmin(req,env){
   if(path==='snapshot'||path==='mira'){
    if(path==='snapshot'?!valid(b,[]):!valid(b,['topic'])||!topics.includes(b.topic))return fail(400,'Invalid request.');
    const metrics=metricsStub(env),league=env.LEAGUE.get(env.LEAGUE.idFromName('season-01'));
-   const [gameplay,ranked,control,season]=await Promise.all([
+   const [gameplay,ranked,control,season,funnel]=await Promise.all([
     safeRead(()=>metrics.fetch('https://internal.invalid/__metrics/read'),'metrics'),
     safeRead(()=>league.fetch('https://internal.invalid/__superadmin/ranked'),'stats'),
     safeRead(()=>metrics.fetch('https://internal.invalid/__metrics/control'),'control'),
-    safeRead(()=>league.fetch('https://internal.invalid/api/league/season'),'season')
+    safeRead(()=>league.fetch('https://internal.invalid/api/league/season'),'season'),
+    safeRead(()=>metrics.fetch('https://internal.invalid/__metrics/funnel-read'),'funnel')
    ]);
-   return json({ok:true,asOf:Date.now(),gameplay,ranked,control,season,brief:buildBrief(gameplay,ranked,control,path==='mira'?b.topic:'overview'),externalMetrics:'not_connected'});
+   return json({ok:true,asOf:Date.now(),gameplay,ranked,control,season,funnel,brief:buildBrief(gameplay,ranked,control,path==='mira'?b.topic:'overview',funnel),externalMetrics:'not_connected'});
   }
   if(path==='prepare'||path==='confirm'){
    if(path==='prepare'&&(!valid(b,['paused','revision'])||typeof b.paused!=='boolean'||!Number.isSafeInteger(b.revision)||b.revision<0))return fail(400,'Invalid proposal.');
