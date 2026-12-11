@@ -70,7 +70,10 @@ export function createTelemetry(mode,{host=globalThis.location?.hostname}={}){
   const row=document.createElement('div');row.style.cssText='display:flex;gap:.5rem;flex-wrap:wrap';
   const mk=(label,primary)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.style.cssText='min-height:40px;padding:.4rem .9rem;border-radius:.5rem;font:inherit;font-weight:650;cursor:pointer;'+(primary?'background:#c9ff64;color:#162a19;border:1px solid #c9ff64':'background:transparent;color:#fff;border:1px solid #82966e');return b};
   const ok=mk('OK',true),off=mk('Turn off',false);
-  const close=()=>{localSet(NOTICE,'seen');box.remove()};
+  // Playing on (any press outside the notice) also dismisses it, so it never sits over game controls.
+  const outside=e=>{if(!box.contains(e.target))close()};
+  const close=()=>{localSet(NOTICE,'seen');box.remove();document.removeEventListener('pointerdown',outside,true)};
+  document.addEventListener('pointerdown',outside,true);
   ok.onclick=close;off.onclick=()=>{close();if(allowed()){choice='no';stop();localSet(CHOICE,choice);refreshButtons()}};
   row.append(ok,off);box.append(text,row);document.body.append(box);
  }
