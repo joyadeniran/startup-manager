@@ -30,6 +30,7 @@ try{
  await p.getByRole('heading',{name:'Cloud saves are on.'}).waitFor();
  assert.equal(await p.locator('#cloud-intro').isVisible(),false,'the guest pitch is hidden once signed in');
  await p.getByRole('button',{name:'Save my career to the cloud'}).click();
+ await p.getByRole('heading',{name:'Save this career to the cloud?'}).waitFor();
  assert.equal(await p.locator('#cloud-delete-confirm').isVisible(),false,'saving never asks to type DELETE');
  await p.getByRole('button',{name:'Save cloud copy',exact:true}).click();
  await p.getByText('Cloud copy saved.',{exact:false}).waitFor();
@@ -39,6 +40,7 @@ try{
  await p.getByText('In the cloud',{exact:true}).waitFor();
  await p.getByRole('button',{name:'Cancel',exact:true}).click();
  await p.locator('#cloud-delete').click();
+ await p.getByRole('heading',{name:'Delete your cloud account?'}).waitFor();
  assert.equal(await p.locator('#cloud-delete-confirm').isVisible(),true,'deleting the cloud account still asks to type DELETE');
  await p.getByRole('button',{name:'Cancel',exact:true}).click();
  assert.deepEqual(await read(p),onDesktop);
