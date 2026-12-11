@@ -1,7 +1,7 @@
 // Local test entrypoint only. Never referenced by wrangler.json and never deployed.
 import worker,{FounderLeague,PlayerCloud} from '../../server/worker.js';
 import {handlePlayer} from '../../server/player-cloud.js';
-import {authParams,googleStart,random,verifyIdentity} from '../../server/player-auth.js';
+import {authParams,googleStart,random,verifyIdentityDetails} from '../../server/player-auth.js';
 import {generateKeyPair,SignJWT} from 'jose';
 
 export {FounderLeague,PlayerCloud};
@@ -28,6 +28,6 @@ export default {async fetch(req,env,ctx){
   const {nonce}=await authParams(cfg,state),{privateKey,publicKey}=await pair;
   const jwt=await new SignJWT({nonce,email:code.split('-')[1]==='a'?'pilot@example.test':'other@example.test',email_verified:true}).setProtectedHeader({alg:'RS256'}).setIssuer('https://accounts.google.com').setAudience(cfg.client)
    .setSubject(code.split('-')[1]).setIssuedAt().setExpirationTime('5m').sign(privateKey);
-  return verifyIdentity(jwt,cfg.client,nonce,publicKey,cfg.pilotEmail);
+  return verifyIdentityDetails(jwt,cfg.client,nonce,publicKey,cfg.pilotEmail);
  }});
 }};

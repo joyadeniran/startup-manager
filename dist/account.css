@@ -1,3 +1,5 @@
+/* league.css sets label{display:grid}, which overrides the hidden attribute; keep hidden elements hidden. */
+.account-main [hidden]{display:none!important}
 .account-main{width:min(100% - 2rem,48rem);margin:2rem auto}
 .account-main h1{font-size:clamp(2rem,7vw,3.7rem);line-height:1.05;margin-bottom:.8rem}
 .account-main p{line-height:1.5}
@@ -8,3 +10,17 @@
 .account-main input{max-width:100%}
 .account-back,.account-main a{color:#c9ff64}
 .account-hint{font-size:.92rem}
+.account-identity{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;padding-bottom:.9rem;border-bottom:1px solid var(--line)}
+.account-identity>div{flex:1 1 12rem;min-width:0}
+.account-identity strong,.account-identity small{display:block}
+.account-identity small{color:var(--muted);font-size:.85rem;margin-top:.15rem}
+.account-badge{flex:none;display:grid;place-items:center;width:2.5rem;height:2.5rem;border-radius:50%;background:var(--lime);color:#132b25;font-weight:800}
+.account-sync{grid-template-columns:repeat(auto-fit,minmax(10rem,1fr));gap:.6rem;margin:1rem 0}
+.account-sync>div{background:#1d3c35;border:1px solid var(--line);border-radius:10px;padding:.7rem .8rem;min-width:0}
+.account-sync dt{font-size:.75rem;letter-spacing:.06em;text-transform:uppercase}
+.account-sync dd{margin-top:.25rem;overflow-wrap:anywhere}
+.account-compare{grid-template-columns:auto 1fr;gap:.45rem .9rem;margin:.6rem 0}
+.account-compare dd{font-weight:600;overflow-wrap:anywhere}
+.account-warning{color:#f3c27a;font-weight:600}
+.account-danger{border-color:#67403b}
+.account-danger h2{color:#efb0a9}
