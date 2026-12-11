@@ -64,10 +64,10 @@ export function createTelemetry(mode,{host=globalThis.location?.hostname}={}){
  function notice(){
   if(!DEFAULT_ON||choice!==null||!allowed()||localGet(NOTICE)==='seen'||document.querySelector('.analytics-notice'))return;
   const box=document.createElement('aside');box.className='analytics-notice';box.setAttribute('aria-label','Analytics notice');box.setAttribute('role','status');
-  // Phones: a compact bar pinned over the top header (brand only, no buttons). It doesn't move the page,
-  // so the title scene stays in view. Wider screens: a small card in the bottom-left corner.
-  // Either way, any press outside it dismisses it.
-  const narrow=innerWidth<700;
+  // A compact bar pinned over the top header (brand only, no buttons), on every screen size. It doesn't
+  // move the page, so the title scene stays in view, and it never sits over a menu button.
+  // Any press outside it also dismisses it.
+  const narrow=true;
   Object.assign(box.style,{background:'#17211b',color:'#fff',font:'13px/1.45 system-ui, sans-serif',boxSizing:'border-box'});
   if(narrow)Object.assign(box.style,{position:'fixed',zIndex:'110',top:'0',left:'0',right:'0',display:'flex',alignItems:'center',gap:'.6rem',borderBottom:'1px solid #82966e',padding:'max(.4rem, env(safe-area-inset-top)) max(.75rem, env(safe-area-inset-right)) .4rem max(.75rem, env(safe-area-inset-left))',font:'12px/1.35 system-ui, sans-serif'});
   else Object.assign(box.style,{position:'fixed',zIndex:'110',left:'.75rem',bottom:'max(.75rem, env(safe-area-inset-bottom))',width:'min(22rem, calc(100vw - 1.5rem))',border:'1px solid #82966e',borderRadius:'.75rem',padding:'.7rem .8rem',boxShadow:'0 .4rem 2rem #0008'});
