@@ -5,7 +5,12 @@ All notable user-visible changes to Startup Manager 2027 are tracked here. Versi
 ## [Unreleased]
 
 ### Fixed
+- Saving or replacing your cloud copy no longer asks you to type DELETE. The box was meant only for deleting your cloud account, but a style rule kept it on screen in every confirmation. The replace prompt now shows both copies with when each was saved, and warns when the cloud copy is a different career or further ahead.
 - Google sign-in for cloud saves works again. Every sign-in was failing after the Google account screen because the server's request to confirm the sign-in with Google was refused by Cloudflare.
+
+### Changed
+- The Cloud saves page looks different once you're signed in: it shows that you're signed in with Google, which career is syncing, when it last synced and what's on this device, with Sign out beside your account. The guest pitch only shows when you're signed out.
+- Actions that delete or end something are red everywhere: deleting a save, deleting your cloud account, dismissing an employee (also in Founder League), discontinuing a product and winding down the company. Confirmations that don't delete anything, like a rescue round or a large equity offer, are no longer red.
 
 ### Open source
 - Startup Manager is now open source under the GNU AGPL v3.0. The name and logo stay reserved (TRADEMARKS.md).
