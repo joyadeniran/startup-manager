@@ -1,5 +1,6 @@
 import {validEvent,MAX_BATCH} from '../dist/analytics-events.js';
 import {ensureControl,controlState,handleControl} from './metrics-control.js';
+import {recordFunnel,readFunnelResponse} from './player-funnel.js';
 
 // Dedicated instance of the existing SQLite-backed namespace; never the season object.
 export const METRICS_OBJECT='gameplay-metrics-v1';
@@ -19,6 +20,8 @@ export async function handleMetrics(req,ctx,env){
  if(ctx.id.toString()!==env.LEAGUE.idFromName(METRICS_OBJECT).toString())return result({ok:false},404);
  const path=new URL(req.url).pathname,sql=ctx.storage.sql;
  if(['/__metrics/control','/__metrics/prepare','/__metrics/confirm'].includes(path))return handleControl(req,ctx);
+ if(path==='/__metrics/funnel'&&req.method==='POST'){ensureControl(sql);return recordFunnel(req,ctx,controlState(sql).paused)}
+ if(path==='/__metrics/funnel-read'&&req.method==='GET')return readFunnelResponse(ctx);
  if(!(path==='/__metrics/collect'&&req.method==='POST')&&!(path==='/__metrics/read'&&req.method==='GET'))return result({ok:false},404);
  let events;
  if(path==='/__metrics/collect'){

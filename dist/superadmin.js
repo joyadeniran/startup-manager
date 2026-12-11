@@ -2,6 +2,8 @@ const $=id=>document.getElementById(id);
 const fmt=new Intl.NumberFormat(),number=v=>Number.isFinite(v)?fmt.format(v):'Unavailable';
 let token='',snapshot=null,proposal=null,busy=false,epoch=0,timer,controller,topic='overview';
 const keys=[['sessions','Session starts','Opted-in events'],['careers','Career starts','Includes repeat starts'],['returning','Returning starts','Local returning marker'],['tutorialCompletions','Tutorial completions','Includes replays'],['engaged5m','5-minute engagement','Visible play milestone'],['errors','Runtime error reports','Not a health uptime metric'],['activeRanked','Active ranked entries','Accepted action in last 24h'],['joined','Joined invitations','Verified league records']];
+const STAGES=[['visit','Opened the game'],['career','Started a career'],['tutorial','Finished the tutorial'],['day7','Reached game day 7'],['day30','Reached game day 30'],['day90','Reached game day 90'],['day365','Reached game day 365']],EXTRAS=[['signin','Signed in'],['cloud','Turned on cloud save'],['ranked','Joined Founder League']];
+const pct=(a,b)=>b?Math.round(a/b*100)+'%':'–';
 const el=(tag,text,cls)=>{const x=document.createElement(tag);if(text!==undefined)x.textContent=text;if(cls)x.className=cls;return x};
 function line(parent,label,value){const row=el('div',undefined,'data-row');row.append(el('span',label),el('strong',value));parent.append(row)}
 function message(id,s){$(id).replaceChildren(el('p',s,'muted'))}
@@ -17,8 +19,8 @@ function updateControls(){
 function touch(){clearTimeout(timer);if(token)timer=setTimeout(()=>lock('Console locked after 10 minutes of inactivity.'),600000)}
 function lock(reason='Console locked.'){
  epoch++;controller?.abort();controller=null;clearTimeout(timer);token='';snapshot=null;topic='overview';busy=false;clearApproval();
- for(const id of ['kpis','brief','daily','breakdown','league-data','audit','event-filter'])$(id).replaceChildren();
- for(const id of ['cap','as-of','flag-state','status','proposal-title','proposal-description'])$(id).textContent='';
+ for(const id of ['kpis','brief','daily','breakdown','league-data','audit','event-filter','funnel-totals','funnel-steps','funnel-extras','funnel-return','funnel-daily'])$(id).replaceChildren();
+ for(const id of ['funnel-window','cap','as-of','flag-state','status','proposal-title','proposal-description'])$(id).textContent='';
  $('token').value='';$('login').hidden=false;$('console').hidden=true;$('lock').hidden=true;$('session-status').textContent='Locked';$('login-status').textContent=reason;updateControls();
 }
 async function api(path,data,signal){
@@ -47,11 +49,25 @@ function renderBreakdown(){
  if(!rows.length){message('breakdown','No recorded events in this category.');return}
  for(const x of rows)line(host,x.mode+' / '+x.detail+' / '+x.viewport,number(x.count));
 }
+function funnelRow(parent,label,count,max,note,drop){const row=el('div',undefined,'funnel-row'),bar=el('progress'),info=el('span');bar.max=Math.max(1,max);bar.value=count;bar.setAttribute('aria-label',label+': '+count+' players');const name=el('span',label);if(drop)name.append(el('small',drop,'drop'));info.append(el('strong',number(count)),el('small',note));row.append(name,bar,info);parent.append(row)}
+function renderFunnel(){
+ const f=snapshot?.funnel;for(const id of ['funnel-totals','funnel-steps','funnel-extras','funnel-return','funnel-daily'])$(id).replaceChildren();
+ if(!f){$('funnel-window').textContent='';message('funnel-steps','Player funnel unavailable.');return}
+ $('funnel-window').textContent=f.from+' to '+f.through+' UTC';
+ for(const [label,value,description] of [['New players',f.players,'First seen in '+f.windowDays+' days'],['Came back',f.returned,pct(f.returned,f.players)+' visited on a later day'],['Active this week',f.active.week,number(f.active.today)+' today'],['Played 3+ days',f.days3,pct(f.days3,f.players)+' of new players']]){const box=el('article',undefined,'fkpi');box.append(el('span',label),el('strong',number(value)),el('span',description));$('funnel-totals').append(box)}
+ if(!f.players){message('funnel-steps','No anonymous players recorded in this window yet.');return}
+ const by=Object.fromEntries(f.stages.map(x=>[x.stage,x.players])),top=by.visit||f.players;
+ STAGES.forEach(([stage,label],i)=>{const n=by[stage]||0,prev=i?by[STAGES[i-1][0]]||0:0,lost=i&&prev?prev-n:0;funnelRow($('funnel-steps'),label,n,top,pct(n,top)+' of players',lost>0?pct(lost,prev)+' dropped from the step before':'')});
+ for(const [stage,label] of EXTRAS)funnelRow($('funnel-extras'),label,by[stage]||0,top,pct(by[stage]||0,top)+' of players');
+ for(const r of f.retention)line($('funnel-return'),'Back after '+r.days+(r.days===1?' day':' days'),r.eligible?number(r.returned)+' of '+number(r.eligible)+' · '+pct(r.returned,r.eligible):'Not enough history yet');
+ if(!f.daily.length)message('funnel-daily','No new players in the last 14 days.');
+ for(const d of f.daily)line($('funnel-daily'),d.day.slice(5)+' · '+number(d.players)+' new',number(d.career)+' career · '+number(d.tutorial)+' tutorial · '+number(d.returned)+' back');
+}
 function render(){
  const j=snapshot;if(!j)return;const facts={...j.brief?.facts,joined:j.ranked?.used};
  $('as-of').textContent='Snapshot: '+new Date(j.asOf).toLocaleString();
  $('kpis').replaceChildren();for(const [key,label,description] of keys){const box=el('article',undefined,'kpi');box.append(el('span',label),el('strong',number(facts[key])),el('span',description));$('kpis').append(box)}
- renderBrief();
+ renderBrief();renderFunnel();
  const g=j.gameplay;$('daily').replaceChildren();$('cap').textContent='';const filter=$('event-filter'),previous=filter.value;filter.replaceChildren();
  if(!g){message('daily','Gameplay telemetry unavailable.');filter.append(el('option','Unavailable'))}
  else{

@@ -6,6 +6,8 @@ All notable user-visible changes to Startup Manager 2027 are tracked here. Versi
 
 ### Analytics
 - Added a separately opt-in Google Analytics web stream for visits, career starts and gameplay action counts. Existing gameplay analytics consent does not enable Google Analytics.
+- New player funnel: see how many new players start a career, finish the tutorial, reach game day 7, 30, 90 and 365, sign in, turn on cloud save and join Founder League, and how many come back after 1, 7, 14 and 30 days. Shown in the Command Centre under "Where players drop off", with Mira naming the biggest drop-off.
+- Anonymous gameplay analytics are now on by default, with the same on/off switch and a one-time notice on first visit that offers Turn off. Global Privacy Control and Do Not Track still turn it off. Each browser gets a random ID that is never linked to an account, name or save, and only its hash is stored. The privacy page explains what is kept and for how long.
 
 ### Fixed
 - Saving or replacing your cloud copy no longer asks you to type DELETE. The box was meant only for deleting your cloud account, but a style rule kept it on screen in every confirmation. The replace prompt now shows both copies with when each was saved, and warns when the cloud copy is a different career or further ahead.

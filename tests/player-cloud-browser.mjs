@@ -56,6 +56,12 @@ try{
  await q.getByRole('button',{name:'Load cloud career',exact:true}).click();
  try{await q.getByText('Career loaded on this device.',{exact:false}).waitFor({timeout:9000})}catch(e){throw Error('Restore status: '+await q.locator('#cloud-status').textContent(),{cause:e})}
  assert.deepEqual(await read(q),onDesktop);
+ // The replace prompt on a phone: fits the screen, shows both copies, buttons reachable, no sideways scroll.
+ await q.getByRole('button',{name:'Save my career to the cloud'}).click();
+ await q.getByRole('heading',{name:'Replace your cloud copy?'}).waitFor();await q.getByText('In the cloud',{exact:true}).waitFor();
+ const fit=await q.evaluate(()=>{const d=document.querySelector('#cloud-confirm').getBoundingClientRect(),b=[...document.querySelectorAll('#cloud-confirm button')].map(x=>x.getBoundingClientRect());return {inside:d.left>=0&&d.right<=innerWidth+1&&d.top>=0&&d.bottom<=innerHeight+1,buttons:b.every(r=>r.height>=40&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1),scroll:document.documentElement.scrollWidth<=innerWidth+2}});
+ assert.deepEqual(fit,{inside:true,buttons:true,scroll:true},'replace prompt fits an iPhone screen');
+ await q.getByRole('button',{name:'Cancel',exact:true}).click();
  const backup=await q.evaluate(async m=>{const S=await import(m);await S.openStore();await S.refreshActive();const first=S.slots()[0];return {meta:first,state:await S.loadSlot(first.id)}},P);
  assert.equal(backup.state.company.name,'Phone Guest Company','the legacy local career was migrated, then backed up before the cloud career replaced it');assert.equal(backup.meta.kind,'backup');
  await q.getByRole('link',{name:'Back to the game',exact:false}).click();
@@ -63,5 +69,5 @@ try{
  await q.getByRole('button',{name:'Continue · Aster Labs',exact:true}).click();
  await q.locator('#world-canvas').waitFor();
  assert.equal((await read(q)).company.name,'Aster Labs');
- console.log('PASS actual game UI, passwordless sign-in fixture, explicit save, mobile cross-device load and local backup');
+ console.log('PASS actual game UI, passwordless sign-in fixture, explicit save, mobile cross-device load, phone replace prompt and local backup');
 }finally{await browser.close()}
