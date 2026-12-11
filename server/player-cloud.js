@@ -1,6 +1,6 @@
 import {DurableObject} from 'cloudflare:workers';
 import {validate} from '../dist/engine.js';
-import {accountKey,authState,exchangeGoogle,googleStart,parseSession,random,sessionSigningKey,sessionValue,sha,token,verifyState} from './player-auth.js';
+import {accountKey,authState,exchangeGoogle,GoogleSignInFailure,googleStart,parseSession,random,sessionSigningKey,sessionValue,sha,token,verifyState} from './player-auth.js';
 const DAY=86400000, SESSION_AGE=30*DAY, DELETE_WINDOW=15*60000, MAX_SAVE=8000000, CHUNK=600000;
 // A Durable Object SQLite value is limited to 2 MB. Saves are stored in chunks of at most 600,000 UTF-16 units
 // (at most 1.8 MB as UTF-8), so a career up to MAX_SAVE bytes fits in one transactional write.
@@ -48,14 +48,23 @@ export async function handlePlayer(req,env,{exchange=exchangeGoogle,start=google
   }
   if(route==='callback'&&req.method==='GET'){
    const state=url.searchParams.get('state'),code=url.searchParams.get('code'),flow=readCookie(req,cookieKey(cfg,'oauth'));
-   const clear=cookie(cfg,'oauth','',0,true),error=()=>redirect('/account.html?signin=retry',[clear]);
-   if(!code||code.length>4096||!await verifyState(cfg.key,flow,state))return error();
+   // Fixed, server-side failure labels only. Never emit URLs, cookies, codes, tokens or Google's response body.
+   const clear=cookie(cfg,'oauth','',0,true),error=stage=>{
+    console.warn('player_google_signin_failed',stage);
+    return redirect('/account.html?signin=retry',[clear]);
+   };
+   if(!flow)return error('missing_flow_cookie');
+   if(!await verifyState(cfg.key,flow,state))return error('invalid_or_expired_flow');
+   if(!code||code.length>4096)return error(url.searchParams.get('error')==='access_denied'?'consent_denied':'missing_or_invalid_code');
+   let sub;
+   try{sub=await exchange(cfg,code,state)}
+   catch(e){return error(e instanceof GoogleSignInFailure?e.stage:'identity_exchange_failed')}
    try{
-    const sub=await exchange(cfg,code,state),id=await accountKey(cfg.idKey,sub),secret=random(),digest=await sha(secret);
+    const id=await accountKey(cfg.idKey,sub),secret=random(),digest=await sha(secret);
     const r=await call(env,id,'login',{digest});
-    if(!r.ok)return error();
+    if(!r.ok)return error('session_store_rejected');
     return redirect('/account.html',[clear,cookie(cfg,'session',await sessionValue(await sessionSigningKey(cfg.key,cfg.audience,cfg.pilotEmail),id,secret),SESSION_AGE/1000)]);
-   }catch{return error()}
+   }catch{return error('session_creation_failed')}
   }
   if((['status','download'].includes(route)&&req.method!=='GET')||(['save','signout','delete'].includes(route)&&req.method!=='POST')||['start','callback'].includes(route))return fail(405,'Method not allowed.');
   const session=await parseSession(await sessionSigningKey(cfg.key,cfg.audience,cfg.pilotEmail),readCookie(req,cookieKey(cfg,'session')));

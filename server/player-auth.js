@@ -50,9 +50,19 @@ export async function verifyIdentity(idToken,client,nonce,publicKeys=keys,pilotE
  if(pilotEmail&&(payload.email_verified!==true||typeof payload.email!=='string'||payload.email.toLowerCase()!==pilotEmail))throw Error('Account not eligible for the private pilot');
  return payload.sub;
 }
+const providerStatuses=new Set(['invalid_client','invalid_grant','unauthorized_client','redirect_uri_mismatch','temporarily_unavailable']);
+export class GoogleSignInFailure extends Error{
+ constructor(stage){super('Google sign-in failed');this.stage=stage}
+}
 export async function exchangeGoogle(config,code,state){
  const {nonce,verifier}=await authParams(config,state);
- const response=await fetch(EXCHANGE,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({code,client_id:config.client,client_secret:config.clientSecret,redirect_uri:config.origin+'/api/player/callback',grant_type:'authorization_code',code_verifier:verifier}),signal:AbortSignal.timeout(8000),redirect:'error'});
- if(!response.ok)throw Error('Identity provider did not confirm sign-in');
- return verifyIdentity((await response.json()).id_token,config.client,nonce,keys,config.pilotEmail);
+ let response;
+ try{response=await fetch(EXCHANGE,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({code,client_id:config.client,client_secret:config.clientSecret,redirect_uri:config.origin+'/api/player/callback',grant_type:'authorization_code',code_verifier:verifier}),signal:AbortSignal.timeout(8000),redirect:'error'})}
+ catch{throw new GoogleSignInFailure('token_request_failed')}
+ if(!response.ok){
+  let reason;try{reason=(await response.json()).error}catch{}
+  throw new GoogleSignInFailure(providerStatuses.has(reason)?'token_'+reason:'token_rejected');
+ }
+ try{return await verifyIdentity((await response.json()).id_token,config.client,nonce,keys,config.pilotEmail)}
+ catch{throw new GoogleSignInFailure('identity_not_verified')}
 }
