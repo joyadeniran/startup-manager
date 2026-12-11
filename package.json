@@ -26,7 +26,8 @@
     "test:engine-safety": "node tests/engine-safety-test.mjs",
     "test:save-safety": "node tests/save-safety-test.mjs",
     "build:offline": "node scripts/build-offline.mjs",
-    "check:offline": "node scripts/build-offline.mjs --check"
+    "check:offline": "node scripts/build-offline.mjs --check",
+    "test:title-layout": "node tests/title-layout-browser.mjs"
   },
   "dependencies": {
     "jose": "6.3.1"

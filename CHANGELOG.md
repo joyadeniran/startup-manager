@@ -4,6 +4,9 @@ All notable user-visible changes to Startup Manager 2027 are tracked here. Versi
 
 ## [Unreleased]
 
+### Fixed
+- Title screen on laptop and desktop widths (761 px and up): the links under the menu buttons no longer break into single-word columns or run into the 3D scene, the headline no longer spills onto the office, and the bright strip along the scene's left edge is gone. A browser check now covers nine screen sizes.
+
 ## [2.2.0-beta.4] (candidate, 2026-12-10)
 
 Save safety, offline play and automatic cloud sync. Built on `feature/founder-league` at `e311fd7`. Not deployed until its PR is merged. Each fix below has a regression test that failed before the change. See SPEC.md §8 for the full quality register.

@@ -374,3 +374,13 @@
 .world-continue select{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23a9c1c1' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 3px center;background-size:8px 5px;padding:0 12px 0 3px;text-overflow:clip;white-space:nowrap}
 /* 2.2.0-beta.4: 2D compatibility mode has no camera zoom, so its zoom controls are hidden (F20). */
 html[data-renderer="2d"] [data-action="worldZoom"]{display:none!important}
+
+/* Title screen, desktop (2.2.0-beta.6). A dark backdrop fills the menu column's grid area and fades
+   into the scene, so the scene's edge never shows as a bright strip and the headline never sits on
+   the bright office; the links under the buttons wrap as whole words. */
+@media(min-width:761px){
+.title-body::before{content:'';position:absolute;z-index:3;grid-column:1/2;grid-row:1/2;top:0;bottom:0;left:-100vw;right:-96px;background:linear-gradient(90deg,#111a15 calc(100% - 96px),rgba(17,26,21,.82) calc(100% - 48px),rgba(17,26,21,0));pointer-events:none}
+.title-menu h1{font-size:clamp(2.6rem,4.1vw,4.4rem);max-width:100%}
+.title-menu-extras{flex-wrap:wrap;column-gap:18px;row-gap:10px;align-items:center}
+.title-menu-extras>*{white-space:nowrap}
+}
