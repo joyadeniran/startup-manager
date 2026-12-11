@@ -1,5 +1,5 @@
 // Separate from first-party analytics: an earlier opt-in never authorizes Google.
-export const GOOGLE_MEASUREMENT_ID='';
+export const GOOGLE_MEASUREMENT_ID='G-TB8V6N3ND8';
 export const GOOGLE_CHOICE='sm27:google-analytics:v1';
 const LIVE_HOST='startupmanager.app';
 const SCRIPT='https://www.googletagmanager.com/gtag/js';
@@ -10,7 +10,7 @@ export function createGoogleAnalytics({id=GOOGLE_MEASUREMENT_ID,win=globalThis.w
  const label=()=>permitted()?'Google Analytics: on':'Google Analytics: off';
  let loaded=false,viewSent=false;
  const path=mode==='ranked'?'/league.html':'/';
- const tag=(...args)=>{(win.dataLayer||=[]).push(args)};
+ function tag(){(win.dataLayer||=[]).push(arguments)};
  function sync(){
   if(!enabled)return false;
   if(!permitted()){win['ga-disable-'+id]=true;return false}

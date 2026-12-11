@@ -4,6 +4,9 @@ All notable user-visible changes to Startup Manager 2027 are tracked here. Versi
 
 ## [Unreleased]
 
+### Analytics
+- Added a separately opt-in Google Analytics web stream for visits, career starts and gameplay action counts. Existing gameplay analytics consent does not enable Google Analytics.
+
 ### Fixed
 - Google sign-in for cloud saves works again. Every sign-in was failing after the Google account screen because the server's request to confirm the sign-in with Google was refused by Cloudflare.
 

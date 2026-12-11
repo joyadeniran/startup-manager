@@ -18,3 +18,6 @@ Keep strict enumerations and minimization, no raw error stacks/recordings. Check
 ## Verification status
 
 The release gate and local endpoint checks passed; no synthetic events were sent to production. Cloudflare Web Analytics configuration is enabled, but real visitor data is not verified. Gameplay instrumentation and organizer stats are not live until the Git integration is authorized and the tested release is deployed. A sandbox HTTP probe returned 403; that does not establish a general site outage. The legacy Zone Analytics REST endpoint is retired.
+
+## Optional GA4 reporting
+The Startup Manager Web stream only loads on startupmanager.app after a separate Google Analytics opt-in. Cloudflare traffic and the existing aggregate gameplay counters remain independent; neither is backfilled to Google. The tag emits a sanitized page view, career starts and action counts without action details, account identifiers, invites or save data. Enhanced Measurement and Google Signals stay off. Revocation disables the tag; browser Do Not Track and Global Privacy Control are respected by the loader. To stop the integration across new releases, clear GOOGLE_MEASUREMENT_ID in dist/google-analytics.js and regenerate the offline manifest.
