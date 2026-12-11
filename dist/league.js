@@ -1,5 +1,5 @@
 import {advisorActions} from './engine.js?v=2.2.0-beta.5';
-import {createTelemetry} from './analytics.js?v=1';
+import {createTelemetry} from './analytics.js?v=2';
 const telemetry=createTelemetry('ranked');
 import {mountImmersive} from './world3d.js?v=2.2.0-beta.5';
 import {tourStore,tutorialStep,tourLabel,showTour,clearTour,revealTourTarget,attachFieldHints,JOIN_HINTS} from './tutorial.js?v=1';

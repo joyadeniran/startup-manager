@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
-import {validEvent,timeBucket,milestones} from '../dist/analytics-events.js';
+import {validEvent,timeBucket,milestones,validFunnel,stageBits,dayStages,FUNNEL_STAGES} from '../dist/analytics-events.js';
 import {analyticsAllowed,createTelemetry} from '../dist/analytics.js';
-import {collectAnalytics} from '../server/analytics.js';
+import {collectAnalytics,collectFunnel} from '../server/analytics.js';
 import {aggregateBatch,METRICS_OBJECT,DAILY_CAP} from '../server/gameplay-metrics.js';
 const e={mode:'offline',event:'tutorial_step',detail:'hq',viewport:'small'};
 assert.ok(validEvent(e));assert.ok(!validEvent({...e,company:'private'}));assert.ok(!validEvent({...e,detail:'private name'}));assert.ok(!validEvent({...e,event:'constructor'}));assert.ok(!validEvent({...e,viewport:'390x844'}));
-assert.equal(timeBucket(7),'2-7');assert.deepEqual(milestones(2,95),['7','30','90']);assert.equal(analyticsAllowed(null,{}),false);assert.equal(analyticsAllowed('yes',{globalPrivacyControl:true}),false);assert.equal(analyticsAllowed('yes',{doNotTrack:'1'}),false);assert.equal(analyticsAllowed('yes',{}),true);assert.equal(createTelemetry('offline',{host:'preview.workers.dev'}).record('session_start','first'),false);
+assert.equal(timeBucket(7),'2-7');assert.deepEqual(milestones(2,95),['7','30','90']);assert.equal(analyticsAllowed(null,{}),true);assert.equal(analyticsAllowed(null,{},false),false);assert.equal(analyticsAllowed('no',{}),false);assert.equal(analyticsAllowed(null,{globalPrivacyControl:true}),false);assert.equal(analyticsAllowed('yes',{globalPrivacyControl:true}),false);assert.equal(analyticsAllowed('yes',{doNotTrack:'1'}),false);assert.equal(analyticsAllowed('yes',{}),true);assert.equal(createTelemetry('offline',{host:'preview.workers.dev'}).record('session_start','first'),false);
 const points=[],keys=[];const env={LEAGUE:{idFromName:n=>n,get:id=>({fetch:async(url,init)=>{assert.equal(id,METRICS_OBJECT);assert.equal(url,'https://internal.invalid/__metrics/collect');points.push(...JSON.parse(init.body).events);return new Response(null,{status:204})}})},ANALYTICS_LIMIT:{limit:async({key})=>{keys.push(key);return {success:true}}}};
 const request=(body,extra={})=>new Request('https://startupmanager.app/api/analytics',{method:'POST',headers:{'Origin':'https://startupmanager.app','Content-Type':'application/json','CF-Connecting-IP':'192.0.2.42',...extra},body:JSON.stringify(body)});
 assert.equal((await collectAnalytics(request({events:[e]}),env)).status,204);assert.equal(points.length,1);assert.deepEqual(points[0],e);assert.deepEqual(aggregateBatch([e,e,{...e,viewport:'large'}]),[['offline','tutorial_step','hq','small',2],['offline','tutorial_step','hq','large',1]]);assert.equal(DAILY_CAP,5000);assert.equal(keys[0],'192.0.2.42');assert.ok(!JSON.stringify(points).includes('192.0.2.42'));
@@ -16,4 +16,21 @@ assert.equal((await collectAnalytics(request({events:[e]},{DNT:'1'}),env)).statu
 assert.equal((await collectAnalytics(request({events:[e]}),{})).status,503);
 assert.equal((await collectAnalytics(request({events:[e]}),{...env,ANALYTICS_LIMIT:{limit:async()=>({success:false})}})).status,429);
 assert.equal((await collectAnalytics(request({events:[e]},{'Content-Length':'99999'}),env)).status,413);
-assert.equal((await collectAnalytics(request({events:[e]}),{...env,LEAGUE:{...env.LEAGUE,get:()=>({fetch:async()=>new Response(null,{status:429})})}})).status,429);assert.equal(points.length,1);console.log('PASS telemetry allowlist, no private data, explicit opt-in, privacy signals, batch limit, origin, rate limit and unavailable binding');
+assert.equal((await collectAnalytics(request({events:[e]}),{...env,LEAGUE:{...env.LEAGUE,get:()=>({fetch:async()=>new Response(null,{status:429})})}})).status,429);assert.equal(points.length,1);console.log('PASS telemetry allowlist, no private data, default-on with opt-out, privacy signals, batch limit, origin, rate limit and unavailable binding');
+
+// Player funnel: anonymous ID and fixed milestones only.
+const id='0123456789abcdef0123456789abcdef',f={id,stages:['visit','career']};
+assert.ok(validFunnel(f));
+for(const bad of [{...f,id:'not-an-id'},{...f,id:id.toUpperCase()},{...f,stages:[]},{...f,stages:['visit','visit']},{...f,stages:['constructor']},{...f,stages:['visit'],email:'a@b.c'},{id,stages:'visit'},null,[]])assert.ok(!validFunnel(bad),JSON.stringify(bad));
+assert.equal(stageBits(['visit']),1);assert.equal(stageBits(['visit','career','ranked']),1|2|(1<<FUNNEL_STAGES.indexOf('ranked')));
+assert.deepEqual(dayStages(3),[]);assert.deepEqual(dayStages(45),['day7','day30']);
+const sent=[];const fenv={LEAGUE:{idFromName:n=>n,get:objId=>({fetch:async(url,init)=>{assert.equal(objId,METRICS_OBJECT);assert.equal(url,'https://internal.invalid/__metrics/funnel');sent.push(JSON.parse(init.body));return new Response(null,{status:204})}})},ANALYTICS_LIMIT:{limit:async()=>({success:true})}};
+const freq=(body,extra={})=>new Request('https://startupmanager.app/api/funnel',{method:'POST',headers:{'Origin':'https://startupmanager.app','Content-Type':'application/json','CF-Connecting-IP':'192.0.2.42',...extra},body:JSON.stringify(body)});
+assert.equal((await collectFunnel(freq(f),fenv)).status,204);assert.deepEqual(sent,[f]);assert.ok(!JSON.stringify(sent).includes('192.0.2.42'));
+for(const body of [{...f,name:'Ada'},{...f,stages:['private']},{id:'x',stages:['visit']}])assert.equal((await collectFunnel(freq(body),fenv)).status,400);
+assert.equal((await collectFunnel(freq(f,{Origin:'https://unrelated.example'}),fenv)).status,403);
+assert.equal((await collectFunnel(freq(f,{'Sec-GPC':'1'}),fenv)).status,204);assert.equal((await collectFunnel(freq(f,{DNT:'1'}),fenv)).status,204);assert.equal(sent.length,1);
+assert.equal((await collectFunnel(freq(f),{})).status,503);
+assert.equal((await collectFunnel(freq(f),{...fenv,ANALYTICS_LIMIT:{limit:async()=>({success:false})}})).status,429);
+assert.equal((await collectFunnel(new Request('https://startupmanager.app/api/funnel'),fenv)).status,405);
+console.log('PASS player funnel: anonymous ID format, fixed milestones, no extra fields, origin, privacy signals, rate limit');

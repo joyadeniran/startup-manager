@@ -1,6 +1,7 @@
 import {openStore,refreshActive,loadAuto,activeRevision} from './persistence.js?v=2.2.0-beta.5';
 import {installCloudCareer} from './cloud-career.js?v=2.2.0-beta.5';
 import {linkCareer,autoSyncEnabled,setAutoSync} from './cloud-sync.js?v=2.2.0-beta.5';
+import {funnel} from './analytics.js?v=2';
 await openStore();
 const $=id=>document.getElementById(id),status=$('cloud-status'),settings=$('cloud-settings'),signin=$('cloud-signin');
 const saveButton=$('cloud-save'),restoreButton=$('cloud-restore'),dialog=$('cloud-confirm'),word=$('cloud-delete-word'),yes=$('cloud-confirm-yes');
@@ -39,14 +40,14 @@ async function operate(task){
  }finally{busy=false;buttons()}
 }
 async function refresh(){
- const {save}=await api('status');setPanel(true);signin.hidden=true;summary(save);
+ const {save}=await api('status');funnel().reach('signin');setPanel(true);signin.hidden=true;summary(save);
 }
 saveButton.onclick=()=>operate(async()=>{
  const state=loadAuto();if(!state||state.warRoom)throw Error('Start or load a solo career first.');
  const revision=cloud?.revision||0;
  if(!await ask(cloud?'Replace your cloud copy?':'Save this career to the cloud?',cloud?`Replace the cloud copy of ${cloud.company} (day ${cloud.day}) with ${state.company.name} (day ${state.day})? This won’t delete anything on this device.`:`Save ${state.company.name} (day ${state.day}) to your private account? Your local copy stays here.`,cloud?'Replace cloud copy':'Save cloud copy'))return;
  await refreshActive();const localRevision=activeRevision();if(JSON.stringify(loadAuto())!==JSON.stringify(state))throw Error('The local career changed in another tab. Please try again.');
- const result=await api('save',{state,expectedRevision:revision});await linkCareer(state,result.save.revision,localRevision);summary(result.save);notice('Cloud copy saved. This career now syncs automatically when you are online.');
+ const result=await api('save',{state,expectedRevision:revision});await linkCareer(state,result.save.revision,localRevision);funnel().reach('cloud');summary(result.save);notice('Cloud copy saved. This career now syncs automatically when you are online.');
 });
 restoreButton.onclick=()=>operate(async()=>{
  const intended=cloud,local=loadAuto();if(!intended)return;
@@ -54,7 +55,7 @@ restoreButton.onclick=()=>operate(async()=>{
  const result=await api('download');
  if(!result.save||result.save.revision!==intended.revision)throw Error('The cloud save changed on another device. Refresh before loading it.');
  await refreshActive();if(JSON.stringify(loadAuto())!==JSON.stringify(local))throw Error('The local career changed in another tab. Please try again.');
- await installCloudCareer(result.state,result.save.revision);buttons();notice('Career loaded on this device. Go back to the game and select Continue.');
+ await installCloudCareer(result.state,result.save.revision);funnel().reach('cloud');buttons();notice('Career loaded on this device. Go back to the game and select Continue.');
 });
 $('cloud-refresh').onclick=()=>operate(async()=>{await refresh();notice('Cloud status updated.')});
 $('cloud-signout').onclick=()=>operate(async()=>{await api('signout',{});cloud=null;setPanel(false);signin.hidden=false;notice('Signed out. Your local career is still here.')});
