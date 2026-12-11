@@ -1,0 +1,81 @@
+{
+  "name": "startup-manager-league",
+  "main": "server/worker.js",
+  "compatibility_date": "2025-04-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/",
+      "/api/league/*",
+      "/api/analytics",
+      "/api/superadmin/*",
+      "/api/player/*"
+    ],
+    "html_handling": "none"
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "LEAGUE",
+        "class_name": "FounderLeague"
+      },
+      {
+        "name": "PLAYER_ACCOUNTS",
+        "class_name": "PlayerCloud"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "league-v1",
+      "new_sqlite_classes": [
+        "FounderLeague"
+      ]
+    },
+    {
+      "tag": "player-cloud-v1",
+      "new_sqlite_classes": [
+        "PlayerCloud"
+      ]
+    }
+  ],
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.05
+    },
+    "agents": {
+      "enabled": true,
+      "head_sampling_rate": 0.05
+    },
+    "redact_query_string": true
+  },
+  "vars": {
+    "MIRA_TRACING": "enabled",
+    "PLAYER_ACCOUNTS_ORIGIN": "https://startupmanager.app",
+    "PLAYER_GOOGLE_CLIENT_ID": "241769233272-5cc00dkpagim4v3ieok4fq2as9o0gf66.apps.googleusercontent.com",
+    "PLAYER_SIGNIN_AUDIENCE": "public",
+    "PLAYER_ACCOUNTS_ENABLED": "true"
+  },
+  "keep_vars": true,
+  "ratelimits": [
+    {
+      "name": "ANALYTICS_LIMIT",
+      "namespace_id": "78202701",
+      "simple": {
+        "limit": 30,
+        "period": 60
+      }
+    },
+    {
+      "name": "PLAYER_LIMIT",
+      "namespace_id": "78202702",
+      "simple": {
+        "limit": 60,
+        "period": 60
+      }
+    }
+  ]
+}

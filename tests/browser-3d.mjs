@@ -24,9 +24,12 @@ const server=createServer(async(req,res)=>{
 });
 await new Promise((yes,no)=>{server.once('error',no);server.listen(0,'127.0.0.1',yes)});
 const url='http://127.0.0.1:'+server.address().port;
-const browser=await chromium.launch({headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox']});
+const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox']});
 const reports=[],errors=[];
-const saved=page=>page.evaluate(()=>JSON.parse(localStorage.getItem('startup-manager-2027:autosave')||'null')?.state);
+// Since 2.2.0-beta.5 careers are stored in IndexedDB; read them through the game's own storage module.
+const V=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8')).version;
+const saved=page=>page.evaluate(async v=>{const S=await import('./persistence.js?v='+v);await S.openStore();await S.refreshActive();return S.loadAuto()},V);
+const waitSaved=(page,test,arg)=>page.waitForFunction(async ([v,src,a])=>{const S=await import('./persistence.js?v='+v);await S.openStore();await S.refreshActive();const st=S.loadAuto();return !!st&&new Function('state','arg','return ('+src+')')(st,a)},[V,test,arg]);
 const click=(page,selector)=>page.locator(selector).first().click({timeout:20000});
 function watch(page){page.on('pageerror',e=>errors.push(String(e)));page.on('console',m=>{if(m.type()==='error'&&!m.text().includes('Failed to load resource'))errors.push(m.text())})}
 async function frame(page,id,mode){
@@ -36,7 +39,9 @@ async function frame(page,id,mode){
 }
 async function screenshot(page,name,id,mode){const info=await frame(page,id,mode);await page.screenshot({path:out+name+'.png',animations:'disabled',timeout:120000});reports.push({name,...info})}
 async function noOverflow(page){const x=await page.evaluate(()=>({doc:document.documentElement.scrollWidth,viewport:innerWidth}));assert.ok(x.doc<=x.viewport+2,JSON.stringify(x))}
-async function openHome(page){await page.goto(url,{waitUntil:'domcontentloaded'});await frame(page,'#title-canvas','title');await click(page,'[data-action="quickStart"],[data-action="continueCareer"]');await frame(page,'#world-canvas','overview')}
+async function openHome(page){await page.goto(url,{waitUntil:'domcontentloaded'});await frame(page,'#title-canvas','title');await click(page,'[data-action="quickStart"],[data-action="continueCareer"]');await dismissWelcome(page);await frame(page,'#world-canvas','overview')}
+// A new career opens Mira's optional welcome; the suite explores the game itself (F11).
+async function dismissWelcome(page){const b=page.locator('#modal-root [data-action="closeModal"]').first();try{await b.waitFor({timeout:8000});await b.click()}catch{}}
 async function worldMode(page,id){await click(page,'.world-nav [data-action="worldView"][data-id="'+id+'"]');await frame(page,'#world-canvas',id)}
 async function menuPage(page,name){await click(page,'.world-menu summary');await click(page,'.world-menu-content [data-page="'+name+'"]');await frame(page,'#workspace-canvas',WORKSPACE_SCENES[name][0])}
 try{
@@ -52,7 +57,7 @@ try{
  await click(page,'[data-action="worldNextCandidate"]');await frame(page,'#world-canvas','talent');
  await click(page,'.world-card [data-modal="hire"]');
  await click(page,'#modal-root form[data-form="hire"] button[type="submit"]');
- await page.waitForFunction(old=>JSON.parse(localStorage.getItem('startup-manager-2027:autosave')).state.employees.length===old+1,old);
+ await waitSaved(page,'state.employees.length===arg+1',old);
  assert.ok(validate(await saved(page)).ok);
  await worldMode(page,'market');await screenshot(page,'03-market','#world-canvas','market');
  assert.equal(await page.locator('.world-league-row.is-player').count(),1);
@@ -63,13 +68,13 @@ try{
  await click(page,'[data-world-role="counterparty"]');await page.waitForSelector('.participant-profile');assert.equal((await saved(page)).deal.round,round);await click(page,'#modal-root [data-action="closeModal"]');await frame(page,'#world-canvas','deal');
  await click(page,'.world-tactics [data-id="listen"]');
  await click(page,'.world-deal [data-action="dealNext"]');
- await page.waitForFunction(round=>JSON.parse(localStorage.getItem('startup-manager-2027:autosave')).state.deal.round>round,round);
+ await waitSaved(page,'state.deal.round>arg',round);
  await click(page,'.world-deal [data-action="toggleDealWorkspace"]');
  await frame(page,'#deal-canvas','deal');
  await click(page,'[data-action="toggleDealWorkspace"]');
  await frame(page,'#world-canvas','deal');
  await click(page,'.world-deal [data-action="dealInstant"]');
- await page.waitForFunction(()=>JSON.parse(localStorage.getItem('startup-manager-2027:autosave')).state.deal.status!=='active');
+ await waitSaved(page,"state.deal.status!=='active'");
  assert.ok(validate(await saved(page)).ok);
  await click(page,'.world-nav [data-action="worldView"][data-id="overview"]');
  await menuPage(page,'finance');await screenshot(page,'06-finance','#workspace-canvas','finance');
@@ -77,10 +82,10 @@ try{
  await click(page,'[data-action="toggleWorldDock"]');assert.equal(await page.locator('#workspace-canvas').count(),0);
  await click(page,'[data-action="toggleWorldDock"]');await frame(page,'#workspace-canvas','finance');
  await click(page,'.department-actions [data-page="home"]');await frame(page,'#world-canvas','overview');
- await click(page,'[data-action="toggleGraphics"]');await page.locator('#modal-root select[data-action="setGraphics"]').selectOption('medium');await frame(page,'#world-canvas','overview');await page.waitForSelector('#world-canvas[data-graphics="medium"]');await click(page,'#modal-root [data-action="closeModal"]');
- await click(page,'[data-action="toggleGraphics"]');await page.locator('#modal-root select[data-action="setGraphics"]').selectOption('low');await page.waitForSelector('#world-canvas[data-graphics="low"]');await click(page,'#modal-root [data-action="closeModal"]');
- await click(page,'[data-action="toggleGraphics"]');await page.locator('#modal-root select[data-action="setGraphics"]').selectOption('2d');await page.waitForSelector('#world-canvas[data-renderer="2d"]');await click(page,'#modal-root [data-action="closeModal"]');await page.screenshot({path:out+'07-2d-compatibility.png'});
- await click(page,'[data-action="toggleGraphics"]');await page.locator('#modal-root select[data-action="setGraphics"]').selectOption('medium');await frame(page,'#world-canvas','overview');await click(page,'#modal-root [data-action="closeModal"]');
+ await click(page,'[data-action="toggleGraphics"]:visible');await page.locator('#modal-root select[data-action="setGraphics"]').selectOption('medium');await frame(page,'#world-canvas','overview');await page.waitForSelector('#world-canvas[data-graphics="medium"]');await click(page,'#modal-root [data-action="closeModal"]');
+ await click(page,'[data-action="toggleGraphics"]:visible');await page.locator('#modal-root select[data-action="setGraphics"]').selectOption('low');await page.waitForSelector('#world-canvas[data-graphics="low"]');await click(page,'#modal-root [data-action="closeModal"]');
+ await click(page,'[data-action="toggleGraphics"]:visible');await page.locator('#modal-root select[data-action="setGraphics"]').selectOption('2d');await page.waitForSelector('#world-canvas[data-renderer="2d"]');await click(page,'#modal-root [data-action="closeModal"]');await page.screenshot({path:out+'07-2d-compatibility.png'});
+ await click(page,'[data-action="toggleGraphics"]:visible');await page.locator('#modal-root select[data-action="setGraphics"]').selectOption('medium');await frame(page,'#world-canvas','overview');await click(page,'#modal-root [data-action="closeModal"]');
  await worldMode(page,'talent');await click(page,'.world-card [data-page="talent"]');await frame(page,'#workspace-canvas','talent');
  const search=page.locator('input[data-ui-key="talentSearch"]');await page.locator('#workspace-canvas').evaluate(c=>c.dataset.qaIdentity='same');
  await search.fill('no-candidate-xyz');await page.waitForSelector('.v-candidate-grid .v-talent-count');assert.equal(await page.locator('.v-candidate').count(),0);
@@ -97,7 +102,7 @@ try{
  const mobile=await browser.newContext({...devices['iPhone 13'],defaultBrowserType:undefined,reducedMotion:'reduce'}),phone=await mobile.newPage();watch(phone);await openHome(phone);await noOverflow(phone);await screenshot(phone,'09-phone-hq','#world-canvas','overview');await worldMode(phone,'talent');await noOverflow(phone);await screenshot(phone,'10-phone-talent','#world-canvas','talent');await mobile.close();
  const blocked=await browser.newContext({viewport:{width:900,height:600},reducedMotion:'reduce'});
  await blocked.addInitScript(()=>{const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,...args){return /webgl/i.test(type)?null:get.call(this,type,...args)}});
- const low=await blocked.newPage();await low.goto(url);await low.waitForSelector('#title-canvas[data-renderer="2d"]',{timeout:60000});await click(low,'[data-action="quickStart"]');await low.waitForSelector('#world-canvas[data-renderer="2d"]');await worldModeFallback(low);await blocked.close();
+ const low=await blocked.newPage();await low.goto(url);await low.waitForSelector('#title-canvas[data-renderer="2d"]',{timeout:60000});await click(low,'[data-action="quickStart"]');await dismissWelcome(low);await low.waitForSelector('#world-canvas[data-renderer="2d"]');await worldModeFallback(low);await blocked.close();
  assert.deepEqual(errors,[],'browser errors');
  console.log('PASS: desktop, mobile, growth, live recruitment, negotiation, workspace, renderer switches and no-WebGL fallback');
 }finally{await writeFile(out+'report.json',JSON.stringify({reports,errors},null,2));await browser.close();await new Promise(done=>server.close(done))}

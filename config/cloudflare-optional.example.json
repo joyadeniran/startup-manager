@@ -1,0 +1,20 @@
+{
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.05
+    },
+    "agents": {
+      "enabled": true
+    }
+  },
+  "vars": {
+    "MIRA_TRACING": "enabled"
+  },
+  "send_email": [
+    {
+      "name": "EMAIL"
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {createGame} from '../dist/engine.js';
+const url=process.env.LEAGUE_URL;
+assert.match(url||'',/^http:\/\/127\.0\.0\.1:\d+$/);
+const req=(path,{method='GET',cookie,body,origin=url,mode={}}={})=>fetch(url+'/api/player/'+path,{method,redirect:'manual',headers:{...mode,...(cookie?{Cookie:cookie}:{}),...(method==='POST'?{Origin:origin}:{}),...(body!==undefined?{'Content-Type':'application/json'}:{})},...(body!==undefined?{body:JSON.stringify(body)}:{})});
+const read=(action,cookie)=>req(action,{cookie}).then(r=>r.json());
+const write=(action,cookie,body)=>req(action,{method:'POST',cookie,body});
+const pair=(res,k)=>res.headers.getSetCookie().find(c=>c.startsWith('sm_player_'+k+'=')).split(';')[0];
+async function login(subject,mode={},reject=false){
+ const start=await req('start',{method:'POST',mode});
+ assert.equal(start.status,303);
+ const state=new URL(start.headers.get('Location')).searchParams.get('state'),flow=pair(start,'oauth');
+ assert.match(start.headers.getSetCookie()[0],/HttpOnly.*SameSite=Lax/);
+ const bogus=await req('callback?code=fixture-'+subject+'-'+randomUUID().replaceAll('-','')+'&state=wrong',{cookie:flow,mode});
+ assert.equal(bogus.headers.get('Location'),'/account.html?signin=retry');
+ const callback=await req('callback?code=fixture-'+subject+'-'+randomUUID().replaceAll('-','')+'&state='+state,{cookie:flow,mode});
+ if(reject){assert.equal(callback.headers.get('Location'),'/account.html?signin=retry');return;}
+ assert.equal(callback.headers.get('Location'),'/account.html');
+ const session=pair(callback,'session');assert.ok(callback.headers.getSetCookie().some(c=>c.startsWith(session)&&c.includes('SameSite=Strict')&&c.includes('HttpOnly')));
+ return session;
+}
+assert.equal((await read('available')).available,true);
+assert.equal((await req('download')).status,401);
+assert.equal((await req('start',{method:'POST',origin:'https://example.com'})).status,403);
+const a=await login('a'),secondDevice=await login('a'),b=await login('b');
+assert.notEqual(a,secondDevice);
+assert.equal((await read('status',a)).save,null);
+const state=createGame({founderName:'Test Founder',companyName:'Fixture Labs',industry:'SaaS',location:'Lagos',capital:180000,seed:2027});
+assert.equal((await write('save',a,{state:{bad:true},expectedRevision:0})).status,400);
+assert.equal((await write('save',a,{state:{...state,unused:'x'.repeat(8000001)},expectedRevision:0})).status,413);
+// A mature career larger than one 2 MB SQLite value round-trips through chunked storage (F19).
+const big={...state,company:{...state.company,name:'Fixture 😀 Labs'},padding:Array.from({length:2600},(_,i)=>({i,note:'é😀'.repeat(400)}))};
+const bigJson=JSON.stringify(big);assert.ok(bigJson.length>2100000,'fixture exceeds one SQLite value');
+assert.equal((await write('save',a,{state,expectedRevision:0})).status,200);
+assert.equal((await read('download',secondDevice)).state.company.name,'Fixture Labs');
+assert.equal((await read('download',b)).save,null);
+const savedBig=await write('save',b,{state:big,expectedRevision:0});assert.equal(savedBig.status,200,'large career accepted');
+const gotBig=await read('download',b);assert.equal(JSON.stringify(gotBig.state),bigJson,'large career round-trips byte for byte, including emoji across chunk boundaries');
+assert.equal(gotBig.save.careerId,state.id,'summary identifies the career');
+const smaller=await write('save',b,{state,expectedRevision:1});assert.equal(smaller.status,200);assert.equal(JSON.stringify((await read('download',b)).state),JSON.stringify(state),'old chunks are cleared when a smaller save replaces a larger one');
+const rotated={'X-Fixture-Rotated':'yes'},pilot={'X-Fixture-Pilot':'yes'};
+assert.equal((await req('status',{cookie:a,mode:rotated})).status,401);
+const refreshed=await login('a',rotated);
+const preserved=await (await req('download',{cookie:refreshed,mode:rotated})).json();
+assert.equal(preserved.save.revision,1);assert.equal(preserved.state.company.name,'Fixture Labs');
+assert.deepEqual(await (await req('available',{mode:pilot})).json(),{available:true,publicEntry:false});
+assert.equal((await req('status',{cookie:a,mode:pilot})).status,401);
+await login('b',pilot,true);
+const pilotSession=await login('a',pilot);
+assert.equal((await (await req('status',{cookie:pilotSession,mode:pilot})).json()).save.revision,1);
+assert.equal((await req('status',{cookie:pilotSession})).status,401);
+console.log('PASS private pilot allowlist, hidden public entry, audience isolation and signing-key rotation without losing saves');
+
+assert.equal((await write('save',a,{state,expectedRevision:0})).status,409);
+assert.equal((await write('signout',a,{})).status,200);
+assert.equal((await req('status',{cookie:a})).status,401);
+assert.equal((await read('status',secondDevice)).save.revision,1);
+const otherDevice=await login('a');
+assert.equal((await write('delete',secondDevice,{confirm:'wrong'})).status,400);
+assert.equal((await write('delete',secondDevice,{confirm:'DELETE'})).status,200);
+assert.equal((await req('download',{cookie:otherDevice})).status,401);
+const recreated=await login('a');assert.equal((await read('download',recreated)).save,null);
+console.log('PASS local OAuth flow, account isolation, cross-device restore, limits, conflict protection and revoke/delete');

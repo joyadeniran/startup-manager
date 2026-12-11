@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {chiefBrief} from '../dist/onboarding.js';
+import {withMiraTrace} from '../server/agent-tracing.js';
+import {sendLeagueEmail,emailSettings} from '../server/league-email.js';
+import {newCareer,parseAction,executeAction} from '../server/league-rules.js';
+const s=newCareer({seed:202701},'Alpha','Ada'),before=JSON.stringify(s),b=chiefBrief(s);
+assert.equal(JSON.stringify(s),before);assert.equal(b.steps.length,6);assert.ok(b.headline);assert.ok(b.actions.length);assert.ok(b.actions.every(x=>x.key&&x.label&&x.hint));
+const a=b.actions.find(x=>x.key==='infrastructure');assert.ok(a);
+const next=executeAction(s,parseAction({type:'applyAdvice',payload:{messageId:null,key:a.key},expectedRevision:0,idempotencyKey:crypto.randomUUID()}));assert.equal(next.state.accounts.cash,s.accounts.cash-6000);
+const urgent=structuredClone(s);urgent.messages.unshift({id:'urgent',critical:true,choices:[{id:'x'}]});assert.equal(chiefBrief(urgent).actions.length,0);assert.equal(chiefBrief(urgent).page,'inbox');
+const spans=[];const tracing={enterSpan(name,fn){const attrs={};spans.push({name,attrs});return fn({setAttribute:(k,v)=>attrs[k]=v})}};assert.equal(withMiraTrace(tracing,'opaque-uuid','review_company',()=>42),42);assert.equal(spans.length,2);assert.equal(spans[0].attrs['gen_ai.conversation.id'],'opaque-uuid');assert.ok(!JSON.stringify(spans).includes('Ada'));assert.equal(withMiraTrace(null,'id','review_company',()=>1),1);
+assert.throws(()=>emailSettings({}),/not configured/);
+let sent;const env={LEAGUE_EMAIL_FROM:'mira@example.com',LEAGUE_EMAIL_TO:'ops@example.com',LEAGUE_PUBLIC_ORIGIN:'https://example.com',EMAIL:{async send(m){sent=m;return {messageId:'mock'}}}};
+assert.deepEqual(await sendLeagueEmail(env,'invite'),{accepted:true,messageId:'mock'});assert.equal(sent.to,'ops@example.com');assert.ok(!sent.text.match(/[0-9a-f]{64}/));await assert.rejects(()=>sendLeagueEmail({...env,EMAIL:{send(){throw Error('provider')}}},'test'),/did not accept/);
+console.log('PASS Mira read-only briefing, approved engine action, critical guard, metadata spans, email fail-closed and provider contract');

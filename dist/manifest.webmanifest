@@ -1,0 +1,12 @@
+{
+  "name": "Startup Manager 2027",
+  "short_name": "Startup Manager",
+  "description": "Build a company, lead your people and negotiate the deals that shape your career. Solo careers play offline.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#111817",
+  "theme_color": "#111817",
+  "icons": [{"src": "./favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}]
+}

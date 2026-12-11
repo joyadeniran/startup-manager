@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="same-origin"><title>Cloud saves · Startup Manager</title><link rel="stylesheet" href="./league.css?v=2"><link rel="stylesheet" href="./account.css"><script type="module" src="./account.js?v=2.2.0-beta.5"></script></head>
+<body><main class="account-main">
+ <a href="./" class="account-back">‹ Back to the game</a>
+ <p class="eyebrow">STARTUP MANAGER · PLAYER ACCOUNT</p>
+ <h1>Your career, on another device.</h1>
+ <p>Sign in to keep one private cloud copy of a solo career. The game is still free to play as a guest, and your local career stays on this device.</p>
+ <p id="cloud-status" role="status" aria-live="polite">Checking account availability…</p>
+ <section id="cloud-signin" class="panel" hidden>
+  <h2>Sign in or create an account</h2>
+  <p>Use the same Google account on each device. Signing in alone doesn’t upload or replace anything.</p>
+  <form method="post" action="/api/player/start"><button type="submit">Continue with Google</button></form>
+ </section>
+ <section id="cloud-settings" class="panel" hidden>
+  <h2>Cloud save</h2>
+  <p id="cloud-summary"></p>
+  <p id="cloud-local"></p>
+  <div class="account-actions">
+   <button id="cloud-save" type="button">Save my career to the cloud</button>
+   <button id="cloud-restore" type="button">Load cloud career here</button>
+   <button id="cloud-refresh" type="button">Refresh cloud status</button>
+  </div>
+  <label class="account-toggle"><input id="cloud-auto" type="checkbox" checked> Keep this career synced automatically</label>
+  <p class="account-hint">After you save or load a career here once, the game keeps the cloud copy up to date whenever you are online. Offline progress is saved on this device and uploads when you reconnect. If the cloud copy changed on another device in the meantime, the game asks which to keep and backs up the other. Loading a cloud career backs up the current one under Load career.</p>
+  <div class="account-actions"><button id="cloud-signout" type="button">Sign out</button><button id="cloud-delete" type="button">Delete cloud account</button></div>
+ </section>
+ <p><a href="./privacy.html">Privacy details</a></p>
+ <dialog id="cloud-confirm" aria-labelledby="cloud-confirm-title">
+  <form method="dialog"><h2 id="cloud-confirm-title"></h2><p id="cloud-confirm-copy"></p>
+   <label id="cloud-delete-confirm" hidden>Type DELETE to confirm <input id="cloud-delete-word" autocomplete="off"></label>
+   <div class="account-actions"><button value="cancel" autofocus>Cancel</button><button id="cloud-confirm-yes" value="confirm">Confirm</button></div>
+  </form>
+ </dialog>
+</main></body></html>

@@ -8,7 +8,20 @@ A browser business-management game about building a company, backing your people
 - [CHANGELOG.md](CHANGELOG.md) — release history and upcoming changes.
 - [CONTRACT.md](CONTRACT.md) — engine/state interfaces; [QA.md](QA.md) and [QA-3D.md](QA-3D.md) — test evidence.
 
-**Current baseline: v2.1.3.** The Market league ranks your local career against AI rivals; it is not an online player leaderboard. Online Founder League is proposed in the spec, not yet implemented.
+## Current release (read this first)
+
+- **Play:** https://startupmanager.app/ (Cloudflare Worker with static assets).
+- **Release branch:** `feature/founder-league`, deployed automatically by Cloudflare Native Builds. `main` is stale at 2.1.3.
+- **Version:** 2.2.0-beta.4 (save safety, offline play, automatic cloud sync, open sign-in) is live. See [CHANGELOG.md](CHANGELOG.md).
+- **Older hosts:** the Vercel and GitHub Pages links below serve the 2.1.3 edition from `main`. Saves are stored per site; to move a career, use Settings, Export JSON backup on the old site, then Import JSON save on startupmanager.app.
+- **Offline:** once loaded, the game opens without a connection and solo careers play offline. Founder League needs a connection.
+- **Scope and status of every feature:** [SPEC.md](SPEC.md) §0 and §2.
+
+## Contributing and licence
+
+Startup Manager is open source under the [GNU AGPL v3.0](LICENSE): you can read, run, change and share the code, and anyone who runs a modified version as an online service must publish their changes under the same licence. The name and logo are reserved: see [TRADEMARKS.md](TRADEMARKS.md). Contributions from anywhere are welcome: start with [CONTRIBUTING.md](CONTRIBUTING.md). Contributors sign a short [CLA](CLA.md) once. Report security problems privately: [SECURITY.md](SECURITY.md). Three.js is bundled under its own MIT licence.
+
+The historical sections below describe the 2.1 editions.
 
 ## Immersive edition (2.1 — Living Enterprise)
 
@@ -119,3 +132,19 @@ npm install --no-save playwright
 npx playwright install chromium
 npm run test:browser
 ```
+
+## Founder League development
+
+The v2.2 branch adds an invite-only competition cockpit and Cloudflare Worker + SQLite Durable Object backend. Offline career still works on static hosts. See [DEPLOY-LEAGUE.md](DEPLOY-LEAGUE.md). No season opens before organizer provisioning.
+
+**Founder League preview:** a temporary Cloudflare Worker was successfully deployed; permanent ownership and an organizer-configured season remain pending. See SPEC.md for verification status.
+
+See [OPERATIONS.md](OPERATIONS.md) for Mira onboarding, the organizer console, Cloudflare OAuth connection, consent-gated tracing and free-tier email setup. All remain development-branch features until reviewed/deployed.
+
+## Friends-and-family beta (2.2.0-beta.1)
+
+Permanent game URL: https://startupmanager.app/. Local career requires no account; Founder League uses private invitations and server-confirmed game results. Mira's optional quick tour introduces the real controls. See SPEC.md for limitations and OPERATIONS.md for event setup.
+
+## Delivery and analytics
+
+[DEPLOY-CI.md](DEPLOY-CI.md) documents Cloudflare's test-gated deployment and one-time GitHub authorization. [ANALYTICS.md](ANALYTICS.md) describes the live Web Analytics configuration and optional gameplay telemetry candidate.

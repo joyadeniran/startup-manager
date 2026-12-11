@@ -1,0 +1,5 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+const app=read('dist/app.js'),css=read('dist/tutorial.css'),world=read('dist/world3d.css');
+assert.equal((app.match(/>1 wk<\/option>/g)||[]).length,2);assert.equal((app.match(/>1 mo<\/option>/g)||[]).length,2);assert.ok(!app.includes('>1 week</option>'));assert.equal((app.match(/<option value="7"/g)||[]).length,2);assert.ok(css.includes('animation:mira-focus-breathe 1.8s ease-in-out infinite'));assert.ok(css.includes('@media(prefers-reduced-motion:reduce)'));assert.ok(css.includes('.reduce-motion .mira-tour-target'));assert.ok(world.includes('appearance:none;-webkit-appearance:none;background-image:'));assert.ok(read('dist/index.html').includes('app.js?v='+JSON.parse(read('package.json')).version));assert.ok(read('dist/league.html').includes('tutorial.css?v=2'));console.log('PASS attention pulse, reduced-motion fallback, compact interval labels, unchanged 7-day action value and cache-busting');

@@ -1,6 +1,6 @@
 {
   "name": "startup-manager-2027",
-  "version": "2.1.3",
+  "version": "2.2.0-beta.5",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,6 +9,29 @@
     "test:3d": "node tests/world3d-test.mjs",
     "test:browser": "node tests/browser-3d.mjs",
     "test:scene-status": "node tests/scene-status-test.mjs",
-    "test:advisor": "node tests/advisor-test.mjs"
-  }
+    "test:advisor": "node tests/advisor-test.mjs",
+    "test:league": "node tests/league-test.mjs",
+    "test:league:http": "node tests/league-http-test.mjs",
+    "dev:league": "npx --yes wrangler@4.173.0 dev --local",
+    "deploy:league": "npx --yes wrangler@4.173.0 deploy --keep-vars",
+    "test:mira": "node tests/mira-test.mjs",
+    "test:tutorial": "node tests/tutorial-test.mjs",
+    "test:ui-hotfix": "node tests/ui-hotfix-test.mjs",
+    "test:analytics": "node tests/analytics-test.mjs",
+    "verify:release": "node scripts/verify-release.mjs",
+    "test:league:local": "node scripts/verify-release.mjs --http-only",
+    "test:superadmin": "node tests/superadmin-test.mjs",
+    "test:superadmin:http": "node tests/superadmin-http-test.mjs",
+    "test:player-auth": "node tests/player-auth-test.mjs",
+    "test:engine-safety": "node tests/engine-safety-test.mjs",
+    "test:save-safety": "node tests/save-safety-test.mjs",
+    "build:offline": "node scripts/build-offline.mjs",
+    "check:offline": "node scripts/build-offline.mjs --check",
+    "test:equity": "node tests/equity-choice-test.mjs",
+    "test:title-layout": "node tests/title-layout-browser.mjs"
+  },
+  "dependencies": {
+    "jose": "6.3.1"
+  },
+  "license": "AGPL-3.0-only"
 }

@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {newCareer,publicMetrics,parseAction,executeAction,rankRows,HORIZON} from '../server/league-rules.js';
+import {validate} from '../dist/engine.js';
+const season={seed:202701};const a=newCareer(season,'Alpha','Ada'),b=newCareer(season,'Beta','Ben');
+assert.deepEqual(publicMetrics(a),publicMetrics(b));assert.deepEqual(a.talent,b.talent);
+const action=(type,payload={},revision=0)=>parseAction({type,payload,expectedRevision:revision,idempotencyKey:crypto.randomUUID()});
+assert.throws(()=>action('advance',{days:90}));assert.throws(()=>action('setBudget',{key:'marketing',value:-100}));assert.throws(()=>action('restart',{}));assert.throws(()=>action('hire',{id:a.talent[0].id,salary:1000,equity:0,state:a}));
+const infra=executeAction(a,action('infrastructure'));assert.equal(infra.metrics.cash,publicMetrics(a).cash-6000);assert.equal(a.company.infrastructure,68);assert.ok(validate(infra.state).ok);
+const next=executeAction(b,action('advance',{days:1}));assert.equal(next.state.day,1);assert.equal(b.day,0);
+const d=executeAction(a,action('beginDeal',{type:'enterprise',targetId:a.leads[0].id}));assert.equal(d.state.deal.status,'active');assert.throws(()=>executeAction(d.state,action('advance',{days:7})));
+const walk=executeAction(d.state,action('dealTurn',{tactic:'walk',concession:0}));assert.equal(walk.state.deal.status,'walked');
+let end=newCareer(season,'Finish','C');end.day=HORIZON-1;end.messages.forEach(m=>m.critical=false);const final=executeAction(end,action('advance',{days:7}));assert.equal(final.state.day,HORIZON);assert.notEqual(final.status,'active');assert.throws(()=>executeAction(final.state,action('infrastructure')));
+const rows=rankRows([{status:'complete',metrics:{score:300,netCash:20}},{status:'complete',metrics:{score:300,netCash:20}},{status:'complete',metrics:{score:200,netCash:40}},{status:'active',metrics:{score:500,netCash:0}}]);assert.deepEqual(rows.final.map(r=>r.rank),[1,1,3]);assert.equal(rows.provisional[0].rank,1);
+console.log('PASS fixed scenario, command validation, immutable inputs, deal isolation, horizon and tied ranks');

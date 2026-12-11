@@ -5,18 +5,38 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#111817">
   <meta name="description" content="Your company. Your call. Build a startup, lead your people, and negotiate the defining deals of your career in a living business world.">
-  <title>Startup Manager 2027</title>
+  <title>Startup Manager 2027 — Founder beta</title>
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Startup Manager 2027 — Build your own company">
+  <meta property="og:description" content="Start a company, hire your team, negotiate deals and grow your business in a living 3D world. Play free and meet Mira, your chief of staff.">
+  <meta property="og:url" content="https://startupmanager.app/">
+  <meta name="twitter:card" content="summary">
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./styles.css?v=2.2.0-beta.5">
   <link rel="stylesheet" href="./views.css">
   <link rel="stylesheet" href="./scenes.css?v=1.3.0">
-  <link rel="stylesheet" href="./world3d.css?v=2.1.3">
-  <script type="module" src="./app.js?v=2.1.3"></script>
+  <link rel="stylesheet" href="./world3d.css?v=2.2.0-beta.5">
+  <link rel="stylesheet" href="./tutorial.css?v=2">
+  <script>
+  /* Independent boot guard (F12): if the game's modules fail to load or start, show a useful screen.
+     It never touches saved careers, and the game replaces it if loading finishes later. */
+  (function(){var booted=false;window.__smBooted=function(){booted=true};
+  function fail(msg){if(booted||document.documentElement.dataset.booted)return;var a=document.getElementById('app');if(!a)return;
+  a.innerHTML='<div class="boot-screen boot-failed" role="alert"><div class="brand-mark">sm<span>27</span></div><h1>The game could not finish loading</h1><p>'+msg+'</p><p>Your saved careers are stored in this browser and have not been changed.</p><button type="button" id="boot-retry">Try again</button><p class="boot-build">Build 2.2.0-beta.5</p></div>';
+  var b=document.getElementById('boot-retry');if(b)b.onclick=function(){location.reload()}}
+  window.__smBootFail=fail;
+  window.addEventListener('error',function(e){var t=e.target;if(t&&t!==window&&(t.tagName==='SCRIPT'||t.tagName==='LINK'))fail('A game file could not be downloaded. Check your connection, then try again.');else if(!booted)fail('Something went wrong while starting the game. Try again; if it keeps happening, your browser may be out of date.')},true);
+  window.addEventListener('unhandledrejection',function(){if(!booted)fail('Something went wrong while starting the game. Try again.')});
+  setTimeout(function(){fail('Loading is taking longer than expected. Check your connection, then try again.')},25000);})();
+  </script>
+  <script type="module" src="./app.js?v=2.2.0-beta.5" onerror="window.__smBootFail&&window.__smBootFail('A game file could not be downloaded. Check your connection, then try again.')"></script>
 </head>
 <body>
   <div id="app"><div class="boot-screen"><div class="brand-mark">sm<span>27</span></div><p>Building your business universe…</p></div></div>
   <div id="modal-root"></div>
   <div id="toast-root" role="status" aria-live="polite"></div>
+  <div id="save-chip" role="status" aria-live="polite" hidden></div>
   <input id="import-file" type="file" accept="application/json,.json" hidden>
 </body>
 </html>
