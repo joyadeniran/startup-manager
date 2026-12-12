@@ -5,7 +5,7 @@ const lessons=[
  {id:'product',title:'Make something customers want',text:'Quality and reliability affect adoption. Development uses budget and time; launch when ready. Read the product cards before investing.',offline:{page:'products',target:'.v-product-list,.v-stat-grid'},ranked:{page:'product',target:'.panel'}},
  {id:'sales',title:'Learn Deal Day',text:'Move leads through the pipeline. A negotiation has rounds, tactics and concessions. Enter only when you choose; inspect participants without leaving the meeting.',offline:{page:'home',mode:'sales',target:'.sales-card'},ranked:{page:'sales',target:'.panel'}},
  {id:'inbox',title:'Ask Mira before acting',text:'Review critical inbox decisions and actionable advice. Choosing a recommendation changes your company immediately; costs and later effects are explained first.',offline:{page:'inbox',target:'[data-action="requestAdvice"],.v-inbox,.game-main'},ranked:{page:'inbox',target:'[data-act="requestAdvice"],.panel'}},
- {id:'league',title:'Know your competition',text:'Career compares you with simulated rivals. Founder League compares human-managed companies using server-confirmed performance. Never confuse the two.',offline:{page:'home',mode:'market',target:'.market-card'},ranked:{page:'league',target:'.panel'}},
+ {id:'league',title:'Know your competition',text:'In Career, you compete against simulated rivals. In Founders League, you compete against other players.',offline:{page:'home',mode:'market',target:'.market-card'},ranked:{page:'league',target:'.panel'}},
  {id:'time',title:'You control the clock',text:'Choose a time step and advance only when ready. The simulation applies payroll, revenue, development and events. Ranked careers end after 90 game days.',offline:{page:'home',mode:'overview',target:'.world-continue'},ranked:{page:'hq',target:'.toolbar .actions'}}
 ];
 export const TOUR_LENGTH=lessons.length;
@@ -30,7 +30,7 @@ export const SETUP_HINTS=Object.freeze({
 });
 export const JOIN_HINTS=Object.freeze({
  code:'Ask your organizer for a private code. Returning founders use the same code; never share it publicly.',
- alias:'New players: your public founder alias is shown in the league. A real name is not required.',
+ alias:'Your founder name is public. Choose a nickname to keep your full name private.',
  company:'New players: pick your fictional startup name. Ranked starting economics are fixed.',
  consent:'Required for a new entry. Only the alias, company name and approved game metrics appear in public standings.'
 });
