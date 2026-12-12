@@ -163,7 +163,7 @@ export async function saveActive(state,baseRevision){
    return {active:{json,revision:current+1,careerId:state.id,savedAt:now()}};
   });
   if(result?.abort){noteWrite(false,'conflict');return {ok:false,code:'conflict',conflict:result.conflict}}
-  cache.revision=result.active.revision;cache.careerId=state.id;cache.savedAt=result.active.savedAt;cache.active=state;cache.activeJson=json;cache.damaged=null;
+  parseActive(result.active);
   noteWrite(true);broadcast('active',{day:state.day,company:state.company.name});
   return {ok:true,revision:cache.revision};
  }catch(e){noteWrite(false,reason(e));return {ok:false,code:reason(e)==='quota'?'quota':'error',error:reason(e)}}
@@ -184,7 +184,7 @@ export async function replaceActive(state,archiveName='Automatic backup'){
    const deleteSlots=trimBackups(nextIndex,putSlots.map(p=>p[0]));nextIndex=nextIndex.filter(s=>!deleteSlots.includes(s.id));
    return {active:{json,revision:(active?.revision||0)+1,careerId:state.id,savedAt:now()},index:nextIndex,putSlots,deleteSlots,backup};
   });
-  cache.revision=result.active.revision;cache.careerId=state.id;cache.savedAt=result.active.savedAt;cache.active=state;cache.activeJson=json;cache.damaged=null;cache.slots=result.index;
+  parseActive(result.active);cache.slots=result.index;
   noteWrite(true);broadcast('active',{day:state.day,company:state.company.name,replaced:true});
   return {ok:true,revision:cache.revision,backup:result.backup};
  }catch(e){noteWrite(false,reason(e));return {ok:false,code:reason(e)==='quota'?'quota':'error',error:reason(e)}}

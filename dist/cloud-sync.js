@@ -55,11 +55,11 @@ export function createCloudSync({onStatus=()=>{},onConflict=()=>{},onCloudNewer=
  }
  async function run(){
   pending=false;
-  const state=loadAuto();
+  let state=loadAuto(),revision=activeRevision();
   if(!state){return}
   if(!(await autoSyncEnabled()))return status('off','Automatic cloud sync is off.');
   const link=await getLink();
-  const local={careerId:state.id,revision:activeRevision(),warRoom:!!state.warRoom};
+  const local={careerId:state.id,revision,warRoom:!!state.warRoom};
   if(local.warRoom)return status('local','War Room practice stays on this device.');
   if(!link||link.careerId!==state.id)return status('local','Saved on this device. Save it to the cloud from Account to sync it.');
   if(!isOnline())return status('offline','Offline. Saved on this device; it will sync when you are back online.');
@@ -68,15 +68,21 @@ export function createCloudSync({onStatus=()=>{},onConflict=()=>{},onCloudNewer=
   try{cloud=(await api('status')).save}
   catch(e){if(e.status===401){signedIn=false;return status('signed-out','Sign in again on the Account page to resume cloud sync.')}return status('retry','Saved on this device. Cloud sync will retry.')}
   signedIn=true;
+  // A player can keep playing while the status request is in flight. Pair each
+  // upload with the revision of its own snapshot, including for conflict checks.
+  if(activeRevision()!==local.revision){
+   state=loadAuto();
+   if(!state||state.id!==local.careerId||state.warRoom)return;
+   local.revision=activeRevision();
+  }
   const plan=decide(local,link,cloud);
   if(plan.action==='idle')return status('synced','Synced to the cloud.');
   if(plan.action==='conflict'){status('conflict','This career changed on another device too.');return onConflict({local:summaryOf(state),cloud})}
   if(plan.action==='cloud-newer'){status('cloud-newer','A newer cloud copy is available.');return onCloudNewer({local:summaryOf(state),cloud})}
-  const revisionAtUpload=activeRevision();
   status('syncing','Syncing…');
   try{
    const r=await api('save',{state,expectedRevision:plan.expectedRevision},{timeout:60000});
-   await linkCareer(state,r.save.revision,revisionAtUpload);
+   await linkCareer(state,r.save.revision,local.revision);
    status('synced','Synced to the cloud.');
   }catch(e){
    if(e.status===409){status('conflict','This career changed on another device too.');return onConflict({local:summaryOf(state),cloud:(await api('status').catch(()=>({}))).save||cloud})}

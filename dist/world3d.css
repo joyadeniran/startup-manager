@@ -312,7 +312,7 @@
  .title-subtitle{max-width:none;font-size:13px;line-height:1.45;margin:12px 0}
  .title-actions{max-width:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
  .title-actions .btn{min-height:46px;padding:8px 9px;font-size:12px;white-space:normal;line-height:1.2;text-align:left}
- .title-menu-extras{justify-content:space-between;gap:10px;margin-top:14px}.title-menu-extras button{min-height:36px}
+ .title-menu-extras{flex-wrap:wrap;justify-content:space-between;gap:10px;margin-top:14px}.title-menu-extras button{min-height:36px}
  .title-bottom{height:auto;min-height:44px;flex-wrap:wrap;gap:5px;padding:8px 16px max(8px,env(safe-area-inset-bottom))}
  .department-window{height:248px;min-height:248px}.department-copy{max-width:90%;top:13px;left:12px;transform:none}.department-copy h2{font-size:24px;overflow-wrap:anywhere}.department-copy p{font-size:12px;line-height:1.4}.department-live-number{margin-top:7px}
  .department-actions{left:8px;right:8px;bottom:8px;display:flex;gap:5px;justify-content:flex-end}.department-status{flex:1 0 100%;text-align:right;font-size:10px}
@@ -378,7 +378,9 @@ html[data-renderer="2d"] [data-action="worldZoom"]{display:none!important}
 /* Title screen, desktop (2.2.0-beta.6). A dark backdrop fills the menu column's grid area and fades
    into the scene, so the scene's edge never shows as a bright strip and the headline never sits on
    the bright office; the links under the buttons wrap as whole words. */
-@media(min-width:761px){
+@media(min-width:851px), (min-width:761px) and (orientation:landscape){
+.title-body{grid-template-rows:minmax(0,1fr)}
+.title-art{min-height:0}
 .title-body::before{content:'';position:absolute;z-index:3;grid-column:1/2;grid-row:1/2;top:0;bottom:0;left:-100vw;right:-96px;background:linear-gradient(90deg,#111a15 calc(100% - 96px),rgba(17,26,21,.82) calc(100% - 48px),rgba(17,26,21,0));pointer-events:none}
 .title-menu h1{font-size:clamp(2.6rem,4.1vw,4.4rem);max-width:100%}
 .title-menu-extras{flex-wrap:wrap;column-gap:18px;row-gap:10px;align-items:center}
