@@ -12,7 +12,7 @@ export function normalEmail(x){if(typeof x!=='string')return null;const e=x.trim
 // Private sign-up details, kept for prize payment only and never returned by a public route.
 export function parseRegistration(b){
  const fullName=typeof b.fullName==='string'?b.fullName.trim().replace(/\s+/g,' '):'';
- if(fullName.length<3||fullName.length>100||!fullName.includes(' ')||!/^[\p{L}][\p{L}' .-]*[\p{L}.]$/u.test(fullName))reject(400,'Enter your full name as it appears on your bank account (first and last name).');
+ if(fullName.length<3||fullName.length>100||!fullName.includes(' ')||!/^[\p{L}][\p{L}' .-]*[\p{L}.]$/u.test(fullName))reject(400,'Enter your first and last name.');
  const email=normalEmail(b.email);if(!email)reject(400,'Enter a valid email address.');
  const phone=normalPhone(b.phone);if(!phone)reject(400,'Enter a Nigerian mobile number, for example 0803 123 4567.');
  if(!NG_STATES.includes(b.state))reject(400,'Choose your state of residence.');

@@ -1,4 +1,4 @@
-import {handlePlayer,PlayerCloud} from './player-cloud.js';
+import {handlePlayer,PlayerCloud,leaguePlayer,endLeagueSession} from './player-cloud.js';
 export {PlayerCloud};
 import * as cf from 'cloudflare:workers';
 const {DurableObject}=cf;
@@ -29,7 +29,7 @@ async function body(req){if(!req.headers.get('Content-Type')?.toLowerCase().star
 function publicSeason(s,now){if(!s)return null;return {id:s.id,name:s.name,startsAt:s.startsAt,endsAt:s.endsAt,rulesVersion:s.rulesVersion,status:s.finalized?'closed':now<s.startsAt?'upcoming':now>=s.endsAt?'expired':'open',horizon:HORIZON,capacity:CAPACITY,scoreMethod:'Simulated founder equity value; net cash tie-break',openEntry:true}}
 function assertOpen(s,now){if(!s||s.finalized||now<s.startsAt||now>=s.endsAt)reject(409,'Season is not open.');if(s.rulesVersion!==VERSION)reject(409,'Season engine version unavailable.')}
 export default {async fetch(req,env){const url=new URL(req.url);if(url.pathname.startsWith('/api/player/'))return handlePlayer(req,env);if(url.pathname.startsWith('/api/superadmin/'))return handleSuperadmin(req,env);if(url.pathname==='/api/analytics')return collectAnalytics(req,env);if(url.pathname==='/api/funnel')return collectFunnel(req,env);if(url.pathname==='/'){url.pathname='/index.html';return env.ASSETS.fetch(new Request(url,req))}if(!url.pathname.startsWith('/api/league/'))return env.ASSETS.fetch(req);
- try{if(!['GET','POST'].includes(req.method))reject(405,'Method not allowed.');if(req.method==='POST')sameOrigin(req);if(url.pathname==='/api/league/admin/gameplay'){if(req.method!=='POST')reject(405,'Use POST.');await admin(req,env);fields(await body(req),[]);return await metricsStub(env).fetch('https://internal.invalid/__metrics/read')}if(url.pathname==='/api/league/join'&&req.method==='POST'&&env.PLAYER_LIMIT?.limit&&!(await env.PLAYER_LIMIT.limit({key:'league-join:'+(req.headers.get('CF-Connecting-IP')||'local')})).success)reject(429,'Too many attempts. Try again in a minute.');return await env.LEAGUE.get(env.LEAGUE.idFromName(LEAGUE_INSTANCE)).fetch(req)}
+ try{if(!['GET','POST'].includes(req.method))reject(405,'Method not allowed.');if(req.method==='POST')sameOrigin(req);if(url.pathname==='/api/league/admin/gameplay'){if(req.method!=='POST')reject(405,'Use POST.');await admin(req,env);fields(await body(req),[]);return await metricsStub(env).fetch('https://internal.invalid/__metrics/read')}if(['/api/league/join','/api/league/link','/api/league/recover'].includes(url.pathname)&&req.method==='POST'&&env.PLAYER_LIMIT?.limit&&!(await env.PLAYER_LIMIT.limit({key:'league-join:'+(req.headers.get('CF-Connecting-IP')||'local')})).success)reject(429,'Too many attempts. Try again in a minute.');return await env.LEAGUE.get(env.LEAGUE.idFromName(LEAGUE_INSTANCE)).fetch(req)}
  catch(e){return json({ok:false,error:e instanceof LeagueError?e.message:'League temporarily unavailable.'},e instanceof LeagueError?e.status:503)}
 }};
 export class FounderLeague extends DurableObject {
@@ -40,6 +40,8 @@ export class FounderLeague extends DurableObject {
   this.sql.exec('CREATE TABLE IF NOT EXISTS actions (entry_id TEXT NOT NULL, action_key TEXT NOT NULL, revision INTEGER NOT NULL, request TEXT NOT NULL, outcome TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY(entry_id,action_key), UNIQUE(entry_id,revision))');
   this.sql.exec('CREATE TABLE IF NOT EXISTS moderation (id INTEGER PRIMARY KEY, entry_id TEXT NOT NULL, reason TEXT NOT NULL, created_at INTEGER NOT NULL)');
   this.sql.exec('CREATE TABLE IF NOT EXISTS email_attempts (id INTEGER PRIMARY KEY, kind TEXT NOT NULL, created_at INTEGER NOT NULL)');
+  // This additive table leaves existing runs, progress and invitation hashes intact.
+  this.sql.exec('CREATE TABLE IF NOT EXISTS google_links (entry_id TEXT PRIMARY KEY, account_hash TEXT NOT NULL UNIQUE)');
   // Private sign-up details for prize payment. Never returned by a public route.
   this.sql.exec('CREATE TABLE IF NOT EXISTS registrations (entry_id TEXT PRIMARY KEY, full_name TEXT NOT NULL, email TEXT NOT NULL UNIQUE, phone TEXT NOT NULL UNIQUE, state TEXT NOT NULL, terms_version TEXT NOT NULL, agreed_at INTEGER NOT NULL)');
  }
@@ -49,16 +51,48 @@ export class FounderLeague extends DurableObject {
  season(){const r=this.first('SELECT config FROM season WHERE id=1');return r?JSON.parse(r.config):null}
  openSeason(){if(this.ctx.id.toString()!==this.env.LEAGUE.idFromName(LEAGUE_INSTANCE).toString())return;this.ctx.storage.transactionSync(()=>{if(!this.season())this.sql.exec('INSERT INTO season VALUES(1,?)',JSON.stringify({...OPEN_SEASON,autoOpened:true}))})}
  auth(digest){const e=this.first('SELECT e.* FROM entries e JOIN invitations i ON e.id=i.entry_id WHERE i.digest=?',digest);if(!e)reject(401,'Join the league, or enter your recovery code to continue.');return e}
- owner(e,extra={}){return {ok:true,entryId:e.id,revision:e.revision,status:e.status,state:JSON.parse(e.state),metrics:JSON.parse(e.metrics),...extra}}
+ link(e,key){
+  const match=this.first('SELECT entry_id,account_hash FROM google_links WHERE entry_id=? OR account_hash=?',e.id,key);
+  if(match){
+   if(match.entry_id===e.id&&match.account_hash===key)return;
+   reject(409,'A different link already exists. Your current run has not changed.');
+  }
+  this.sql.exec('INSERT INTO google_links (entry_id,account_hash) VALUES(?,?)',e.id,key);
+ }
+ async credential(req){
+  const t=cookie(req);
+  if(tokenOk(t))return hash(t);
+  if(/^g\.[a-f0-9]{64}$/.test(t)){
+   const player=await leaguePlayer(req,this.env);
+   if(player?.key&&player.marker===t){
+    const row=this.first('SELECT i.digest FROM google_links g JOIN invitations i ON i.entry_id=g.entry_id WHERE g.account_hash=?',player.key);
+    if(row)return row.digest;
+   }
+  }
+  reject(401,'Resume with Google or your recovery code.');
+ }
+ owner(e,extra={}){return {ok:true,...(this.first('SELECT 1 AS linked FROM google_links WHERE entry_id=?',e.id)?{googleLinked:true}:{}),entryId:e.id,revision:e.revision,status:e.status,state:JSON.parse(e.state),metrics:JSON.parse(e.metrics),...extra}}
  list(now){const s=this.season(),rows=this.sql.exec('SELECT id,alias,company,status,metrics,updated_at FROM entries').toArray().map(e=>({id:e.id,alias:e.alias,company:e.company,status:e.status==='active'&&(s?.finalized||now>=s?.endsAt)?'incomplete':e.status,metrics:JSON.parse(e.metrics),updatedAt:e.updated_at}));return {ok:true,season:publicSeason(s,now),...rankRows(rows),asOf:now}}
  async fetch(req){try{
   if(this.ctx.id.toString()===this.env.LEAGUE.idFromName(METRICS_OBJECT).toString())return await handleMetrics(req,this.ctx,this.env);
   if(new URL(req.url).hostname==='internal.invalid'&&new URL(req.url).pathname==='/__superadmin/ranked'&&req.method==='GET')return json({ok:true,stats:this.rankedStats()});
+  if(req.url==='https://internal.invalid/__league/forget'&&req.method==='POST'){
+   const key=await req.text();
+   if(!tokenOk(key))reject(400,'Invalid request.');
+   this.sql.exec('DELETE FROM google_links WHERE account_hash=?',key);
+   return json({ok:true});
+  }
   const path=new URL(req.url).pathname.replace('/api/league/',''),method=req.method;
   if(!path.startsWith('admin/'))this.openSeason();
   if(path==='season'&&method==='GET')return json({ok:true,season:publicSeason(this.season(),Date.now())});
   if(path==='leaderboard'&&method==='GET')return json(this.list(Date.now()));
-  if(path==='logout'&&method==='POST'){sameOrigin(req);return json({ok:true},200,{'Set-Cookie':session(req,'',0)})}
+  if(path==='logout'&&method==='POST'){
+   sameOrigin(req);
+   const response=json({ok:true},200,{'Set-Cookie':session(req,'',0)});
+   const clear=await endLeagueSession(req,this.env);
+   if(clear)response.headers.append('Set-Cookie',clear);
+   return response;
+  }
   if(path.startsWith('admin/')){
    if(method!=='POST')reject(405,'Use POST.');await admin(req,this.env);const b=await body(req);
    if(path==='admin/configure'){
@@ -89,14 +123,52 @@ export class FounderLeague extends DurableObject {
    }
    reject(404,'Unknown organizer endpoint.')
   }
+  if((path==='recover'||path==='link')&&method==='POST'){
+   sameOrigin(req);
+   if(req.headers.get('Origin')!==new URL(req.url).origin)reject(403,'Return to the league to continue.');
+   const b=await body(req);
+   if(path==='recover'){
+    fields(b,[]);
+    const player=await leaguePlayer(req,this.env);
+    if(!player)reject(401,'Sign in with Google to resume.');
+    const row=player.key&&this.first('SELECT entry_id FROM google_links WHERE account_hash=?',player.key);
+    if(!row)reject(404,'No run is linked to this Google account. Use your recovery code once, then link Google from inside your run.');
+    // Never replace a current run just because the player signed into a different account.
+    const current=cookie(req);
+    if(tokenOk(current)){
+     const old=this.first('SELECT entry_id FROM invitations WHERE digest=?',await hash(current));
+     if(old?.entry_id&&old.entry_id!==row.entry_id)reject(409,'Sign out of your current run first.');
+    }
+    return json({ok:true},200,{'Set-Cookie':session(req,player.marker)});
+   }
+   fields(b,['entryId','email']);
+   const digest=await this.credential(req);
+   const player=await leaguePlayer(req,this.env,true);
+   if(!player?.key||b.email!==player.email)reject(401,'Sign in again and confirm your Google account.');
+   return this.ctx.storage.transactionSync(()=>{
+    const e=this.auth(digest);
+    if(e.id!==b.entryId)reject(409,'Your open run changed. Reload before linking.');
+    const reg=this.first('SELECT email FROM registrations WHERE entry_id=?',e.id);
+    if(reg&&reg.email!==player.email)reject(409,'Use the Google account with the email you entered for this run. Your recovery code still works.');
+    this.link(e,player.key);
+    return json({ok:true,googleLinked:true});
+   });
+  }
   if(path==='join'&&method==='POST'){
-   sameOrigin(req);const b=await body(req);fields(b,['code','alias','company','consent','fullName','email','phone','state','adult','resident','agree'],[]);
+   sameOrigin(req);const b=await body(req);fields(b,['code','alias','company','consent','fullName','email','phone','state','adult','resident','agree','google'],[]);
    if(b.code===undefined||b.code===''){
     const reg=parseRegistration(b);if(b.consent!==true)reject(400,'Confirm public profile visibility.');const alias=label(b.alias),company=label(b.company),code=secret(),digest=await hash(code);
+    let player=null;
+    if(b.google!==undefined){
+     if(b.google!==true||req.headers.get('Origin')!==new URL(req.url).origin)reject(400,'Confirm Google recovery from the league.');
+     player=await leaguePlayer(req,this.env,true);
+     if(!player?.key||player.email!==reg.email)reject(401,'Your Google account changed. Sign in again or enter with email.');
+    }
     const e=this.ctx.storage.transactionSync(()=>{const s=this.season();assertOpen(s,Date.now());
      if(this.first('SELECT COUNT(*) AS n FROM entries').n>=CAPACITY)reject(409,'The league is full for this season.');
-     if(this.first('SELECT entry_id FROM registrations WHERE email=? OR phone=?',reg.email,reg.phone))reject(409,'This email or phone number already has an entry. Use your recovery code to continue.');
+     if(this.first('SELECT entry_id FROM registrations WHERE email=? OR phone=?',reg.email,reg.phone))reject(409,'This email or phone number already has an entry. Resume with Google or your recovery code.');
      const state=newCareer(s,company,alias),id=crypto.randomUUID(),now=Date.now();
+     if(player)this.link({id},player.key);
      this.sql.exec('INSERT INTO entries VALUES(?,?,?,?,?,?,?,?)',id,alias,company,JSON.stringify(state),0,'active',JSON.stringify(publicMetrics(state)),now);
      this.sql.exec('INSERT INTO invitations(digest,issued_at,entry_id) VALUES(?,?,?)',digest,now,id);
      this.sql.exec('INSERT INTO registrations VALUES(?,?,?,?,?,?,?)',id,reg.fullName,reg.email,reg.phone,reg.state,TERMS_VERSION,now);return this.auth(digest)});
@@ -108,13 +180,16 @@ export class FounderLeague extends DurableObject {
     this.sql.exec('INSERT INTO entries VALUES(?,?,?,?,?,?,?,?)',id,alias,company,JSON.stringify(state),0,'active',JSON.stringify(publicMetrics(state)),Date.now());this.sql.exec('UPDATE invitations SET entry_id=? WHERE digest=?',id,digest);return this.auth(digest)
    });return json(this.owner(e),200,{'Set-Cookie':session(req,b.code)})
   }
-  const t=cookie(req);if(!tokenOk(t))reject(401,'Join the league, or enter your recovery code to continue.');const digest=await hash(t);
+  const digest=await this.credential(req);
   if(path==='state'&&method==='GET')return json(this.owner(this.auth(digest)));
   if(path==='advisor'&&method==='GET'){const e=this.auth(digest);return withMiraTrace(this.env.MIRA_TRACING==='enabled'?cf.tracing:null,e.id,'review_company',()=>json({ok:true,revision:e.revision,brief:chiefBrief(JSON.parse(e.state))}));}
   if(path==='actions'&&method==='POST'){
-   sameOrigin(req);const action=parseAction(await body(req));
+   sameOrigin(req);const raw=await body(req),expectedEntry=raw.entryId;delete raw.entryId;
+   const action=parseAction(raw);
    return this.ctx.storage.transactionSync(()=>{
-    const e=this.auth(digest),prior=this.first('SELECT request,outcome FROM actions WHERE entry_id=? AND action_key=?',e.id,action.idempotencyKey);
+    const e=this.auth(digest);
+    if(expectedEntry!==undefined&&e.id!==expectedEntry)reject(409,'The active run changed. Reload before continuing.');
+    const prior=this.first('SELECT request,outcome FROM actions WHERE entry_id=? AND action_key=?',e.id,action.idempotencyKey);
     const canonical=JSON.stringify([action.type,Object.fromEntries(Object.entries(action.payload).sort(([a],[b])=>a.localeCompare(b))),action.expectedRevision]);
     if(prior){if(prior.request!==canonical)reject(409,'Action key already used with different content.');return json(this.owner(e,{outcome:JSON.parse(prior.outcome),duplicate:true}))}
     assertOpen(this.season(),Date.now());if(e.status!=='active')reject(409,'This run is no longer active.');if(action.expectedRevision!==e.revision)reject(409,'State changed. Reload and review.');if(e.revision>=MAX_ACTIONS)reject(409,'Pilot action budget reached.');

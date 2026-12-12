@@ -35,3 +35,13 @@ globalThis.fetch=async ()=>new Response(null,{status:302,headers:{Location:'http
 await assert.rejects(()=>exchangeGoogle({...cfg,clientSecret:'fixture-secret-0000'},'code',flow.state),/did not confirm/);
 globalThis.fetch=realFetch;
 console.log('PASS Google authorization state, PKCE, session integrity and signed identity checks');
+const leagueFlow=await authState(key,1000,'league');
+assert.equal(await verifyState(key,leagueFlow.cookie,leagueFlow.state,1500),true);
+assert.equal(await verifyState(key,leagueFlow.cookie.slice(7),leagueFlow.state,1500),false);
+assert.equal(await verifyState(key,'league.'+flow.cookie,flow.state,1500),false);
+for(const target of ['resume','link']){
+ const f=await authState(key,1000,target);
+ assert.equal(await verifyState(key,f.cookie,f.state,1200),true);
+ assert.equal(await verifyState(key,f.cookie.replace(target+'.','league.'),f.state,1200),false);
+}
+console.log('PASS signed league return and unchanged account flow');

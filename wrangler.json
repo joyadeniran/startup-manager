@@ -2,8 +2,12 @@
   "name": "startup-manager-league",
   "main": "server/worker.js",
   "compatibility_date": "2025-04-01",
+  "build": {
+    "command": "node scripts/build-offline.mjs --site",
+    "watch_dir": ["dist", "scripts"]
+  },
   "assets": {
-    "directory": "./dist",
+    "directory": "./artifacts/league-site",
     "binding": "ASSETS",
     "run_worker_first": [
       "/",

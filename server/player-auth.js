@@ -15,14 +15,21 @@ const mac=async (secret,data)=>hex(await crypto.subtle.sign('HMAC',await key(sec
 const validMac=async (secret,data,sig)=>token(sig)&&crypto.subtle.verify('HMAC',await key(secret),fromHex(sig),bytes(data));
 export const accountKey=(secret,sub)=>mac(secret,'google-sub:'+sub);
 export const sessionSigningKey=(secret,audience,pilotEmail)=>mac(secret,'session-scope:'+audience+':'+(pilotEmail||''));
-export async function authState(secret,now=Date.now()){
+const destinations=['league','resume','link'];
+export function leagueReturn(cookie){
+ const first=cookie?.split('.')[0];
+ return destinations.includes(first)?first:'';
+}
+export async function authState(secret,now=Date.now(),destination=''){
+ const target=destinations.includes(destination)?destination:'';
  const state=random(),exp=now+10*60*1000;
- return {state,cookie:[state,exp,await mac(secret,`oauth:${state}:${exp}`)].join('.')};
+ return {state,cookie:(target?target+'.':'')+[state,exp,await mac(secret,`oauth:${state}:${exp}${target?':'+target:''}`)].join('.')};
 }
 export async function verifyState(secret,cookie,expected,now=Date.now()){
- const [state,expires,sig,extra]=(cookie||'').split('.');
+ const target=leagueReturn(cookie);
+ const [state,expires,sig,extra]=(target?cookie.slice(target.length+1):cookie||'').split('.');
  const time=Number(expires);
- return extra===undefined&&token(state)&&state===expected&&Number.isSafeInteger(time)&&time>now&&time<=now+10*60*1000&&await validMac(secret,`oauth:${state}:${time}`,sig);
+ return extra===undefined&&token(state)&&state===expected&&Number.isSafeInteger(time)&&time>now&&time<=now+10*60*1000&&await validMac(secret,`oauth:${state}:${time}${target?':'+target:''}`,sig);
 }
 export async function sessionValue(key,id,secret){
  return [id,secret,await mac(key,`session:${id}:${secret}`)].join('.');
@@ -44,7 +51,7 @@ export async function googleStart(config,state){
  return url.toString();
 }
 export async function verifyIdentity(idToken,client,nonce,publicKeys=keys,pilotEmail=null){return (await verifyIdentityDetails(idToken,client,nonce,publicKeys,pilotEmail)).sub}
-// The verified email is returned only to show the player which account is signed in; it never identifies the account.
+// The verified email is for display and optional league prefill. It never identifies the account.
 export async function verifyIdentityDetails(idToken,client,nonce,publicKeys=keys,pilotEmail=null){
  const {payload}=await jwtVerify(idToken,publicKeys,{issuer:ISSUERS,audience:client,algorithms:['RS256'],requiredClaims:['iat','exp','sub','nonce'],maxTokenAge:'10 minutes',clockTolerance:10});
  if(payload.nonce!==nonce||(payload.azp!==undefined&&payload.azp!==client)||(Array.isArray(payload.aud)&&payload.aud.length>1&&payload.azp!==client)||

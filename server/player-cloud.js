@@ -1,6 +1,7 @@
 import {DurableObject} from 'cloudflare:workers';
+import {LEAGUE_INSTANCE} from './league-rules.js';
 import {validate} from '../dist/engine.js';
-import {accountKey,authState,exchangeGoogle,googleStart,parseSession,random,sessionSigningKey,sessionValue,sha,token,verifyState} from './player-auth.js';
+import {accountKey,authState,leagueReturn,exchangeGoogle,googleStart,parseSession,random,sessionSigningKey,sessionValue,sha,token,verifyState} from './player-auth.js';
 const DAY=86400000, SESSION_AGE=30*DAY, DELETE_WINDOW=15*60000, MAX_SAVE=8000000, CHUNK=600000;
 // A Durable Object SQLite value is limited to 2 MB. Saves are stored in chunks of at most 600,000 UTF-16 units
 // (at most 1.8 MB as UTF-8), so a career up to MAX_SAVE bytes fits in one transactional write.
@@ -32,6 +33,35 @@ async function read(req,limit){
  while(true){const {value,done}=await stream.read();if(done)break;if(size+value.byteLength>limit){await stream.cancel();throw 413}out.set(value,size);size+=value.byteLength}
  try{return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(out.subarray(0,size)))}catch{throw 400}
 }
+// League login is independently signed and cannot switch the destination of
+// background solo sync on a shared device. It grants no cloud save access.
+async function leagueSession(req,cfg){
+ if(cfg?.audience!=='public')return null;
+ const raw=readCookie(req,cookieKey(cfg,'league'));
+ return raw?parseSession(await sessionSigningKey(cfg.key,'league',null),raw):null;
+}
+export async function endLeagueSession(req,env){
+ const cfg=config(env,new URL(req.url));
+ if(!cfg)return null;
+ const session=await leagueSession(req,cfg);
+ if(session){
+  try{await call(env,session.id,'league-signout',{digest:session.digest})}
+  catch{console.error('Unable to revoke league session')}
+ }
+ return cookie(cfg,'league','',0);
+}
+// Identity is derived only from the authenticated session. A fresh login
+// after account deletion gets a new recovery key.
+export async function leaguePlayer(req,env,create=false){
+ const session=await leagueSession(req,config(env,new URL(req.url)));
+ if(!session)return null;
+ const r=await call(env,session.id,'league-identity',{digest:session.digest,create});
+ if(!r.ok)return null;
+ const {email,recovery}=await r.json();
+ if(!email)return null;
+ return {email:email.trim().toLowerCase(),key:recovery?await sha(LEAGUE_INSTANCE+':'+recovery):null,
+  marker:'g.'+await sha('league-session:'+session.digest)};
+}
 export async function handlePlayer(req,env,{exchange=exchangeGoogle,start=googleStart}={}){
  const url=new URL(req.url),route=url.pathname.slice('/api/player/'.length),cfg=config(env,url);
  if(route==='available'&&req.method==='GET')return json({available:!!cfg,publicEntry:cfg?.audience==='public'});
@@ -40,22 +70,31 @@ export async function handlePlayer(req,env,{exchange=exchangeGoogle,start=google
  if(req.method==='POST'&&(origin!==url.origin||req.headers.get('Sec-Fetch-Site')==='cross-site'))return fail(403,'Use the game page to continue.');
  try{
   if(!['GET','POST'].includes(req.method))return fail(405,'Method not allowed.');
-  if(!['start','callback','status','download','save','signout','delete'].includes(route))return fail(404,'Unknown player account action.');
+  if(!['start','callback','status','league-status','download','save','signout','delete'].includes(route))return fail(404,'Unknown player account action.');
   if(!(await env.PLAYER_LIMIT.limit({key:req.headers.get('CF-Connecting-IP')||'local'})).success)return fail(429,'Too many requests. Try again in a minute.');
+  if(route==='league-status'){
+   if(req.method!=='GET')return fail(405,'Method not allowed.');
+   const player=await leaguePlayer(req,env);
+   return json({ok:true,account:player?{email:player.email}:null});
+  }
   if(route==='start'&&req.method==='POST'){
-   const flow=await authState(cfg.key);
+   // Sign the allowlisted return screen. Never accept an arbitrary callback URL.
+   const flow=await authState(cfg.key,Date.now(),cfg.audience==='public'?url.searchParams.get('from'):'');
    return redirect(await start(cfg,flow.state),[cookie(cfg,'oauth',flow.cookie,600,true)]);
   }
   if(route==='callback'&&req.method==='GET'){
    const state=url.searchParams.get('state'),code=url.searchParams.get('code'),flow=readCookie(req,cookieKey(cfg,'oauth'));
-   const clear=cookie(cfg,'oauth','',0,true),error=()=>redirect('/account.html?signin=retry',[clear]);
+   const league=cfg.audience==='public'?leagueReturn(flow):'';
+   const clear=cookie(cfg,'oauth','',0,true),error=()=>redirect(league?'/league.html?signin='+ (league==='league'?'retry':league+'-retry') :'/account.html?signin=retry',[clear]);
    if(!code||code.length>4096||!await verifyState(cfg.key,flow,state))return error();
    try{
     const who=await exchange(cfg,code,state),sub=typeof who==='string'?who:who?.sub,email=typeof who?.email==='string'?who.email:null;
     const id=await accountKey(cfg.idKey,sub),secret=random(),digest=await sha(secret);
-    const r=await call(env,id,'login',{digest,email});
+    const r=await call(env,id,league?'league-login':'login',{digest,email});
     if(!r.ok)return error();
-    return redirect('/account.html',[clear,cookie(cfg,'session',await sessionValue(await sessionSigningKey(cfg.key,cfg.audience,cfg.pilotEmail),id,secret),SESSION_AGE/1000)]);
+    const key=league?await sessionSigningKey(cfg.key,'league',null):await sessionSigningKey(cfg.key,cfg.audience,cfg.pilotEmail);
+    const login=cookie(cfg,league?'league':'session',await sessionValue(key,id,secret),SESSION_AGE/1000);
+    return redirect(league?'/league.html?signin='+league:'/account.html',[clear,login]);
    }catch{return error()}
   }
   if((['status','download'].includes(route)&&req.method!=='GET')||(['save','signout','delete'].includes(route)&&req.method!=='POST')||['start','callback'].includes(route))return fail(405,'Method not allowed.');
@@ -63,7 +102,19 @@ export async function handlePlayer(req,env,{exchange=exchangeGoogle,start=google
   if(!session)return fail(401,'Sign in first.');
   const payload=req.method==='POST'?await read(req,route==='save'?MAX_SAVE:512):null;
   const result=await call(env,session.id,route,{digest:session.digest,payload});
-  if((route==='signout'&&(result.ok||result.status===401))||(route==='delete'&&result.ok))
+  if(route==='delete'&&result.ok){
+   const {recovery}=await result.json();
+   if(recovery){
+    // The player key has already been erased along with all player sessions.
+    // This removes the remaining (now unusable) digest, never an entry.
+    const key=await sha(LEAGUE_INSTANCE+':'+recovery);
+    try{
+     await env.LEAGUE.get(env.LEAGUE.idFromName(LEAGUE_INSTANCE)).fetch('https://internal.invalid/__league/forget',{method:'POST',body:key});
+    }catch{console.error('League link cleanup unavailable')}
+   }
+   return json({ok:true},200,{'Set-Cookie':cookie(cfg,'session','',0)});
+  }
+  if(route==='signout'&&(result.ok||result.status===401))
    return json({ok:true},200,{'Set-Cookie':cookie(cfg,'session','',0)});
   return result;
  }catch(e){
@@ -75,8 +126,10 @@ export class PlayerCloud extends DurableObject{
  constructor(ctx,env){
   super(ctx,env);this.ctx=ctx;this.sql=ctx.storage.sql;
   this.sql.exec('CREATE TABLE IF NOT EXISTS player_sessions (digest TEXT PRIMARY KEY, issued INTEGER NOT NULL, expires INTEGER NOT NULL)');
-  // Added Dec 2026: the signed-in email, kept only with its session so the account page can show who is signed in.
+  // Added Dec 2026: the signed-in email, kept only with its session for account display and optional league email prefill.
   if(!this.sql.exec('PRAGMA table_info(player_sessions)').toArray().some(c=>c.name==='email'))this.sql.exec('ALTER TABLE player_sessions ADD COLUMN email TEXT');
+  this.sql.exec('CREATE TABLE IF NOT EXISTS league_sessions (digest TEXT PRIMARY KEY, issued INTEGER NOT NULL, expires INTEGER NOT NULL, email TEXT NOT NULL)');
+  this.sql.exec('CREATE TABLE IF NOT EXISTS player_league (slot INTEGER PRIMARY KEY CHECK(slot=1), recovery TEXT NOT NULL)');
   this.sql.exec('CREATE TABLE IF NOT EXISTS cloud_career (slot INTEGER PRIMARY KEY CHECK(slot=1), revision INTEGER NOT NULL, updated INTEGER NOT NULL, state TEXT NOT NULL)');
   this.sql.exec('CREATE TABLE IF NOT EXISTS cloud_chunks (idx INTEGER PRIMARY KEY, data TEXT NOT NULL)');
  }
@@ -86,16 +139,29 @@ export class PlayerCloud extends DurableObject{
   if(!token(b?.digest))return fail(400,'Invalid request.');
   const now=Date.now(),sql=this.sql;
   return this.ctx.storage.transactionSync(()=>{
-   if(route==='login'){
-    sql.exec('DELETE FROM player_sessions WHERE expires<=?',now);
+   // Separate session limits keep league logins from evicting a solo player.
+   const league=['league-login','league-signout','league-identity'].includes(route);
+   const table=league?'league_sessions':'player_sessions';
+   sql.exec(`DELETE FROM ${table} WHERE expires<=?`,now);
+   if(route==='login'||route==='league-login'){
     const email=typeof b.email==='string'&&b.email.length<=320?b.email:null;
-    sql.exec('INSERT INTO player_sessions(digest,issued,expires,email) VALUES(?,?,?,?)',b.digest,now,now+SESSION_AGE,email);
-    sql.exec('DELETE FROM player_sessions WHERE digest NOT IN (SELECT digest FROM player_sessions ORDER BY issued DESC, digest LIMIT 12)');
+    if(league&&!email)return fail(401,'Verify your Google email first.');
+    sql.exec(`INSERT INTO ${table}(digest,issued,expires,email) VALUES(?,?,?,?)`,b.digest,now,now+SESSION_AGE,email);
+    sql.exec(`DELETE FROM ${table} WHERE digest NOT IN (SELECT digest FROM ${table} ORDER BY issued DESC, digest LIMIT 12)`);
     return json({ok:true});
    }
-   sql.exec('DELETE FROM player_sessions WHERE expires<=?',now);
-   const auth=sql.exec('SELECT issued,email FROM player_sessions WHERE digest=? AND expires>?',b.digest,now).toArray()[0];
+   if(route==='league-signout'){
+    sql.exec('DELETE FROM league_sessions WHERE digest=?',b.digest);
+    return json({ok:true});
+   }
+   const auth=sql.exec(`SELECT issued,email FROM ${table} WHERE digest=? AND expires>?`,b.digest,now).toArray()[0];
    if(!auth)return fail(401,'Sign in again to continue.');
+   const recovery=()=>sql.exec('SELECT recovery FROM player_league WHERE slot=1').toArray()[0]?.recovery||null;
+   if(route==='league-identity'){
+    if(!auth.email)return fail(401,'Sign in with a verified Google account.');
+    if(b.create&&!recovery())sql.exec('INSERT INTO player_league VALUES(1,?)',random());
+    return json({email:auth.email,recovery:recovery()});
+   }
    if(route==='signout'){
     if(!hasKeys(b.payload,[]))return fail(400,'Invalid request.');
     sql.exec('DELETE FROM player_sessions WHERE digest=?',b.digest);return json({ok:true});
@@ -103,7 +169,8 @@ export class PlayerCloud extends DurableObject{
    if(route==='delete'){
     if(!hasKeys(b.payload,['confirm'])||b.payload.confirm!=='DELETE')return fail(400,'Type DELETE to confirm.');
     if(now-auth.issued>DELETE_WINDOW)return fail(403,'Sign in again before deleting your cloud account.');
-    sql.exec('DELETE FROM cloud_career');sql.exec('DELETE FROM cloud_chunks');sql.exec('DELETE FROM player_sessions');return json({ok:true});
+    const prior=recovery();sql.exec('DELETE FROM player_league');sql.exec('DELETE FROM league_sessions');
+    sql.exec('DELETE FROM cloud_career');sql.exec('DELETE FROM cloud_chunks');sql.exec('DELETE FROM player_sessions');return json({ok:true,recovery:prior});
    }
    const slot=()=>sql.exec('SELECT revision,updated,state FROM cloud_career WHERE slot=1').toArray()[0];
    const summarize=(row,career)=>({revision:row.revision,updated:row.updated,company:career.company.name,day:career.day,careerId:career.id});

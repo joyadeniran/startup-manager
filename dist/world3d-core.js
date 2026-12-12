@@ -1161,8 +1161,12 @@ const metal=0x183440,oak=0xba7745,trim=0xf0e8d5,teal=0x075454,brass=0xe8af59,ash
 const emit=c=>new T.MeshBasicMaterial({color:c});
 function paintBrand(c){
  c.clearRect(0,0,1024,256);c.fillStyle='#fffce8';c.font='700 164px system-ui,sans-serif';
- c.fillText(C.company.slice(0,35),266,181,720);c.fillStyle='#caff5b';
- for(let i=0;i<3;i++){c.beginPath();c.roundRect(36+i*61,130-i*50,48,67+i*50,10);c.fill()}
+ c.fillText(C.company.slice(0,35),266,181,720);c.fillStyle='#c1fa60';
+ c.save();c.translate(28,42);c.scale(6.8,6.8);c.beginPath();
+ for(const [x,y,base] of [[3,14,0],[13,8,8],[23,1,16]]){
+  c.moveTo(x,y);c.lineTo(x+6,y);c.lineTo(base+6,24);c.lineTo(base,24);c.closePath()
+ }
+ c.fill();c.restore()
 }
 function officeShell(){
  scene.add(room);

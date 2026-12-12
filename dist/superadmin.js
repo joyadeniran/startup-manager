@@ -2,7 +2,7 @@ const $=id=>document.getElementById(id);
 const fmt=new Intl.NumberFormat(),number=v=>Number.isFinite(v)?fmt.format(v):'Unavailable';
 let token='',snapshot=null,proposal=null,busy=false,epoch=0,timer,controller,topic='overview';
 const keys=[['sessions','Session starts','Opted-in events'],['careers','Career starts','Includes repeat starts'],['returning','Returning starts','Local returning marker'],['tutorialCompletions','Tutorial completions','Includes replays'],['engaged5m','5-minute engagement','Visible play milestone'],['errors','Runtime error reports','Not a health uptime metric'],['activeRanked','Active ranked entries','Accepted action in last 24h'],['joined','Joined invitations','Verified league records']];
-const STAGES=[['visit','Opened the game'],['career','Started a career'],['tutorial','Finished the tutorial'],['day7','Reached game day 7'],['day30','Reached game day 30'],['day90','Reached game day 90'],['day365','Reached game day 365']],EXTRAS=[['signin','Signed in'],['cloud','Turned on cloud save'],['ranked','Joined Founder League']];
+const STAGES=[['visit','Opened the game'],['career','Started a career'],['tutorial','Finished the tutorial'],['day7','Reached game day 7'],['day30','Reached game day 30'],['day90','Reached game day 90'],['day365','Reached game day 365']],EXTRAS=[['signin','Signed in'],['cloud','Turned on cloud save'],['ranked','Joined Founders League']];
 const pct=(a,b)=>b?Math.round(a/b*100)+'%':'–';
 const el=(tag,text,cls)=>{const x=document.createElement(tag);if(text!==undefined)x.textContent=text;if(cls)x.className=cls;return x};
 function line(parent,label,value){const row=el('div',undefined,'data-row');row.append(el('span',label),el('strong',value));parent.append(row)}
