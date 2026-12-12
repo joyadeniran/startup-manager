@@ -1,6 +1,26 @@
 import {createGame,act,advance,beginDeal,dealTurn,metrics,validate} from '../dist/engine.js';
 
-export const VERSION='founder-league-pilot-1', HORIZON=90, CAPACITY=50, MAX_ACTIONS=500;
+export const VERSION='founder-league-pilot-1', HORIZON=90, CAPACITY=1000, MAX_ACTIONS=500;
+// December 2026 open league. Lagos is UTC+1, so 00:00 on 12 Dec Lagos is 23:00 UTC on 11 Dec, and entry closes
+// at 00:00 on 1 Jan 2027 Lagos (23:00 UTC on 31 Dec), straight after 23:59 on 31 December.
+export const LEAGUE_INSTANCE='founders-2026-12';
+export const OPEN_SEASON=Object.freeze({id:'founders-2026-12',name:'Founders League · December 2026',startsAt:Date.UTC(2026,11,11,23,0,0),endsAt:Date.UTC(2026,11,31,23,0,0),seed:20261212,rulesVersion:VERSION,finalized:false});
+export const TERMS_VERSION='2026-12-12';
+export const NG_STATES=Object.freeze(['Abia','Adamawa','Akwa Ibom','Anambra','Bauchi','Bayelsa','Benue','Borno','Cross River','Delta','Ebonyi','Edo','Ekiti','Enugu','FCT Abuja','Gombe','Imo','Jigawa','Kaduna','Kano','Katsina','Kebbi','Kogi','Kwara','Lagos','Nasarawa','Niger','Ogun','Ondo','Osun','Oyo','Plateau','Rivers','Sokoto','Taraba','Yobe','Zamfara']);
+export function normalPhone(x){if(typeof x!=='string'||x.length>24)return null;const m=x.replace(/[\s().-]/g,'').match(/^(?:\+?234|0)([789][01]\d{8})$/);return m?'+234'+m[1]:null}
+export function normalEmail(x){if(typeof x!=='string')return null;const e=x.trim().toLowerCase();return e.length<=254&&/^[^\s@]{1,64}@[^\s@]+\.[a-z]{2,}$/.test(e)?e:null}
+// Private sign-up details, kept for prize payment only and never returned by a public route.
+export function parseRegistration(b){
+ const fullName=typeof b.fullName==='string'?b.fullName.trim().replace(/\s+/g,' '):'';
+ if(fullName.length<3||fullName.length>100||!fullName.includes(' ')||!/^[\p{L}][\p{L}' .-]*[\p{L}.]$/u.test(fullName))reject(400,'Enter your full name as it appears on your bank account (first and last name).');
+ const email=normalEmail(b.email);if(!email)reject(400,'Enter a valid email address.');
+ const phone=normalPhone(b.phone);if(!phone)reject(400,'Enter a Nigerian mobile number, for example 0803 123 4567.');
+ if(!NG_STATES.includes(b.state))reject(400,'Choose your state of residence.');
+ if(b.adult!==true)reject(400,'You must be 18 or older to join.');
+ if(b.resident!==true)reject(400,'The December league is open to residents of Nigeria.');
+ if(b.agree!==true)reject(400,'Agree to the league rules, Terms and Privacy Policy to join.');
+ return {fullName,email,phone,state:b.state};
+}
 export class LeagueError extends Error { constructor(status,message){super(message);this.status=status} }
 export const reject=(status,message)=>{throw new LeagueError(status,message)};
 export function fields(x,allowed,required=allowed){if(!x||typeof x!=='object'||Array.isArray(x)||Object.keys(x).some(k=>!allowed.includes(k))||required.some(k=>!Object.hasOwn(x,k)))reject(400,'Invalid request fields.');return x}
