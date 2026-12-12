@@ -313,3 +313,26 @@
 }
 
 .v-caution{margin:2px 0 18px;padding:12px 14px;border:1px solid rgba(202,163,99,.28);background:rgba(202,163,99,.08);border-radius:7px;color:#e3c48f;font-size:13px;line-height:1.65}.v-caution[data-level="very-high"]{border-color:rgba(216,119,110,.34);background:rgba(216,119,110,.08);color:#f0aaa2}.v-caution[hidden]{display:none}
+
+/* Mobile inbox: one pane at a time; desktop retains the two-pane layout. */
+.v-inbox-back{display:none}
+.v-message-meta span,.v-message>strong,.v-message-detail h2,.v-message-body,.v-message-detail .v-choice,.v-sender>div{overflow-wrap:anywhere;min-width:0}
+.v-message-detail h2:focus-visible{outline:2px solid var(--v-green);outline-offset:4px}
+@media(max-width:900px){
+ .inbox-workspace>.department-window{display:none}
+ .inbox-workspace{gap:0}
+ .v-inbox{grid-template-columns:minmax(0,1fr);min-height:0;overflow:visible}
+ .v-inbox-view:not(.is-reading) .v-message-detail{display:none}
+ .v-inbox-view.is-reading .v-message-list,.v-inbox-view.is-reading>.v-page-head,.v-inbox-view.is-reading>.v-tabs{display:none}
+ .v-message-list{border:0;max-height:none;min-height:0;overflow:visible;min-width:0}
+ .v-message{min-height:44px;padding:15px 16px}
+ .v-message>p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+ .v-message-detail{padding:16px;min-height:0;min-width:0}
+ .v-inbox-back{display:inline-flex;align-items:center;justify-content:flex-start;min-height:44px;margin-bottom:14px;max-width:100%;white-space:normal}
+ .v-message-detail-top{gap:8px;flex-wrap:wrap}
+ .v-message-detail h2{margin:16px 0;font-size:clamp(20px,5.5vw,24px)}
+ .v-message-body{font-size:15px;line-height:1.7}
+ .v-message-detail .v-choice,.v-message-tools .v-btn{min-height:44px;white-space:normal;max-width:100%}
+ .v-message-tools .v-btn{flex:1 1 auto}
+ .v-sender{gap:10px;margin-bottom:16px;padding-bottom:16px}
+}

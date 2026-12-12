@@ -14,6 +14,8 @@
 | Older hosts | https://startupmanager-one.vercel.app/ and GitHub Pages serve the 2.1.3 edition from `main`. They are historical. |
 | Saves and origins | Careers are stored per website origin. A career on the Vercel host does not appear on startupmanager.app. Move it with Settings, Export JSON backup, then Import JSON save on the other site. |
 
+**Pending mobile inbox remediation:** phones and narrow landscape/tablet views open a dedicated message reader, with Back to inbox and untruncated body/decision controls. Desktop retains the split inbox.
+
 ## 1. Product vision
 
 An immersive founder simulation in which business decisions change a functioning company. Players recruit and manage people, develop products, sell to customers, raise capital, negotiate, allocate resources and see consequences in their financial statements and evolving headquarters. The 3D world reflects simulation state; it is not a separate game or a static backdrop.
