@@ -80,8 +80,10 @@ export function createTelemetry(mode,{host=globalThis.location?.hostname}={}){
   const ok=mk('OK',true),off=mk('Turn off',false);
   // Playing on (any press outside the notice) also dismisses it, so it never sits over game controls.
   const outside=e=>{if(!box.contains(e.target))close()};
-  const close=()=>{localSet(NOTICE,'seen');box.remove();document.removeEventListener('pointerdown',outside,true)};
+  const close=()=>{localSet(NOTICE,'seen');box.remove();document.removeEventListener('pointerdown',outside,true);document.removeEventListener('click',outside,true)};
   document.addEventListener('pointerdown',outside,true);
+  // Keyboard and assistive technology can activate a control without a pointer event.
+  document.addEventListener('click',outside,true);
   ok.onclick=close;off.onclick=()=>{close();if(allowed()){choice='no';stop();localSet(CHOICE,choice);refreshButtons()}};
   row.append(ok,off);box.append(text,row);document.body.append(box);
  }

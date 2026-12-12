@@ -209,7 +209,7 @@
  .v-team-portrait>.v-department-icon{width:25px;height:25px;left:6px;bottom:7px}
  .v-team-portrait>.v-department-icon svg{width:20px;height:20px}
  .v-product-main{width:calc(100% - 140px)}
- .v-product-actions{margin-left:140px}
+ .v-product-actions{margin-left:140px;width:calc(100% - 140px)}
 }
 @media(max-width:700px){
  .v-candidate-grid{gap:13px}
@@ -250,7 +250,7 @@
  .v-product-main{width:calc(100% - 113px)}
  .v-product-main>p{font-size:12px}
  .v-product-metrics{gap:15px 10px}
- .v-product-actions{margin-left:0}
+ .v-product-actions{margin-left:0;width:100%}
  .v-company-monogram>.v-corporate-mark{width:58px;height:58px}
  .v-team-roster{gap:10px}
  .v-team-card{flex-direction:column;align-items:stretch}
@@ -260,6 +260,8 @@
  .v-founder-portrait .v-avatar{width:100px;height:114px}
 }
 @media(max-width:520px){
+ .v-panel-head{flex-wrap:wrap;row-gap:8px}
+ .v-button-grid .v-btn{white-space:normal;min-width:0}
  .v-candidate-grid{grid-template-columns:1fr}
  .v-candidate-art{height:180px}
  .v-candidate-art>.v-avatar{left:26px;width:156px;height:156px}

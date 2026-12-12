@@ -37,7 +37,9 @@ try{
    if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1))failures.push(name+': sideways scrolling with the notice');
    for(const b of await uncovered(page))failures.push(name+': '+b);
    for(const label of ['OK','Turn off']){const r=await notice.getByRole('button',{name:label,exact:true}).boundingBox();if(r.height<43)failures.push(name+': '+label+' button under 44 px')}
-   await page.locator('[data-action="quickStart"],[data-action="continueCareer"]').first().click({timeout:20000});
+   const start=page.locator('[data-action="quickStart"],[data-action="continueCareer"]').first();
+   if(name==='Chromium desktop')await start.press('Enter');
+   else await start.click({timeout:20000});
    await notice.waitFor({state:'detached',timeout:5000});
    await page.locator('.game-main,#world-canvas').first().waitFor({timeout:60000});
    assert.equal(await page.evaluate(()=>localStorage.getItem('sm27:gameplay-analytics:v1')),null,'dismissing is not opting out');

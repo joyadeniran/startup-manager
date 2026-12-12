@@ -77,4 +77,57 @@ await test('Imports reject prototype keys and non-saves',async()=>{
  await assert.rejects(P.importSave(file('not json')),/valid JSON/);
  await assert.rejects(P.importSave(file('{"format":"other"}')),/compatible/);
 });
+await test('Cloud sync cannot mark a newer local day as uploaded during a slow status check',async()=>{
+ // Use the same versioned module as cloud-sync.js so both read the same store.
+ const store=await import('../dist/persistence.js?v=2.2.0-beta.5');
+ const {createCloudSync,linkCareer,getLink}=await import('../dist/cloud-sync.js');
+ await store.openStore({backend:store.memoryBackend()});
+ const s=career('sync');
+ await store.replaceActive(s);
+ await linkCareer(s,1);
+ advance(s,1,{interrupt:false});
+ await store.saveActive(s,store.activeRevision());
+ const originalFetch=globalThis.fetch;
+ let remote={revision:1,careerId:s.id,day:0},first=true;
+ globalThis.location={hostname:'localhost'};
+ globalThis.addEventListener=()=>{};
+ globalThis.document=new EventTarget();
+ globalThis.fetch=async(url,options)=>{
+  if(url==='/api/player/available')return Response.json({available:true});
+  if(url==='/api/player/status'&&first){
+   first=false;
+   advance(s,1,{interrupt:false});
+   await store.saveActive(s,store.activeRevision());
+  }
+  if(url==='/api/player/save'){
+   const {state}=JSON.parse(options.body);
+   remote={revision:remote.revision+1,careerId:state.id,day:state.day};
+  }
+  return Response.json({save:remote});
+ };
+ try{
+  const sync=createCloudSync({isOnline:()=>true});
+  await sync.flush();
+  await sync.flush();
+  assert.equal(remote.day,2,'the second day must reach the cloud');
+  assert.equal((await getLink()).syncedLocalRevision,store.activeRevision());
+ }finally{
+  globalThis.fetch=originalFetch;
+  delete globalThis.location;
+  delete globalThis.addEventListener;
+  delete globalThis.document;
+ }
+});
+
+await test('Autosave reads only return committed progress',async()=>{
+ await P.openStore({backend:P.memoryBackend()});
+ const s=career('committed');
+ await P.replaceActive(s);
+ advance(s,1,{interrupt:false});
+ assert.equal(P.loadAuto().day,0);
+ await P.saveActive(s,P.activeRevision());
+ advance(s,1,{interrupt:false});
+ assert.equal(P.loadAuto().day,1);
+});
+
 console.log(JSON.stringify({passed:results.length,status:'passed'}));
