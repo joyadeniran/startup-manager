@@ -1,5 +1,6 @@
 import {buildBrief} from './superadmin-brief.js';
 import {metricsStub} from './gameplay-metrics.js';
+import {LEAGUE_INSTANCE} from './league-rules.js';
 const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers});
 const fail=(status,error)=>json({ok:false,error},status);
@@ -33,7 +34,7 @@ export async function handleSuperadmin(req,env){
   const path=url.pathname.slice('/api/superadmin/'.length),b=await body(req);
   if(path==='snapshot'||path==='mira'){
    if(path==='snapshot'?!valid(b,[]):!valid(b,['topic'])||!topics.includes(b.topic))return fail(400,'Invalid request.');
-   const metrics=metricsStub(env),league=env.LEAGUE.get(env.LEAGUE.idFromName('season-01'));
+   const metrics=metricsStub(env),league=env.LEAGUE.get(env.LEAGUE.idFromName(LEAGUE_INSTANCE));
    const [gameplay,ranked,control,season,funnel]=await Promise.all([
     safeRead(()=>metrics.fetch('https://internal.invalid/__metrics/read'),'metrics'),
     safeRead(()=>league.fetch('https://internal.invalid/__superadmin/ranked'),'stats'),

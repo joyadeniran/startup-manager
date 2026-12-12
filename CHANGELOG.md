@@ -4,6 +4,13 @@ All notable user-visible changes to Startup Manager 2027 are tracked here. Versi
 
 ## [Unreleased]
 
+### Founders League
+- The Founders League is open to everyone for the December 2026 season (closes 31 December 2026 at 23:59 Lagos time). No invitation code is needed: new founders fill in a short sign-up form (full name as on their bank account, email, Nigerian mobile number, state, 18+ and Nigeria residence, and agreement to the League Rules, Terms and Privacy Policy) and start playing straight away.
+- Sign-up details are stored privately for prize payment and are never shown publicly. One entry per email and per phone number. An organizer-only export lists them for payouts.
+- After joining, players get a recovery code to continue their run on another device. Entry is capped at 1,000 players for the season.
+- The public league table stays open to everyone.
+- New pages: League Rules, Terms and Conditions, and a new Privacy Policy (the earlier analytics detail is kept as an annex). Operator: Berth Technologies (BN 3084349).
+
 ### Analytics
 - Added a separately opt-in Google Analytics web stream for visits, career starts and gameplay action counts. Existing gameplay analytics consent does not enable Google Analytics.
 - New player funnel: see how many new players start a career, finish the tutorial, reach game day 7, 30, 90 and 365, sign in, turn on cloud save and join Founder League, and how many come back after 1, 7, 14 and 30 days. Shown in the Command Centre under "Where players drop off", with Mira naming the biggest drop-off.
