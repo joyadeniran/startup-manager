@@ -74,7 +74,7 @@ restoreButton.onclick=()=>operate(async()=>{
 $('cloud-refresh').onclick=()=>operate(async()=>{await refresh();notice('Cloud status updated.')});
 $('cloud-signout').onclick=()=>operate(async()=>{await api('signout',{});cloud=null;setPanel(false);signin.hidden=false;notice('Signed out. Your local career is still here.')});
 $('cloud-delete').onclick=()=>operate(async()=>{
- if(!await ask('Delete your cloud account?', 'This removes your cloud copy and signs you out on every device. It won’t delete saves stored in this browser. To undo a mistake before deleting, export a local copy first.', 'Delete cloud account',{deleting:true}))return;
+ if(!await ask('Delete your cloud account?', 'This removes your cloud copy, disconnects Google recovery for the league and signs you out on every device. Keep your league recovery code to resume your run. It won’t delete saves stored in this browser. To undo a mistake before deleting, export a local copy first.', 'Delete cloud account',{deleting:true}))return;
  await api('delete',{confirm:'DELETE'});cloud=null;setPanel(false);signin.hidden=false;notice('Cloud account deleted. Local saves are unchanged.');
 });
 const auto=$('cloud-auto');autoSyncEnabled().then(on=>{auto.checked=autoOn=on;buttons()});auto.onchange=()=>setAutoSync(autoOn=auto.checked).then(()=>buttons()).then(()=>notice(auto.checked?'Automatic sync is on for this device.':'Automatic sync is off. Cloud copies only change when you save here.'));

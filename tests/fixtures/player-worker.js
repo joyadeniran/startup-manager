@@ -24,9 +24,10 @@ export default {async fetch(req,env,ctx){
   const provider=new URL(await googleStart(cfg,state));
   const mock=new URL('/__test/google','http://localhost:'+new URL(cfg.origin).port);mock.search=provider.search;return mock.toString();
  },exchange:async(cfg,code,state)=>{
-  if(!/^fixture-[ab]-[a-z0-9]{4,80}$/.test(code))throw Error('Rejected fixture authorization');
+  if(!/^fixture-[abcd]-[a-z0-9]{4,80}$/.test(code))throw Error('Rejected fixture authorization');
+  if(req.headers.get('X-Fixture-Second')==='yes')code=code.replace(/^fixture-a-/,'fixture-b-');
   const {nonce}=await authParams(cfg,state),{privateKey,publicKey}=await pair;
-  const jwt=await new SignJWT({nonce,email:code.split('-')[1]==='a'?'pilot@example.test':'other@example.test',email_verified:true}).setProtectedHeader({alg:'RS256'}).setIssuer('https://accounts.google.com').setAudience(cfg.client)
+  const jwt=await new SignJWT({nonce,email:({a:'pilot@example.test',b:'other@example.test',c:'legacy@example.test',d:'another@example.test'})[code.split('-')[1]],email_verified:true}).setProtectedHeader({alg:'RS256'}).setIssuer('https://accounts.google.com').setAudience(cfg.client)
    .setSubject(code.split('-')[1]).setIssuedAt().setExpirationTime('5m').sign(privateKey);
   return verifyIdentityDetails(jwt,cfg.client,nonce,publicKey,cfg.pilotEmail);
  }});

@@ -1,1 +1,50 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="referrer" content="no-referrer"><title>Founders League · Startup Manager 2027</title><link rel="icon" href="./favicon.svg"><link rel="stylesheet" href="./league.css?v=3"><link rel="stylesheet" href="./tutorial.css?v=2"></head><body><header class="top"><a href="./index.html"><b>SM27 / STARTUP MANAGER</b></a><a href="./index.html">Offline career ↗</a></header><div style="max-width:1100px;margin:auto;padding:8px 18px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button type="button" data-analytics-preference aria-pressed="false">Gameplay analytics: off</button> <a href="./privacy.html">Privacy Policy</a> <a href="./terms.html">Terms and Conditions</a> <a href="./league-rules.html">League Rules</a></div><main id="league"><p>Connecting to the Founders League…</p></main><div id="notice" role="status" aria-live="polite"></div><dialog id="profile"></dialog><script type="module" src="./league.js?v=7"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="same-origin">
+  <meta name="theme-color" content="#071916">
+  <title>Founders League · Startup Manager 2027</title>
+<link rel="icon" href="./favicon.svg?v=2" type="image/svg+xml"><link rel="apple-touch-icon" href="./startup-180.png">
+  <meta name="description" content="Run a Lagos startup for 90 game days. Compete in the Founders League and see how much your stake is worth.">
+
+  <link rel="preload" href="./league-assets/display.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./league.css?v=3">
+  <link rel="stylesheet" href="./tutorial.css?v=2">
+  <link rel="stylesheet" href="./league-entry.css?v=2">
+</head>
+<body class="league-site">
+  <header class="league-nav">
+    <nav aria-label="Game">
+      <a class="wordmark" href="./index.html" aria-label="Startup Manager home">
+        <img src="./brand.svg" width="27" height="25" alt="">
+        Startup Manager
+      </a>
+      <a class="nav-ranks" href="#standings">Standings</a>
+      <a class="nav-resume" href="#resume">Resume<span> run</span> <span aria-hidden="true"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13 13 3M4 3H13V12"/></svg></span></a>
+    </nav>
+  </header>
+  <main id="league"><p class="connecting" role="status">Opening the league…</p></main>
+  <div id="notice" role="status" aria-live="polite"></div>
+  <footer class="league-footer">
+    <div data-league-notice></div>
+    <nav aria-label="League information">
+      <a href="./league-rules.html">League rules</a>
+      <a href="./terms.html">Terms</a>
+      <a href="./privacy.html">Privacy</a>
+      <button type="button" id="preferences">Privacy choices</button>
+      <a href="./index.html">Play solo <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13 13 3M4 3H13V12"/></svg></a>
+    </nav>
+  </footer>
+  <dialog id="privacy-choices" aria-labelledby="privacy-title">
+    <h2 id="privacy-title">Privacy choices</h2>
+    <p>Anonymous gameplay stats help us see where players get stuck. Optional Google Analytics has its own switch. Signing in never changes either choice.</p>
+    <div class="privacy-toggles"><button type="button" data-analytics-preference aria-pressed="false">Gameplay analytics off</button></div>
+    <p data-signal hidden>Your browser has asked us to keep tracking off.</p>
+    <form method="dialog"><button class="primary">Done</button></form>
+  </dialog>
+  <dialog id="profile"></dialog>
+  <script type="module" src="./league.js?v=9"></script>
+</body>
+</html>

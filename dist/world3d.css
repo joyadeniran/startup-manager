@@ -13,7 +13,7 @@
 .world-brand h1{margin:0;font-size:clamp(17px,1.8vw,25px);font-weight:800;letter-spacing:-.075em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2;color:#fff}
 .world-brand>div{min-width:0}
 .world-brand>div>span{font-size:9px;font-weight:700;color:var(--world-muted);letter-spacing:.085em;white-space:nowrap;display:block;overflow:hidden;text-overflow:ellipsis}
-.world-logo{display:flex;gap:3px;align-items:flex-end;width:32px;height:32px;flex:none;transform:skewY(-12deg)}
+.world-logo{width:32px;height:32px;object-fit:contain;flex:none}
 .world-logo i{display:block;flex:1;background:var(--world-lime);border-radius:2px;height:45%;box-shadow:0 0 15px #baf56135}
 .world-logo i:nth-child(2){height:72%}.world-logo i:nth-child(3){height:100%}
 .world-metrics{display:flex;align-items:center;justify-content:center;padding:10px 8px;gap:0}

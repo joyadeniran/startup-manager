@@ -66,6 +66,20 @@ export function createTelemetry(mode,{host=globalThis.location?.hostname}={}){
  function notice(){
   if(!DEFAULT_ON||choice!==null||!allowed()||localGet(NOTICE)==='seen'||document.querySelector('.analytics-notice'))return;
   const box=document.createElement('aside');box.className='analytics-notice';box.setAttribute('aria-label','Analytics notice');box.setAttribute('role','status');
+  // The league has a scrolling footer. Keep the first visit notice there until
+  // acknowledged, even when someone continues through the entry form.
+  const footer=mode==='ranked'&&document.querySelector('[data-league-notice]');
+  if(footer){
+   const text=document.createElement('p');
+   text.textContent='Anonymous gameplay stats help us see where players get stuck.';
+   const button=(label,action)=>{
+    const el=document.createElement('button');el.type='button';el.textContent=label;el.onclick=action;return el;
+   };
+   const dismiss=()=>{localSet(NOTICE,'seen');box.remove()};
+   box.append(text,button('Turn off',()=>{if(allowed())updateChoice();else dismiss()}),button('Got it',dismiss));
+   footer.append(box);
+   return;
+  }
   // A compact bar pinned over the top header (brand only, no buttons), on every screen size. It doesn't
   // move the page, so the title scene stays in view, and it never sits over a menu button.
   // Any press outside it also dismisses it.
