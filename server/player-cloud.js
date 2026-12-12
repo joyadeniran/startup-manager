@@ -61,8 +61,16 @@ export async function handlePlayer(req,env,{exchange=exchangeGoogle,start=google
   if((['status','download'].includes(route)&&req.method!=='GET')||(['save','signout','delete'].includes(route)&&req.method!=='POST')||['start','callback'].includes(route))return fail(405,'Method not allowed.');
   const session=await parseSession(await sessionSigningKey(cfg.key,cfg.audience,cfg.pilotEmail),readCookie(req,cookieKey(cfg,'session')));
   if(!session)return fail(401,'Sign in first.');
+  const accountId=await sha('startup-manager:cloud-sync-account:v1:'+session.id);
   const payload=req.method==='POST'?await read(req,route==='save'?MAX_SAVE:512):null;
-  const result=await call(env,session.id,route,{digest:session.digest,payload});
+  // Older cached clients cannot safely identify the intended account. Reject their writes rather than risk a disclosure.
+  const bound=req.headers.get('X-Cloud-Account');
+  if(bound&&bound!==accountId)return fail(412,'The signed-in cloud account changed. Refresh Account and review the operation again.');
+  if(route==='save'||route==='delete'){
+   if(typeof payload?.expectedAccount!=='string')return fail(428,'Update the game and reconnect your career from Account before changing cloud saves. Local careers are unchanged.');
+   if(payload.expectedAccount!==accountId)return fail(412,'The signed-in cloud account changed. Refresh Account and review the operation again.');
+  }
+  const result=await call(env,session.id,route,{digest:session.digest,accountId,payload});
   if((route==='signout'&&(result.ok||result.status===401))||(route==='delete'&&result.ok))
    return json({ok:true},200,{'Set-Cookie':cookie(cfg,'session','',0)});
   return result;
@@ -101,7 +109,7 @@ export class PlayerCloud extends DurableObject{
     sql.exec('DELETE FROM player_sessions WHERE digest=?',b.digest);return json({ok:true});
    }
    if(route==='delete'){
-    if(!hasKeys(b.payload,['confirm'])||b.payload.confirm!=='DELETE')return fail(400,'Type DELETE to confirm.');
+    if(!hasKeys(b.payload,['confirm','expectedAccount'])||b.payload.confirm!=='DELETE'||b.payload.expectedAccount!==b.accountId)return fail(400,'Type DELETE to confirm.');
     if(now-auth.issued>DELETE_WINDOW)return fail(403,'Sign in again before deleting your cloud account.');
     sql.exec('DELETE FROM cloud_career');sql.exec('DELETE FROM cloud_chunks');sql.exec('DELETE FROM player_sessions');return json({ok:true});
    }
@@ -110,13 +118,13 @@ export class PlayerCloud extends DurableObject{
    // Legacy rows hold the JSON inline; chunked rows store '' and keep the JSON in cloud_chunks.
    const stateOf=row=>row.state!==''?row.state:sql.exec('SELECT data FROM cloud_chunks ORDER BY idx').toArray().map(r=>r.data).join('');
    if(route==='status'||route==='download'){
-    const row=slot();if(!row)return json({ok:true,save:null,account:{email:auth.email||null}});
+    const row=slot();if(!row)return json({ok:true,save:null,account:{id:b.accountId,email:auth.email||null}});
     const state=JSON.parse(stateOf(row));
-    return json({ok:true,save:summarize(row,state),account:{email:auth.email||null},...(route==='download'?{state}:{})});
+    return json({ok:true,save:summarize(row,state),account:{id:b.accountId,email:auth.email||null},...(route==='download'?{state}:{})});
    }
    if(route!=='save')return fail(404,'Unknown player account action.');
    const data=b.payload;
-   if(!hasKeys(data,['state','expectedRevision'])||!Number.isSafeInteger(data.expectedRevision)||data.expectedRevision<0)return fail(400,'Invalid save request.');
+   if(!hasKeys(data,['state','expectedRevision','expectedAccount'])||data.expectedAccount!==b.accountId||!Number.isSafeInteger(data.expectedRevision)||data.expectedRevision<0)return fail(400,'Invalid save request.');
    if(data.state?.warRoom||!validate(data.state).ok||data.state.company.name.length>120||data.state.founder.name.length>120)return fail(400,'Choose a valid solo career, not a War Room practice run.');
    const revision=(slot()?.revision||0)+1;
    if(data.expectedRevision!==revision-1)return fail(409,'Another device changed this cloud save. Refresh before deciding what to keep.');
@@ -124,7 +132,7 @@ export class PlayerCloud extends DurableObject{
    // Never split a surrogate pair: a lone surrogate would be corrupted when stored as UTF-8.
    for(let i=0,idx=0;i<text.length;idx++){let end=Math.min(text.length,i+CHUNK);const c=text.charCodeAt(end-1);if(end<text.length&&c>=0xD800&&c<=0xDBFF)end--;sql.exec('INSERT INTO cloud_chunks VALUES(?,?)',idx,text.slice(i,end));i=end;}
    sql.exec('INSERT INTO cloud_career VALUES(1,?,?,?) ON CONFLICT(slot) DO UPDATE SET revision=excluded.revision,updated=excluded.updated,state=excluded.state',revision,now,'');
-   return json({ok:true,save:summarize({revision,updated:now},data.state)});
+   return json({ok:true,save:summarize({revision,updated:now},data.state),account:{id:b.accountId}});
   });
  }
 }

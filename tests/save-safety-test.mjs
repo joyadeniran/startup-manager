@@ -84,7 +84,7 @@ await test('Cloud sync cannot mark a newer local day as uploaded during a slow s
  await store.openStore({backend:store.memoryBackend()});
  const s=career('sync');
  await store.replaceActive(s);
- await linkCareer(s,1);
+ const accountId='a'.repeat(64);await linkCareer(s,1,store.activeRevision(),accountId);
  advance(s,1,{interrupt:false});
  await store.saveActive(s,store.activeRevision());
  const originalFetch=globalThis.fetch;
@@ -103,14 +103,14 @@ await test('Cloud sync cannot mark a newer local day as uploaded during a slow s
    const {state}=JSON.parse(options.body);
    remote={revision:remote.revision+1,careerId:state.id,day:state.day};
   }
-  return Response.json({save:remote});
+  return Response.json({save:remote,account:{id:accountId}});
  };
  try{
   const sync=createCloudSync({isOnline:()=>true});
   await sync.flush();
   await sync.flush();
   assert.equal(remote.day,2,'the second day must reach the cloud');
-  assert.equal((await getLink()).syncedLocalRevision,store.activeRevision());
+  assert.equal((await getLink()).syncedLocalRevision,store.activeRevision());sync.dispose();
  }finally{
   globalThis.fetch=originalFetch;
   delete globalThis.location;

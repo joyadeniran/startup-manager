@@ -8,9 +8,9 @@
 | Item | Current value |
 | --- | --- |
 | Official game | https://startupmanager.app/ (Cloudflare Worker `startup-manager-league` with static assets) |
-| Release branch | `feature/founder-league`. Cloudflare Native Builds deploys this branch automatically, so changes land through reviewed pull requests only. |
-| Deployed revision | `a82c247` (2.2.0-beta.4, PR #5, merged 11 December 2026). 2.2.0-beta.5 is a candidate until its PR is merged. |
-| `main` | Stale at `8e008f1` (2.1.3). It does not contain the Worker, accounts or ranked services. Do not audit or deploy from `main` until it is brought up to the release branch. |
+| Release branch | `main`. Cloudflare Native Builds currently deploys this branch automatically. Full browser gate and branch enforcement require owner configuration before widening rollout. |
+| Deployed revision | `c923e2e` (2.2.0-beta.5, PR #15, deployed 12 December 2026). This save-integrity patch is a candidate, not yet deployed. |
+| `main` | Production branch since PR #8. Contains the Worker, accounts and ranked services. |
 | Older hosts | https://startupmanager-one.vercel.app/ and GitHub Pages serve the 2.1.3 edition from `main`. They are historical. |
 | Saves and origins | Careers are stored per website origin. A career on the Vercel host does not appear on startupmanager.app. Move it with Settings, Export JSON backup, then Import JSON save on the other site. |
 
@@ -103,6 +103,8 @@ Dismissing an employee, discontinuing a product, taking a rescue round, winding 
 **Limits:** browsers may evict site data under storage pressure. The game requests persistent storage where supported. Safari can clear site data for sites not added to the Home Screen after about 7 days without a visit, so players should link a career to the cloud or export backups.
 
 ## 6. Offline play and cloud sync (2.2.0-beta.4)
+
+**Pending save-integrity remediation:** automatic uploads require an account-bound v2 link. Older links are never silently associated with the current account; players explicitly relink in Account. Older cached clients cannot change cloud saves without the account binding. Local careers and existing cloud rows are retained. Transient sync errors schedule retries. Conflict confirmation is tied to both displayed revisions. The current account and committed local revision must match before upload; a link-write failure is not synchronization success. Career transitions fail closed on unsaved progress. LocalStorage fallback writes require Web Locks. This is a candidate contract pending full browser/HTTP verification and staged release approval.
 
 ### 6.1 Offline play
 - `dist/sw.js` precaches every game file as one consistent version (operator consoles excluded) and serves them cache-first. Requests under `/api/` always go to the network and are never cached.
