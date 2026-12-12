@@ -9,6 +9,7 @@ function run(command,args,env=process.env){const r=spawnSync(command,args,{stdio
 // Browser-enabled gates (CI sets PLAYER_BROWSER=1) also run the game's real-browser acceptance suite (F11).
 if(!process.argv.includes('--http-only')&&process.env.PLAYER_BROWSER==='1')run(npm,['run','test:browser']);
 if(!process.argv.includes('--http-only'))for(const test of ['test','audit','test:3d','test:scene-status','test:advisor','test:league','test:mira','test:tutorial','test:ui-hotfix','test:analytics','test:superadmin','test:player-auth','test:engine-safety','test:equity','test:save-safety','check:offline'])run(npm,['run',test]);
+if(!process.argv.includes('--http-only'))for(const test of ['save-integrity-regression','cloud-account-guard-test','save-transition-test'])run(process.execPath,['tests/'+test+'.mjs']);
 // Real isolated local Worker/SQLite, not the production account. Test credentials are random and disposable.
 const probe=createServer();await new Promise((resolve,reject)=>{probe.once('error',reject);probe.listen(0,'127.0.0.1',resolve)});const port=String(probe.address().port);await new Promise(resolve=>probe.close(resolve));
 const dir=mkdtempSync(join(tmpdir(),'sm27-release-')),secret=randomBytes(32).toString('hex'),superSecret=randomBytes(32).toString('hex'),url='http://127.0.0.1:'+port;

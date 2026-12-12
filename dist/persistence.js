@@ -42,6 +42,10 @@ function idbBackend(){
     async readSlot(id){return tx(['slots'],'readonly',t=>get(t,'slots',id))},
     async getMeta(k){return tx(['meta'],'readonly',t=>get(t,'meta',k))},
     async setMeta(k,v){return tx(['meta'],'readwrite',t=>{t.objectStore('meta').put(v,k)})},
+    async compareMeta(k,expected,value){return tx(['meta'],'readwrite',async t=>{
+     const current=await get(t,'meta',k);if(JSON.stringify(current??null)!==JSON.stringify(expected??null))return false;
+     t.objectStore('meta').put(value,k);return true;
+    })},
     // ops: run against current active + index inside ONE readwrite transaction.
     async apply(plan){return tx(['active','slots','index'],'readwrite',async t=>{
      const active=await get(t,'active','career'),index=await get(t,'index','slots')||[];
@@ -63,17 +67,28 @@ export function storageBackend(storage,kind='localStorage'){
  const write=(k,v)=>storage.setItem(PREFIX+k,typeof v==='string'?v:JSON.stringify(v));
  const remove=k=>{try{storage.removeItem(PREFIX+k)}catch{}};
  const slotsArray=()=>{const v=read('slots');return Array.isArray(v)?v:[]};
+ const guarded=fn=>{
+  if(kind!=='localStorage')return fn();
+  if(!globalThis.navigator?.locks?.request)throw Error('Browser storage cannot safely coordinate writes. Export your career or use a browser with IndexedDB.');
+  return navigator.locks.request(PREFIX+'storage-write',{mode:'exclusive'},fn);
+ };
+ const readActive=()=>{const text=raw('autosave');if(text==null)return null;let env;try{env=JSON.parse(text)}catch{return {json:text,revision:0,careerId:null,savedAt:null,corrupt:true}}
+  if(!env||typeof env!=='object')return {json:text,revision:0,careerId:null,savedAt:null,corrupt:true};
+  return {json:JSON.stringify(env.state??null),revision:Number.isInteger(env.revision)?env.revision:1,careerId:env.careerId||env.state?.id||null,savedAt:env.savedAt||null}};
+ const readIndex=()=>slotsArray().filter(s=>s&&typeof s==='object'&&typeof s.id==='string').map(({state,...m})=>({kind:'manual',...m}));
  return {
   kind,
-  async readActive(){const text=raw('autosave');if(text==null)return null;let env;try{env=JSON.parse(text)}catch{return {json:text,revision:0,careerId:null,savedAt:null,corrupt:true}}
-   if(!env||typeof env!=='object')return {json:text,revision:0,careerId:null,savedAt:null,corrupt:true};
-   return {json:JSON.stringify(env.state??null),revision:Number.isInteger(env.revision)?env.revision:1,careerId:env.careerId||env.state?.id||null,savedAt:env.savedAt||null}},
-  async readIndex(){return slotsArray().filter(s=>s&&typeof s==='object'&&typeof s.id==='string').map(({state,...m})=>({kind:'manual',...m}))},
+  async readActive(){return readActive()},
+  async readIndex(){return readIndex()},
   async readSlot(id){const s=slotsArray().find(x=>x?.id===id);return s?(s.rawState?s.state:JSON.stringify(s.state)):undefined},
-  async getMeta(k){return read('meta:'+k)??undefined},
-  async setMeta(k,v){write('meta:'+k,v)},
-  async apply(plan){
-   const active=await this.readActive(),index=await this.readIndex();
+  async getMeta(k){const raw=storage.getItem(PREFIX+'meta:'+k);return raw==null?undefined:JSON.parse(raw)},
+  async setMeta(k,v){return guarded(()=>write('meta:'+k,v))},
+  async compareMeta(k,expected,value){return guarded(()=>{
+   const raw=storage.getItem(PREFIX+'meta:'+k),current=raw==null?null:JSON.parse(raw);
+   if(JSON.stringify(current??null)!==JSON.stringify(expected??null))return false;write('meta:'+k,value);return true;
+  })},
+  async apply(plan){return guarded(()=>{
+   const active=readActive(),index=readIndex();
    const result=plan({active,index});if(!result||result.abort)return result;
    const list=slotsArray().filter(s=>s&&typeof s==='object'&&typeof s.id==='string');
    const before=raw('slots');
@@ -84,7 +99,7 @@ export function storageBackend(storage,kind='localStorage'){
     if(result.active)write('autosave',{version:SAVE_FORMAT,savedAt:result.active.savedAt,revision:result.active.revision,careerId:result.active.careerId,tabId,state:JSON.parse(result.active.json)});
    }catch(e){if(before==null)remove('slots');else try{storage.setItem(PREFIX+'slots',before)}catch{}throw e}
    return result;
-  }
+  })}
  };
 }
 export function memoryBackend(){const m=new Map();return storageBackend({getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k),get size(){return m.size}},'memory')}
@@ -100,7 +115,8 @@ async function migrateLegacy(db){
  const ls=storageBackend(localStorage);
  const active=await ls.readActive(),index=await ls.readIndex();
  const putSlots=[];for(const m of index){const json=await ls.readSlot(m.id);if(json)putSlots.push([m.id,json])}
- await db.apply(()=>({active:active?{...active,revision:1}:null,index,putSlots}));
+ const migrated=await db.apply(({active:current,index:currentIndex})=>current||currentIndex.length?{abort:true}:{active:active?{...active,revision:1}:null,index,putSlots});
+ if(migrated?.abort)return; // Never replace a migration or newer career committed by another tab.
  const check=await db.readActive(),checkIndex=await db.readIndex()||[];
  if((active&&check?.json!==active.json)||checkIndex.length!==index.length)throw Error('Save migration could not be verified.');
  try{localStorage.removeItem(PREFIX+'autosave');localStorage.removeItem(PREFIX+'slots')}catch{}
@@ -119,7 +135,7 @@ export async function openStore(options={}){
   if(options.backend)backend=options.backend;
   else{
    try{if(typeof indexedDB==='undefined')throw Error('no indexedDB');backend=await idbBackend();await migrateLegacy(backend)}
-   catch(e){console.warn('IndexedDB unavailable; using browser storage fallback.',e);backend=typeof localStorage!=='undefined'?storageBackend(localStorage):memoryBackend()}
+   catch(e){console.warn('IndexedDB unavailable; using browser storage fallback.',e);backend=typeof localStorage!=='undefined'?storageBackend(localStorage):{...memoryBackend(),kind:'unavailable',async apply(){throw Error('Durable browser storage is unavailable')},async setMeta(){throw Error('Durable browser storage is unavailable')},async compareMeta(){return false}}}
    // Ask the browser not to evict saves under storage pressure. A refusal changes nothing.
    try{navigator.storage?.persist?.().catch(()=>{})}catch{}
   }
@@ -141,6 +157,11 @@ export async function refreshActive(){parseActive(await backend.readActive());co
 
 // ---------- Reads ----------
 export function loadAuto(){return clone(cache.active)}
+// Fresh committed state/revision pair, without mutating the UI's cached revision or in-memory game.
+export async function readCommitted(){const record=await backend.readActive();let state=null;
+ if(record?.json)try{const parsed=JSON.parse(record.json);if(parsed&&typeof parsed==='object'&&parsed.company)state=parsed}catch{}
+ return {state,revision:record?.revision||0,careerId:record?.careerId||null,savedAt:record?.savedAt||null};
+}
 export function activeRevision(){return cache.revision}
 export function activeSavedAt(){return cache.savedAt}
 export function damagedActive(){return cache.damaged?{...cache.damaged}:null}
@@ -170,10 +191,11 @@ export async function saveActive(state,baseRevision){
 }
 // Make `state` the active career. The stored active career is archived first as an automatic backup,
 // in the same transaction, unless it is identical. If that is impossible, nothing changes.
-export async function replaceActive(state,archiveName='Automatic backup'){
+export async function replaceActive(state,archiveName='Automatic backup',{expectedRevision}={}){
  const json=JSON.stringify(state);
  try{
   const result=await backend.apply(({active,index})=>{
+   if(expectedRevision!==undefined&&(active?.revision||0)!==expectedRevision)return {abort:true,code:'conflict'};
    const putSlots=[];let nextIndex=index.slice();let backup=null;
    if(active&&active.json&&active.json!==json){
     let prior;try{prior=JSON.parse(active.json)}catch{prior=null}
@@ -184,6 +206,7 @@ export async function replaceActive(state,archiveName='Automatic backup'){
    const deleteSlots=trimBackups(nextIndex,putSlots.map(p=>p[0]));nextIndex=nextIndex.filter(s=>!deleteSlots.includes(s.id));
    return {active:{json,revision:(active?.revision||0)+1,careerId:state.id,savedAt:now()},index:nextIndex,putSlots,deleteSlots,backup};
   });
+  if(result?.abort){noteWrite(false,'conflict');return {ok:false,code:'conflict'}}
   parseActive(result.active);cache.slots=result.index;
   noteWrite(true);broadcast('active',{day:state.day,company:state.company.name,replaced:true});
   return {ok:true,revision:cache.revision,backup:result.backup};
@@ -211,8 +234,9 @@ export async function deleteSlot(id){
   return {ok:!cache.slots.some(s=>s.id===id)};
  }catch(e){return {ok:false,code:'error',error:reason(e)}}
 }
-export async function getMeta(key){try{return await backend.getMeta(key)}catch{return undefined}}
-export async function setMeta(key,value){try{await backend.setMeta(key,value);return true}catch{return false}}
+export async function getMeta(key,{strict=false}={}){try{return await backend.getMeta(key)}catch(e){if(strict)throw e;return undefined}}
+export async function setMeta(key,value){try{await backend.setMeta(key,value);broadcast('meta',{key});return true}catch{return false}}
+export async function compareMeta(key,expected,value){try{const ok=await backend.compareMeta(key,expected,value);if(ok)broadcast('meta',{key});return ok}catch{return false}}
 
 // Small preferences stay in localStorage (synchronous, tiny).
 export function readStorage(key,fallback=null){try{const v=localStorage.getItem(PREFIX+key);return v?JSON.parse(v):fallback}catch{return fallback}}
