@@ -2,7 +2,7 @@
 // Strategy: precache the whole game as one consistent version and serve it cache-first, so the game opens
 // and solo careers play without a connection. API calls (/api/...) always go to the network and are never
 // cached. A new version installs in the background and activates the next time no game tab is open.
-const VERSION='11ad107ea3ffbd89';
+const VERSION='c4d6744901ed4f29';
 const ASSETS=["./","./account.css","./account.html","./account.js","./analytics-events.js","./analytics.js","./app.js","./audio.js","./brand.svg","./characters.js","./cloud-career.js","./cloud-entry.js","./cloud-sync.js","./data.js","./engine.js","./favicon.svg","./google-analytics.js","./index.html","./league-assets/cup.svg","./league-assets/display.woff2","./league-assets/sans.woff2","./league-entry.css","./league-entry.js","./league-rules.html","./league.css","./league.html","./league.js","./manifest.webmanifest","./onboarding.js","./persistence.js","./privacy.html","./scene-status.js","./scenes.css","./scenes.js","./startup-180.png","./startup-192.png","./startup-512.png","./styles.css","./terms.html","./tutorial.css","./tutorial.js","./vendor/three.min.js","./views.css","./views.js","./world-state.js","./world3d-core.js","./world3d.css","./world3d.js"];
 const CACHE='sm27-'+VERSION;
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS.map(u=>new Request(u,{cache:'reload'})))))});

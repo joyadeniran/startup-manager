@@ -1,5 +1,5 @@
 {
   "framework": null,
-  "buildCommand": null,
-  "outputDirectory": "dist"
+  "buildCommand": "node scripts/build-offline.mjs --site",
+  "outputDirectory": "artifacts/league-site"
 }

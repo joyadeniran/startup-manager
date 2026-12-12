@@ -2,7 +2,7 @@
 
 Guest play, existing browser saves and analytics choices are unchanged. Players can enter the league with Google or email. Google fills the verified contact email and links recovery only when the player confirms registration. Returning players can choose **Resume** and **Continue with Google**. For a pre-existing or email entry, open the run on the original device or resume with its private code, then choose **Link Google** and confirm using the registered email. Email alone cannot claim a run. Keep the original code as a backup.
 
-The league stores a separate opaque recovery reference per account and season. A Google recovery session requires an active player session. Deleting the cloud account removes Google recovery and leaves the official run and its code intact. Linking does not upload or restore a solo career.
+The league stores a separate opaque recovery reference per account and season. League sessions have a dedicated signed cookie and session limit. Signing into the league with a different Google account cannot change solo cloud sync. Sign out of the league to end that league session. Deleting the cloud account removes Google recovery and leaves the official run and its code intact. Linking does not upload or restore a solo career.
 
 On the configured game origin, the title screen and Management expose **Sign in / Cloud saves**. After an accepted meaningful solo-career move, a dismissible prompt offers **Save my career across devices**. This rollout does not activate the separately staged playtest or analytics changes.
 

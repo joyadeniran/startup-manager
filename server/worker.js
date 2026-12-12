@@ -1,4 +1,4 @@
-import {handlePlayer,PlayerCloud,leaguePlayer} from './player-cloud.js';
+import {handlePlayer,PlayerCloud,leaguePlayer,endLeagueSession} from './player-cloud.js';
 export {PlayerCloud};
 import * as cf from 'cloudflare:workers';
 const {DurableObject}=cf;
@@ -86,7 +86,13 @@ export class FounderLeague extends DurableObject {
   if(!path.startsWith('admin/'))this.openSeason();
   if(path==='season'&&method==='GET')return json({ok:true,season:publicSeason(this.season(),Date.now())});
   if(path==='leaderboard'&&method==='GET')return json(this.list(Date.now()));
-  if(path==='logout'&&method==='POST'){sameOrigin(req);return json({ok:true},200,{'Set-Cookie':session(req,'',0)})}
+  if(path==='logout'&&method==='POST'){
+   sameOrigin(req);
+   const response=json({ok:true},200,{'Set-Cookie':session(req,'',0)});
+   const clear=await endLeagueSession(req,this.env);
+   if(clear)response.headers.append('Set-Cookie',clear);
+   return response;
+  }
   if(path.startsWith('admin/')){
    if(method!=='POST')reject(405,'Use POST.');await admin(req,this.env);const b=await body(req);
    if(path==='admin/configure'){

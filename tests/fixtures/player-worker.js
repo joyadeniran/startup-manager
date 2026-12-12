@@ -9,6 +9,14 @@ const pair=generateKeyPair('RS256');
 let rotatedKey;
 export default {async fetch(req,env,ctx){
  const u=new URL(req.url);
+ // Give independent test clients separate local rate-limit buckets. The same
+ // production request limit applies to every simulated client.
+ const client=['recovery','webkit','chromium'].indexOf(req.headers.get('X-Fixture-Client'));
+ if(client>=0&&u.hostname==='127.0.0.1'&&env.PLAYER_TEST_FIXTURE==='local-only'){
+  const headers=new Headers(req.headers);
+  headers.set('CF-Connecting-IP','192.0.2.'+(client+1));
+  req=new Request(req,{headers});
+ }
  if(u.hostname==='localhost'&&u.pathname==='/__test/google'&&env.PLAYER_TEST_FIXTURE==='local-only'){
   const origin=env.PLAYER_ACCOUNTS_ORIGIN,state=u.searchParams.get('state');
   if(!/^http:\/\/127\.0\.0\.1:\d+$/.test(origin)||!(/^[a-f0-9]{64}$/).test(state||''))return new Response(null,{status:400});

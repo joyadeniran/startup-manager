@@ -176,7 +176,7 @@ export async function playerAccount(){
  };
  try{
   if(!(await read('available'))?.publicEntry)return null;
-  const session=await read('status').catch(()=>null);
+  const session=await read('league-status').catch(()=>null);
   return {available:true,email:session?.account?.email};
  }catch{return null}
 }

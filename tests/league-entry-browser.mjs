@@ -10,7 +10,7 @@ for(const engine of engines){
  const browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox']}:{});
  const errors=[],requests=[];
  try{
-  const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,reducedMotion:'reduce'});
+  const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,reducedMotion:'reduce',extraHTTPHeaders:{'X-Fixture-Client':engine.name()}});
   page.setDefaultTimeout(12000);
   const loc=s=>page.locator(s),click=s=>loc(s).click(),field=name=>loc('[name="'+name+'"]');
   page.on('pageerror',err=>errors.push(err.message));
@@ -19,6 +19,19 @@ for(const engine of engines){
   // standings still use the real local Worker and its SQLite tables.
   let status='open';
   await page.route('**/api/league/season',r=>r.fulfill({json:{ok:true,season:{...OPEN_SEASON,status}}}));
+  const shared=engine===chromium;
+  if(shared){
+   await page.goto(base+'/account.html');
+   await page.getByRole('button',{name:'Continue with Google'}).click({noWaitAfter:true});
+   await page.getByText('Signed in.',{exact:false}).waitFor();
+  }
+  const checkSolo=async()=>{
+   if(!shared)return;
+   const status=await page.request.get(base+'/api/player/status');
+   assert.equal((await status.json()).account.email,'pilot@example.test');
+  };
+  await checkSolo();
+  requests.length=0; // Only measure the public league navigation below.
   await page.goto(url);
   await loc('#enter').waitFor();
   await page.evaluate(()=>document.fonts.ready);
@@ -83,6 +96,7 @@ for(const engine of engines){
    await click('[data-link-google] button');await click('#confirm-link');
   }
   await loc('.run-tools small').waitFor();
+  await checkSolo();
   await click('[data-logout]');await loc('#enter').waitFor();
   await click('.nav-resume');await click('#google-resume button');
   assert.equal(await loc('.career-head h1').textContent(),'Lagoon Labs');
@@ -96,6 +110,7 @@ for(const engine of engines){
   status='closed';await click('[data-logout]');await loc('.kickoff').waitFor();
   assert.equal(await loc('#enter').count(),0);
   await click('.nav-resume');await loc('#resume').waitFor();
+  await checkSolo();
   assert.deepEqual(errors,[]);
   console.log('PASS '+engine.name()+': 10 layouts, scrolling footer, separate standings, manual setup, Google fixture, validation, one join, recovery and closed season');
  }finally{await browser.close()}
