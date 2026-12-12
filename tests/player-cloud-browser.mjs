@@ -33,7 +33,7 @@ try{
  await p.getByRole('heading',{name:'Save this career to the cloud?'}).waitFor();
  assert.equal(await p.locator('#cloud-delete-confirm').isVisible(),false,'saving never asks to type DELETE');
  await p.getByRole('button',{name:'Save cloud copy',exact:true}).click();
- await p.getByText('Cloud copy saved.',{exact:false}).waitFor();
+ try{await p.getByText('Cloud copy saved.',{exact:false}).waitFor({timeout:12000})}catch(e){throw Error('First cloud save status: '+await p.locator('#cloud-status').textContent({timeout:1500}).catch(()=>null),{cause:e})}
  await p.getByRole('button',{name:'Save my career to the cloud'}).click();
  await p.getByRole('heading',{name:'Replace your cloud copy?'}).waitFor();
  assert.equal(await p.locator('#cloud-delete-confirm').isVisible(),false,'replacing the cloud copy never asks to type DELETE');
