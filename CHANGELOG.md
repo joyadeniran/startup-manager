@@ -4,6 +4,9 @@ All notable user-visible changes to Startup Manager 2027 are tracked here. Versi
 
 ## [Unreleased]
 
+### Deal Day presentation (pilot candidate)
+- Enterprise, investment, partnership and acquisition meetings have distinct tactic labels and contextual wording, including individual strategic partner introductions and clear financial terms. This is a display-only change: the December engine, action contract, random sequence, score, deadlines and existing runs are unchanged.
+
 ### Founders League
 - Your league run now plays in the full game: the same 3D headquarters, every department screen, Deal Day, rivals, the market wire, the calendar, trophies and Mira. Time can move by a day, a week, a month or to the next event, and decisions can be put off for seven days, exactly as in solo play.
 - Every solo move works in the league: scouting, assignments, promises and renewals, product launches and retirements, campaigns, budgets, compliance, research, press, partnerships, acquisitions, expansion, dividends, rescue rounds and winding down. Saves, imports, War Room and new careers stay solo-only.
