@@ -14,7 +14,7 @@ const utcDay=()=>new Date().toISOString().slice(0,10);
 const randomId=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
 
 // Player funnel: one anonymous browser ID plus fixed milestones, sent once per milestone and once per day.
-// Shared by the game, Founder League and the account page through localStorage (same origin).
+// Shared by the game, Founders League and the account page through localStorage (same origin).
 export function createFunnel({host=globalThis.location?.hostname,allowed=()=>analyticsAllowed(localGet(CHOICE),globalThis.navigator)&&!privacySignal()}={}){
  const enabledHost=ANALYTICS_HOSTS.includes(host);let pending=new Set(),inflight=false;
  const read=()=>{try{const v=JSON.parse(localGet(FUNNEL)||'null');if(v&&typeof v.id==='string'&&/^[a-f0-9]{32}$/.test(v.id)&&Array.isArray(v.reached))return v}catch{}return null};

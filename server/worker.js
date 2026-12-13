@@ -102,7 +102,7 @@ export class FounderLeague extends DurableObject {
    if(path==='admin/configure'){
     fields(b,['startsAt','endsAt','seed']);
     if(!Number.isSafeInteger(b.startsAt)||!Number.isSafeInteger(b.endsAt)||b.endsAt<=b.startsAt||b.endsAt<=Date.now()||b.endsAt-b.startsAt>30*86400000||!Number.isSafeInteger(b.seed)||b.seed<0||b.seed>2147483647)reject(400,'Invalid dates or seed (max 30-day season).');
-    const s={id:'season-01',name:'Founder League · Season 01',startsAt:b.startsAt,endsAt:b.endsAt,seed:b.seed,rulesVersion:VERSION,finalized:false};
+    const s={id:'season-01',name:'Founders League · Season 01',startsAt:b.startsAt,endsAt:b.endsAt,seed:b.seed,rulesVersion:VERSION,finalized:false};
     this.ctx.storage.transactionSync(()=>{const prior=this.season();if(prior&&!(prior.autoOpened&&this.first('SELECT COUNT(*) AS n FROM entries').n===0))reject(409,'Season rules are already locked.');this.sql.exec('INSERT OR REPLACE INTO season VALUES(1,?)',JSON.stringify(s))});return json({ok:true,season:publicSeason(s,Date.now())},201)
    }
    if(path==='admin/registrations'){

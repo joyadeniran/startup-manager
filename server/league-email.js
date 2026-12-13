@@ -12,7 +12,7 @@ export function emailSettings(env){
 }
 export async function sendLeagueEmail(env,kind){
  const {from,to,url}=emailSettings(env);
- const subject=kind==='test'?'Startup Manager — email connection test':'Founders League — invitation issued';
+ const subject=kind==='test'?'Startup Manager · email connection test':'Founders League · invitation issued';
  const text=kind==='test'?'Mira here. Your Startup Manager email connection has accepted a test message. Game: '+url:'Mira here. A new official Founders League invitation was created. Use the organizer console to share its private code directly with the intended participant. Game: '+url;
  try{const r=await env.EMAIL.send({from,to,subject,text});return {accepted:true,messageId:r?.messageId||null}}
  catch{reject(502,'Email provider did not accept the message. Check verified addresses and sending configuration.')}
