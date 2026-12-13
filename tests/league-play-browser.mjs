@@ -16,11 +16,11 @@ const join=async(ctx,tag)=>{
 };
 const open=async(ctx,hash='')=>{const p=await ctx.newPage();p.setDefaultTimeout(15000);p.on('pageerror',x=>errors.push(x.message));p.on('console',m=>{if(m.type()==='error'&&!/net::|Failed to load resource|accounts\.google/.test(m.text()))errors.push(m.text())});
  p.on('response',async r=>{if(!r.url().includes('/api/league/actions'))return;let j={};try{j=await r.json()}catch{}moves.push({type:r.request().postDataJSON()?.type,status:r.status(),error:j.error})});
- await p.goto(base+'/league-play.html'+hash);await p.waitForFunction(()=>document.documentElement.dataset.booted==='true');return p};
+ await p.goto(base+'/league-play.html'+hash,{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>document.documentElement.dataset.booted==='true');return p};
 const state=async ctx=>(await (await ctx.request.get(base+'/api/league/state')).json());
 try{
  // 1. Full parity: the same screens and moves as solo play.
- const ctx=await browser.newContext({viewport:{width:1440,height:900}});await join(ctx,'Parity');
+ const ctx=await browser.newContext({viewport:{width:1440,height:900},serviceWorkers:'block'});await join(ctx,'Parity');
  const page=await open(ctx);
  const idle=()=>page.waitForFunction(()=>!document.body.classList.contains('ranked-busy'));
  const go=async h=>{await page.evaluate(h=>{location.hash=h},h);await page.waitForFunction(h=>document.querySelector('.nav-item.active')?.dataset.page===h||h==='home',h)};
@@ -45,7 +45,7 @@ try{
  await go('sales');await modal('lead');await click('#modal-root [data-action="advanceLead"]');
  await go('inbox');await click('[data-action="requestAdvice"]');
  // Reading never spends a move; it is remembered on this device only.
- const before=(await state(ctx)).revision;await page.reload();await page.waitForFunction(()=>document.documentElement.dataset.booted==='true');
+ const before=(await state(ctx)).revision;await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>document.documentElement.dataset.booted==='true');
  assert.equal((await state(ctx)).revision,before);
  // Deal Day: the cinematic negotiation, played round by round on the server.
  await go('sales');await modal('lead');await click('#modal-root [data-action="beginDeal"]');
@@ -70,7 +70,7 @@ try{
  await other.locator('[data-action="infrastructure"]').first().click();await other.waitForFunction(()=>/Infrastructure/.test(document.querySelector('#toast-root')?.innerText||''));
  await other.close();
  // 3. A dropped response keeps the exact move; retrying can never apply it twice.
- await page.reload();await page.waitForFunction(()=>document.documentElement.dataset.booted==='true');await page.evaluate(()=>{location.hash='operations'});
+ await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>document.documentElement.dataset.booted==='true');await page.evaluate(()=>{location.hash='operations'});
  const r0=(await state(ctx)).revision;let drop=true;
  await page.route('**/api/league/actions',async r=>{if(drop){drop=false;await r.fetch();await r.abort('connectionreset');return}await r.continue()});
  await page.locator('[data-action="compliance"]').first().click();await page.locator('#modal-root [data-action="rankedRetry"]').waitFor();
@@ -78,11 +78,11 @@ try{
  assert.equal((await state(ctx)).revision,r0+1);
  await ctx.close();
  // 4. Phone layout, standings and a signed-out visit.
- const phone=await browser.newContext({...devices['iPhone 13']});await join(phone,'Phone');
+ const phone=await browser.newContext({...devices['iPhone 13'],serviceWorkers:'block'});await join(phone,'Phone');
  const mp=await open(phone,'#standings');await mp.locator('.v-league-table').first().waitFor();
  assert.ok(await mp.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
- await mp.goto(base+'/league-play.html#settings');await mp.locator('[data-action="rankedLogout"]').click();await mp.waitForURL(/league\.html/);
- await mp.goto(base+'/league-play.html');await mp.waitForURL(/league\.html#resume/);
+ await mp.goto(base+'/league-play.html?v=1#settings',{waitUntil:'domcontentloaded'});await mp.waitForFunction(()=>document.documentElement.dataset.booted==='true');await mp.locator('[data-action="rankedLogout"]').click();await mp.waitForURL(/league\.html/);
+ await mp.goto(base+'/league-play.html',{waitUntil:'commit'});await mp.waitForURL(/league\.html#resume/);
  await phone.close();
  assert.deepEqual(errors,[]);
  console.log('PASS ranked play in the full game: 23 screens, every department move, Deal Day, time steps, reads stay local, stale tab, no double-apply on retry, phone standings, sign-out redirect');
