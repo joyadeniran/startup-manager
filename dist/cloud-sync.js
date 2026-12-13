@@ -3,7 +3,7 @@
 // linked this career to the cloud (by saving or loading it there once), the latest local save is uploaded
 // whenever the device is online. The server revision is an optimistic lock, so a cloud copy changed on
 // another device is never overwritten: both copies are shown and the player chooses (the other is kept).
-// War Room practice careers and ranked Founder League runs are never synced here.
+// War Room practice careers and ranked Founders League runs are never synced here.
 import {getMeta,setMeta,activeRevision,loadAuto} from './persistence.js?v=2.2.0-beta.5';
 
 const LINK='cloudLink',PREF='cloudAutoSync';

@@ -8,7 +8,7 @@ import {collectAnalytics,collectFunnel} from './analytics.js';
 import {handleSuperadmin} from './superadmin.js';
 import {METRICS_OBJECT,metricsStub,handleMetrics} from './gameplay-metrics.js';
 import {emailSettings,sendLeagueEmail} from './league-email.js';
-import {VERSION,HORIZON,CAPACITY,MAX_ACTIONS,LEAGUE_INSTANCE,OPEN_SEASON,TERMS_VERSION,LeagueError,reject,fields,label,newCareer,publicMetrics,parseAction,executeAction,rankRows,parseRegistration} from './league-rules.js';
+import {VERSION,HORIZON,CAPACITY,MAX_ACTIONS,LEAGUE_INSTANCE,OPEN_SEASON,TERMS_VERSION,LeagueError,reject,fields,label,newCareer,publicMetrics,parseAction,executeAction,rankRows,parseRegistration,stateStatus} from './league-rules.js';
 
 const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
 const json=(data,status=200,extra={})=>new Response(JSON.stringify(data),{status,headers:{...headers,...extra}});
@@ -44,6 +44,10 @@ export class FounderLeague extends DurableObject {
   this.sql.exec('CREATE TABLE IF NOT EXISTS google_links (entry_id TEXT PRIMARY KEY, account_hash TEXT NOT NULL UNIQUE)');
   // Private sign-up details for prize payment. Never returned by a public route.
   this.sql.exec('CREATE TABLE IF NOT EXISTS registrations (entry_id TEXT PRIMARY KEY, full_name TEXT NOT NULL, email TEXT NOT NULL UNIQUE, phone TEXT NOT NULL UNIQUE, state TEXT NOT NULL, terms_version TEXT NOT NULL, agreed_at INTEGER NOT NULL)');
+  // Repair (Dec 2026): earlier builds let a temporary cash crisis froze a run as eliminated.
+  // The published rules only eliminate a shut-down company or one that ends day 90 below zero.
+  this.ctx.storage.transactionSync(()=>{if(JSON.parse(this.first('SELECT config FROM season WHERE id=1')?.config||'{}').finalized)return;
+   for(const e of this.sql.exec("SELECT id,state FROM entries WHERE status='eliminated'").toArray()){let s;try{s=JSON.parse(e.state)}catch{continue}if(stateStatus(s)==='active')this.sql.exec("UPDATE entries SET status='active' WHERE id=?",e.id)}});
  }
  reserveEmail(kind,inTransaction=false){const reserve=()=>{const now=Date.now(),last=this.first('SELECT MAX(created_at) AS last FROM email_attempts').last||0;if(now-last<60000)reject(429,'Wait one minute between organizer emails.');if(this.first('SELECT COUNT(*) AS n FROM email_attempts WHERE created_at>?',now-86400000).n>=20)reject(429,'Daily organizer email limit reached.');this.sql.exec('INSERT INTO email_attempts(kind,created_at) VALUES(?,?)',kind,now)};return inTransaction?reserve():this.ctx.storage.transactionSync(reserve)}
  rankedStats(){const entries=this.sql.exec('SELECT status, COUNT(*) AS count FROM entries GROUP BY status').toArray(),invites=this.first('SELECT COUNT(*) AS n FROM invitations').n,used=this.first('SELECT COUNT(*) AS n FROM invitations WHERE entry_id IS NOT NULL').n,actions=this.first('SELECT COUNT(*) AS n FROM actions').n,active24h=this.first('SELECT COUNT(DISTINCT entry_id) AS n FROM actions WHERE created_at>?',Date.now()-86400000).n,registrations=this.first('SELECT COUNT(*) AS n FROM registrations').n;return {invites,used,entries,actions,active24h,registrations,asOf:Date.now()};}
@@ -98,7 +102,7 @@ export class FounderLeague extends DurableObject {
    if(path==='admin/configure'){
     fields(b,['startsAt','endsAt','seed']);
     if(!Number.isSafeInteger(b.startsAt)||!Number.isSafeInteger(b.endsAt)||b.endsAt<=b.startsAt||b.endsAt<=Date.now()||b.endsAt-b.startsAt>30*86400000||!Number.isSafeInteger(b.seed)||b.seed<0||b.seed>2147483647)reject(400,'Invalid dates or seed (max 30-day season).');
-    const s={id:'season-01',name:'Founder League · Season 01',startsAt:b.startsAt,endsAt:b.endsAt,seed:b.seed,rulesVersion:VERSION,finalized:false};
+    const s={id:'season-01',name:'Founders League · Season 01',startsAt:b.startsAt,endsAt:b.endsAt,seed:b.seed,rulesVersion:VERSION,finalized:false};
     this.ctx.storage.transactionSync(()=>{const prior=this.season();if(prior&&!(prior.autoOpened&&this.first('SELECT COUNT(*) AS n FROM entries').n===0))reject(409,'Season rules are already locked.');this.sql.exec('INSERT OR REPLACE INTO season VALUES(1,?)',JSON.stringify(s))});return json({ok:true,season:publicSeason(s,Date.now())},201)
    }
    if(path==='admin/registrations'){

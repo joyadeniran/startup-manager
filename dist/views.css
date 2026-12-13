@@ -336,3 +336,14 @@
  .v-message-tools .v-btn{flex:1 1 auto}
  .v-sender{gap:10px;margin-bottom:16px;padding-bottom:16px}
 }
+/* Founders League (ranked) inside the full game */
+.v-link-btn{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:2px}
+.v-link-btn small{color:var(--v-muted,#8fa38a);font-size:12px}
+.v-link-btn:focus-visible{outline:2px solid var(--v-green);outline-offset:3px;border-radius:4px}
+.v-link-btn:hover strong{text-decoration:underline}
+.v-league-table td:nth-child(n+3){white-space:nowrap}
+body.ranked-busy{cursor:progress}
+body.ranked-busy [data-action="advance"],body.ranked-busy .tactic,body.ranked-busy [data-action="dealNext"]{opacity:.6;pointer-events:none}
+.ranked-banner{border-color:#3b5940;background:#17251c}
+.ranked-banner.lost{border-color:#654735;background:#30251e}
+.ranked-banner .flex{gap:10px}

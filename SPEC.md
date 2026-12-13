@@ -131,18 +131,29 @@ Dismissing an employee, discontinuing a product, taking a rescue round, winding 
 - **Server limits:** saves up to 8,000,000 bytes, stored in chunks of at most 600,000 UTF-16 units so each SQLite value stays under the 2 MB Durable Object limit, without splitting surrogate pairs. Existing single-row saves remain readable. The status summary now includes `careerId` (additive field).
 - **Cost:** storage for pilot-sized usage is negligible. On the Workers Free plan Durable Object storage is not billed; on Workers Paid it is billed only beyond included storage. Raising the cap does not add a paid service.
 
-## 7. Founder League (ranked)
+## 7. Founders League (ranked)
 
-Implemented as an invite-only pilot. The original requirements, rules, data model, API and release criteria are kept unchanged in Appendix B for traceability; the table below records current status.
+Open to everyone for the December 2026 season. The original requirements are kept in Appendix B for traceability; the table records current status.
+
+**Since 13 December 2026 a ranked run plays in the full game.** `league.html` is the lobby (landing, sign-up, recovery code, Google resume, public standings). An open run plays in `league-play.html`, which boots the same `app.js` with `data-mode="ranked"`:
+
+- The league server stays the authority. Every move is turned into one canonical payload by `dist/ranked-actions.js`, checked instantly on a copy with the same engine (a refusal there is exactly what the server would say), then sent with the entry's revision and a fresh idempotency key. The server validates the same schema and runs the same engine.
+- Every solo management action is a ranked move, including scouting, assignments, promises, renewals, retiring products, campaigns of up to 180 days, department budgets, compliance, research, dividends, expansion, press, partnerships, acquisitions, rescue rounds and wind-down. Time steps are 1 day, 1 week, 1 month and next event (up to 90 days), all paused by decisions; postponing a decision releases the clock.
+- Solo-only features are off in ranked: saves, import and export, War Room, new careers and cloud sync.
+- Reading messages, sound, motion and graphics are presentation only. They stay in a per-run device overlay (`sm27:ranked-overlay-v1:<entry>`) and never spend a move.
+- A dropped response keeps the exact move. Further moves are blocked until the player retries (same key, so it can never apply twice) or reloads the confirmed run. A stale tab gets 409, reloads and can then move.
+- A cash crisis pauses the company as in solo play and no longer eliminates a run before day 90. Runs that were frozen this way are restored to active when the league worker starts, unless the season is finalized.
+- `league-play.html` clears a stale offline copy once if an older cached game boots there.
 
 | Item | Status |
 | --- | --- |
-| Server-authoritative state, revisions, idempotency, 90-day horizon, standings | Implemented, tested locally |
-| Registration | Blocked: production lacks the `LEAGUE_ADMIN_TOKEN` organizer credential (F04). Owner action through the approved secret channel. |
-| Action and size budget UI (500 actions, 1 MB state) | Open (F14) |
+| Server-authoritative state, revisions, idempotency, 90-day horizon, standings | Implemented, tested (`tests/league-test.mjs`, `tests/league-http-test.mjs`) |
+| Full-game ranked play | Implemented, tested (`tests/league-play-browser.mjs`, `tests/league-entry-browser.mjs`) |
+| Action budget | 3,000 accepted moves per run, 1 MB state |
 | Invite issuance retry safety and seat reclaim | Open (F15) |
 | Request deadlines in ranked and organizer clients | Open (F16) |
-| Offline | Read-only; moves require a connection |
+| Season seed secrecy | Open: the December seed is public in this repository, so the ranked world can be replayed offline. Use a secret per-season seed for the next season. |
+| Offline | Needs a connection; solo play stays offline |
 
 ## 8. Quality register
 

@@ -19,7 +19,7 @@ const configs=[
  {name:'Chromium Pixel 7',engine:chromium,options:{...devices['Pixel 7']}},
  {name:'WebKit iPad landscape',engine:webkit,options:{...devices['iPad (gen 7) landscape']}},
  {name:'Chromium desktop',engine:chromium,options:{viewport:{width:1440,height:900}}}
-];
+].filter(c=>c.engine!==webkit||process.env.SKIP_WEBKIT!=='1');
 const args=e=>e===chromium?{args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox'],executablePath:process.env.CHROMIUM_PATH||undefined}:{};
 const open=async(browser,options)=>{const ctx=await browser.newContext({...options,reducedMotion:'reduce'}),page=await ctx.newPage();await page.goto(url,{waitUntil:'domcontentloaded'});await page.locator('.title-menu h1').waitFor({timeout:60000});return {ctx,page}};
 // No visible title button or analytics switch may sit under the notice at its own centre.

@@ -7,7 +7,7 @@ const configs=[
  {name:'Chromium Android emulation',engine:chromium,options:{...devices['Pixel 7']}},
  {name:'WebKit iPhone emulation',engine:webkit,options:{...devices['iPhone 13']}},
  {name:'WebKit tablet landscape',engine:webkit,options:{...devices['iPad (gen 7) landscape']}}
-];
+].filter(c=>c.engine!==webkit||process.env.SKIP_WEBKIT!=='1');
 const login=async(page,key)=>{await page.locator('#token').fill(key);await page.locator('#login-form button').click()};
 const waitStatus=(page,text)=>page.waitForFunction(text=>document.querySelector('#status').textContent.includes(text),text);
 const assertLayout=async(page)=>{
