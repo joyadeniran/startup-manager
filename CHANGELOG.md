@@ -5,6 +5,12 @@ All notable user-visible changes to Startup Manager 2027 are tracked here. Versi
 ## [Unreleased]
 
 ### Founders League
+- Your league run now plays in the full game: the same 3D headquarters, every department screen, Deal Day, rivals, the market wire, the calendar, trophies and Mira. Time can move by a day, a week, a month or to the next event, and decisions can be put off for seven days, exactly as in solo play.
+- Every solo move works in the league: scouting, assignments, promises and renewals, product launches and retirements, campaigns, budgets, compliance, research, press, partnerships, acquisitions, expansion, dividends, rescue rounds and winding down. Saves, imports, War Room and new careers stay solo-only.
+- Reading your inbox and changing sound, motion or graphics never count as moves. Each run allows 3,000 moves.
+- If your connection drops before a move is confirmed, the game asks you to retry that same move. It can never count twice.
+- Running out of cash before day 90 now pauses your company until you fix it, as in solo play, instead of ending your run. Runs that ended this way are reopened.
+- New in-game Founders League standings and a Run & settings page (recovery, Google link, sign out). The league rules page lists these changes, dated 13 December 2026.
 - The Founders League is open to everyone for the December 2026 season (closes 31 December 2026 at 23:59 Lagos time). No invitation code is needed: new founders fill in a short sign-up form (full name as on their bank account, email, Nigerian mobile number, state, 18+ and Nigeria residence, and agreement to the League Rules, Terms and Privacy Policy) and start playing straight away.
 - Sign-up details are stored privately for prize payment and are never shown publicly. One entry per email and per phone number. An organizer-only export lists them for payouts.
 - After joining, players get a recovery code to continue their run on another device. Entry is capped at 1,000 players for the season.

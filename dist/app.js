@@ -25,7 +25,7 @@ if(ranked){
  // The league server holds the official company. No session: back to the league to resume or join.
  let loaded=null,problem=null;try{loaded=await ranked.load()}catch(e){problem=e}
  if(!loaded&&!problem){location.replace('./league.html#resume');await new Promise(()=>{});}
- if(problem){document.documentElement.dataset.booted='true';window.__smBooted?.();root.innerHTML=`<main class="error-screen" role="alert"><img class="brand-mark" src="./brand.svg" width="70" height="60" alt="Startup Manager"><h1>Your league run needs a connection</h1><p>${String(problem.message).replace(/[&<>"']/g,'')}</p><p>Founders League moves are checked by our server, so your official company is safe. Solo careers still play offline.</p><div class="recovery-actions"><button class="btn btn-primary" onclick="location.reload()">Try again</button> <a class="btn btn-ghost" href="./index.html">Play solo</a> <a class="btn btn-ghost" href="./league.html">League home</a></div></main>`;await new Promise(()=>{});}
+ if(problem){window.__smRankedReady=true;document.documentElement.dataset.booted='true';window.__smBooted?.();root.innerHTML=`<main class="error-screen" role="alert"><img class="brand-mark" src="./brand.svg" width="70" height="60" alt="Startup Manager"><h1>Your league run needs a connection</h1><p>${String(problem.message).replace(/[&<>"']/g,'')}</p><p>Founders League moves are checked by our server, so your official company is safe. Solo careers still play offline.</p><div class="recovery-actions"><button class="btn btn-primary" onclick="location.reload()">Try again</button> <a class="btn btn-ghost" href="./index.html">Play solo</a> <a class="btn btn-ghost" href="./league.html">League home</a></div></main>`;await new Promise(()=>{});}
 }
 let stored=RANKED?null:loadAuto(),recovery=null;
 if(!RANKED&&damagedActive())recovery={reason:'The automatic save on this device is damaged and could not be read.',raw:damagedActive().raw};
@@ -381,6 +381,7 @@ window.addEventListener('unhandledrejection',e=>{console.error('Unhandled game p
 if(!RANKED){cloudSync=createCloudSync({onStatus:s=>{ui.cloudStatus=s;if(s.state==='synced')telemetry.reach('signin','cloud');updateSaveChip();},onConflict:c=>{ui.cloudConflict=c;stopAuto();openModal('cloudConflict');},onCloudNewer:c=>{ui.cloudConflict=c;openModal('cloudNewer');}});
 setTimeout(()=>cloudSync.flush(),4000);}
 if(RANKED){
+ window.__smRankedReady=true;
  document.body.dataset.rankedRun=game.company.name;
  const page=location.hash.slice(1);if(page&&(navGroups.some(([,items])=>items.some(([p])=>p===page))||page==='deal')&&!(page==='deal'&&game.deal?.status!=='active'))ui.page=page;
  try{ui.recoveryCode=sessionStorage.getItem('sm27:ranked-recovery')||'';const note=sessionStorage.getItem('sm27:ranked-notice');sessionStorage.removeItem('sm27:ranked-notice');if(note)setTimeout(()=>toast(note),300);}catch{}

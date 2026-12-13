@@ -27,7 +27,14 @@
   <script>
   /* Independent boot guard (F12): if the game's modules fail to load or start, show a useful screen.
      It never touches saved careers, and the game replaces it if loading finishes later. */
-  (function(){var booted=false;window.__smBooted=function(){booted=true};
+  (function(){var booted=false;window.__smBooted=function(){booted=true;
+  /* A browser that still has the previous offline copy can boot the solo game here.
+     Clear that copy once and reload, so the league always opens the ranked game. */
+  if(!window.__smRankedReady){var k='sm27:ranked-cache-reset';if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');
+   var work=[];if(window.caches)work.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(x){return caches.delete(x)}))}));
+   if(navigator.serviceWorker)work.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.update()}))}));
+   document.getElementById('app').innerHTML='<div class="boot-screen"><img class="brand-mark" src="./brand.svg" width="70" height="60" alt="Startup Manager"><p>Updating the game…</p></div>';
+   Promise.all(work).catch(function(){}).then(function(){location.reload()});}};
   function fail(msg){if(booted||document.documentElement.dataset.booted)return;var a=document.getElementById('app');if(!a)return;
   a.innerHTML='<div class="boot-screen boot-failed" role="alert"><img class="brand-mark" src="./brand.svg" width="70" height="60" alt="Startup Manager"><h1>The game could not finish loading</h1><p>'+msg+'</p><p>Your league run is kept on our server and has not been changed.</p><button type="button" id="boot-retry">Try again</button><p class="boot-build">Build 2.2.0-beta.5</p></div>';
   var b=document.getElementById('boot-retry');if(b)b.onclick=function(){location.reload()}}
