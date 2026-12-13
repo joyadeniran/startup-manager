@@ -5,12 +5,13 @@ import {OPEN_SEASON} from '../server/league-rules.js';
 const base=process.env.LEAGUE_URL;
 assert.match(base||'',/^http:\/\/127\.0\.0\.1:\d+$/);
 const url=base+'/league.html';
-const engines=[webkit,chromium];
+// SKIP_WEBKIT=1 for machines without the WebKit build; CI always runs both engines.
+const engines=[webkit,chromium].filter(e=>e!==webkit||process.env.SKIP_WEBKIT!=='1');
 for(const engine of engines){
  const browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox']}:{});
  const errors=[],requests=[];
  try{
-  const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,reducedMotion:'reduce',extraHTTPHeaders:{'X-Fixture-Client':engine.name()}});
+  const page=await browser.newPage({serviceWorkers:'block',viewport:{width:390,height:844},hasTouch:true,isMobile:true,reducedMotion:'reduce',extraHTTPHeaders:{'X-Fixture-Client':engine.name()}});
   page.setDefaultTimeout(12000);
   const loc=s=>page.locator(s),click=s=>loc(s).click(),field=name=>loc('[name="'+name+'"]');
   page.on('pageerror',err=>errors.push(err.message));
@@ -91,27 +92,34 @@ for(const engine of engines){
   const code=await loc('#recovery-code').textContent();
   assert.match(code,/^[a-f0-9]{64}$/);
   assert.equal(requests.filter(x=>x==='/api/league/join').length,1);
-  await click('#profile .primary');await loc('.career-head').waitFor();
+  // Saving the code opens the full game in ranked mode (league-play.html).
+  const inRun=async company=>{await page.waitForURL(/league-play\.html/);await page.waitForFunction(c=>document.body.dataset.rankedRun===c,company);await page.locator('#modal-root [data-action="closeModal"]').first().click({timeout:1500}).catch(()=>{})};
+  const settings=async()=>{await page.goto(base+'/league-play.html?v='+Date.now()+'#settings');await page.waitForFunction(()=>document.documentElement.dataset.booted==='true');await loc('[data-action="rankedLogout"]').waitFor()};
+  await click('#profile .primary');await inRun('Lagoon Labs');
+  assert.match(await loc('.topbar-season, .world-screen').first().innerText().catch(()=>''),/./);
   if(n){
-   await click('[data-link-google] button');await click('#confirm-link');
+   await settings();await click('form[action*="from=link"] button');await click('#confirm-link');await inRun('Lagoon Labs');
   }
-  await loc('.run-tools small').waitFor();
+  await settings();await page.getByText('Google linked').first().waitFor();
   await checkSolo();
-  await click('[data-logout]');await loc('#enter').waitFor();
+  await click('[data-action="rankedLogout"]');await page.waitForURL(/league\.html/);await loc('#enter').waitFor();
   await click('.nav-resume');await click('#google-resume button');
-  assert.equal(await loc('.career-head h1').textContent(),'Lagoon Labs');
-  await click('[data-logout]');await loc('#enter').waitFor();
+  await inRun('Lagoon Labs');
+  await settings();await click('[data-action="rankedLogout"]');await loc('#enter').waitFor();
   await click('.nav-ranks');await loc('.rank-row').first().waitFor();
   const publicText=await loc('#ranks').innerText();
   assert.match(publicText,/Lagoon Labs/);
   assert.doesNotMatch(publicText,/Test Founder|0803123459|@example.test/);
   await click('.nav-resume');await field('code').fill(code);await click('#resume button');
-  assert.equal(await loc('.career-head h1').textContent(),'Lagoon Labs');
-  status='closed';await click('[data-logout]');await loc('.kickoff').waitFor();
+  await inRun('Lagoon Labs');
+  // A closed season keeps the run readable but stops moves.
+  status='closed';await settings();
+  assert.ok(await loc('.ranked-banner').count());assert.ok(await loc('[data-action="advance"]').first().isDisabled());
+  await click('[data-action="rankedLogout"]');await loc('.kickoff').waitFor();
   assert.equal(await loc('#enter').count(),0);
   await click('.nav-resume');await loc('#resume').waitFor();
   await checkSolo();
   assert.deepEqual(errors,[]);
-  console.log('PASS '+engine.name()+': 10 layouts, scrolling footer, separate standings, manual setup, Google fixture, validation, one join, recovery and closed season');
+  console.log('PASS '+engine.name()+': 10 layouts, scrolling footer, separate standings, manual setup, Google fixture, validation, one join, recovery, full ranked game, Google link, sign out, resume and closed season');
  }finally{await browser.close()}
 }
