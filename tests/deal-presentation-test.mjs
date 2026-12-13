@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import {dealPresentation,presentDealLine} from '../dist/deal-presentation.js';
+import {createGame,beginDeal,dealTurn} from '../dist/engine.js';
+import {readFileSync} from 'node:fs';
+const types=['enterprise','investment','partnership','acquisition'];
+const labels=types.map(type=>dealPresentation({type}).title);
+assert.equal(new Set(labels).size,4);
+for(const type of types)assert.deepEqual(dealPresentation({type}).tactics.map(t=>t[0]),['value','listen','data','concede','firm','relationship']);
+assert.equal(dealPresentation({type:'investment'}).department,'Finance');
+assert.match(dealPresentation({type:'acquisition'}).concessionHint,/Raises/);
+assert.match(dealPresentation({type:'partnership'}).concessionHint,/reduce/);
+const openings=[];
+for(const targetId of ['distribution','technology','community']){
+ const s=createGame({seed:7,capital:1000000});assert.ok(beginDeal(s,{type:'partnership',targetId}).ok);
+ const before=JSON.stringify(s);
+ const opening=presentDealLine(s.deal,s.deal.log[1]);assert.ok(opening);openings.push(opening);
+ assert.equal(JSON.stringify(s),before);
+ assert.ok(dealTurn(s,'listen').ok);
+ const numeric={speaker:'counterparty',text:'The current reliability is 75/100 and the offer is $10,000.'};
+ assert.equal(presentDealLine(s.deal,numeric),numeric.text);
+}
+assert.equal(new Set(openings).size,3);
+const text='Our team is weighing value, risk, implementation and the terms already proposed.';
+const d={type:'investment',log:[{speaker:'counterparty',text},{speaker:'counterparty',text}]};
+const a=presentDealLine(d,d.log[0]),b=presentDealLine(d,d.log[1]);assert.notEqual(a,b);
+d.log.push({speaker:'counterparty',text});assert.equal(presentDealLine(d,d.log[0]),a);assert.equal(presentDealLine(d,d.log[1]),b);
+const unknown={speaker:'counterparty',text:'<script>historical dialogue</script>'};assert.equal(presentDealLine(d,unknown),unknown.text);
+assert.equal(presentDealLine(d,null),'');
+const app=readFileSync(new URL('../dist/app.js',import.meta.url),'utf8');
+assert.ok(app.includes('esc(presentDealLine(d,last)'));assert.ok(app.includes('esc(presentDealLine(d,l))'));
+console.log('PASS four meeting profiles, three partner openings, stable contextual transcript, unchanged engine state and escaped rendering');
