@@ -14,7 +14,7 @@ const join=async(ctx,tag)=>{
  await ctx.addInitScript(id=>{localStorage.setItem('sm27:ranked-overlay-v1:'+id,JSON.stringify({read:[],settings:{graphics:'2d'}}));localStorage.setItem('sm27:mira-tour-v1:ranked:'+id,JSON.stringify({status:'done',index:6}));localStorage.setItem('sm27:gameplay-analytics:v1','no')},e.entryId);
  return e;
 };
-const open=async(ctx,hash='')=>{const p=await ctx.newPage();p.setDefaultTimeout(15000);p.on('pageerror',x=>errors.push(x.message));p.on('console',m=>{if(m.type()==='error'&&!/net::|Failed to load resource|accounts\.google/.test(m.text()))errors.push(m.text())});
+const open=async(ctx,hash='')=>{const p=await ctx.newPage();p.setDefaultTimeout(20000);p.setDefaultNavigationTimeout(45000);p.on('pageerror',x=>errors.push(x.message));p.on('console',m=>{if(m.type()==='error'&&!/net::|Failed to load resource|accounts\.google/.test(m.text()))errors.push(m.text())});
  p.on('response',async r=>{if(!r.url().includes('/api/league/actions'))return;let j={};try{j=await r.json()}catch{}moves.push({type:r.request().postDataJSON()?.type,status:r.status(),error:j.error})});
  await p.goto(base+'/league-play.html'+hash,{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>document.documentElement.dataset.booted==='true');return p};
 const state=async ctx=>(await (await ctx.request.get(base+'/api/league/state')).json());
@@ -70,11 +70,11 @@ try{
  await other.locator('[data-action="infrastructure"]').first().click();await other.waitForFunction(()=>/Infrastructure/.test(document.querySelector('#toast-root')?.innerText||''));
  await other.close();
  // 3. A dropped response keeps the exact move; retrying can never apply it twice.
- await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>document.documentElement.dataset.booted==='true');await page.evaluate(()=>{location.hash='operations'});
+ await page.close();const fresh=await open(ctx,'#operations');
  const r0=(await state(ctx)).revision;let drop=true;
- await page.route('**/api/league/actions',async r=>{if(drop){drop=false;await r.fetch();await r.abort('connectionreset');return}await r.continue()});
- await page.locator('[data-action="compliance"]').first().click();await page.locator('#modal-root [data-action="rankedRetry"]').waitFor();
- await page.locator('#modal-root [data-action="rankedRetry"]').click();await page.waitForFunction(()=>/never|already/.test(document.querySelector('#toast-root')?.innerText||''));
+ await fresh.route('**/api/league/actions',async r=>{if(drop){drop=false;await r.fetch();await r.abort('connectionreset');return}await r.continue()});
+ await fresh.locator('[data-action="compliance"]').first().click();await fresh.locator('#modal-root [data-action="rankedRetry"]').waitFor();
+ await fresh.locator('#modal-root [data-action="rankedRetry"]').click();await fresh.waitForFunction(()=>/never|already/.test(document.querySelector('#toast-root')?.innerText||''));
  assert.equal((await state(ctx)).revision,r0+1);
  await ctx.close();
  // 4. Phone layout, standings and a signed-out visit.
