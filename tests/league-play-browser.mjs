@@ -48,7 +48,7 @@ try{
  const before=(await state(ctx)).revision;await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>document.documentElement.dataset.booted==='true');
  assert.equal((await state(ctx)).revision,before);
  // Deal Day: the cinematic negotiation, played round by round on the server.
- await go('sales');await modal('lead');await click('#modal-root [data-action="beginDeal"]');
+ await go('sales');await modal('lead',(await state(ctx)).state.leads.find(l=>l.stage==='Negotiation').id);await click('#modal-root [data-action="beginDeal"]');
  await page.locator('[data-action="toggleDealWorkspace"],[data-action="dealNext"]').first().waitFor();
  if(!(await page.locator('[data-action="dealNext"]').count()))await click('[data-action="toggleDealWorkspace"]');
  await click('.tactic[data-id="listen"]');await click('[data-action="dealNext"]');
@@ -81,6 +81,15 @@ try{
  const phone=await browser.newContext({...devices['iPhone 13'],serviceWorkers:'block'});await join(phone,'Phone');
  const mp=await open(phone,'#standings');await mp.locator('.v-league-table').first().waitFor();
  assert.ok(await mp.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ const poster=mp.locator('.share-poster img');
+ await poster.evaluate(img=>img.decode());
+ assert.deepEqual(await poster.evaluate(img=>[img.naturalWidth,img.naturalHeight]),[1200,630]);
+ const beforeShare=(await state(phone)).revision;
+ const [file]=await Promise.all([mp.waitForEvent('download'),mp.locator('.share-save').click()]);
+ assert.equal(file.suggestedFilename(),'founders-league.png');
+ const png=(await import('node:fs')).readFileSync(await file.path());
+ assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[1200,1200]);
+ assert.equal((await state(phone)).revision,beforeShare);
  await mp.goto(base+'/league-play.html?v=1#settings',{waitUntil:'domcontentloaded'});await mp.waitForFunction(()=>document.documentElement.dataset.booted==='true');await mp.locator('[data-action="rankedLogout"]').click();await mp.waitForURL(/league\.html/);
  await mp.goto(base+'/league-play.html',{waitUntil:'commit'});await mp.waitForURL(/league\.html#resume/);
  await phone.close();

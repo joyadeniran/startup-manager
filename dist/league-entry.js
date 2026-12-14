@@ -45,7 +45,7 @@ function landing(season,online){
    <div class="pitch-actions">${action}<button id="how" type="button">How to play <span aria-hidden="true"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13 13 3M4 3H13V12"/></svg></span></button></div>
    <div class="eligibility">${open?'Nigerian residents · 18+ <span>Closes '+closingTime(season)+'</span>':online?'You can still <a href="#resume">view your run</a>.':''}</div>
   </div>
- </section>${december?prizes():''}`;
+ </section>${december?prizes()+'<p class="muted" style="text-align:center;padding:0 16px">14 Dec · Growth now compares exactly 30 game days. <a href="./league-scoring.html">Read the scoring update</a></p>':''}`;
 }
 function explain(dialog){
  dialog.innerHTML=`<div class="entry-choice">
@@ -54,7 +54,7 @@ function explain(dialog){
   <h2 id="how-title">Take the founder’s seat</h2>
   <p><b>Day 1.</b> Everyone gets the same Lagos software startup and $180,000 in game cash. Do you hire an engineer or spend on sales?</p>
   <p><b>Grow your stake.</b> Launch products, win customers and negotiate funding. Sell too many shares and you’ll own less of what you build.</p>
-  <p><b>Day 90.</b> Finish before the deadline with cash of zero or more. Your score is the company’s value multiplied by the share you own. The highest score wins.</p>
+  <p><b>Day 90.</b> Finish before the deadline with cash of zero or more. Your score is the company’s value multiplied by the share you own. Contracts add recurring sales. Customers pay later. Investment adds company cash and reduces ownership. The highest score wins.</p>
   <p class="fine">One official run. <a href="./index.html">Practise solo</a> or read the <a href="./league-rules.html">full rules</a>.</p>
   <form method="dialog"><button class="cta">Got it</button></form>
  </div>`;
@@ -196,7 +196,7 @@ export function renderLobby({root,dialog,season,online,account,signin,standings}
   const join=root.querySelector('#join');
   if(join)draft={panel:join.closest('.entry-panel'),route:join.dataset.route};
   root.innerHTML=`<section class="table-view">${back}<h1>Standings</h1>
-    <p>Ranked by the value of each founder’s stake on day 90.</p><div id="ranks" aria-live="polite">Loading standings…</div></section>`;
+    <p>Founder value is the company valuation times the founder’s ownership. Tap a company for its cash and score breakdown. <a href="./league-scoring.html">Scoring update · 14 Dec</a></p><div id="ranks" aria-live="polite">Loading standings…</div></section>`;
   if(draft){
    const link=root.querySelector('.back');
    link.href=draft.route;

@@ -7,6 +7,10 @@ export const VERSION='founder-league-pilot-1', HORIZON=RANKED_HORIZON, CAPACITY=
 // at 00:00 on 1 Jan 2027 Lagos (23:00 UTC on 31 Dec), straight after 23:59 on 31 December.
 export const LEAGUE_INSTANCE='founders-2026-12';
 export const OPEN_SEASON=Object.freeze({id:'founders-2026-12',name:'Founders League · December 2026',startsAt:Date.UTC(2026,11,11,23,0,0),endsAt:Date.UTC(2026,11,31,23,0,0),seed:20261212,rulesVersion:VERSION,finalized:false});
+export const SCORING_VERSION='daily-close-2026-12-14';
+export const REVIEW_WINDOW=7*86400000;
+export function sustainedSales(season){return season.id!==LEAGUE_INSTANCE}
+export function reviewReady(season,now){return !!season&&now>=season.endsAt+REVIEW_WINDOW}
 export const TERMS_VERSION='2026-12-12';
 export const NG_STATES=Object.freeze(['Abia','Adamawa','Akwa Ibom','Anambra','Bauchi','Bayelsa','Benue','Borno','Cross River','Delta','Ebonyi','Edo','Ekiti','Enugu','FCT Abuja','Gombe','Imo','Jigawa','Kaduna','Kano','Katsina','Kebbi','Kogi','Kwara','Lagos','Nasarawa','Niger','Ogun','Ondo','Osun','Oyo','Plateau','Rivers','Sokoto','Taraba','Yobe','Zamfara']);
 export function normalPhone(x){if(typeof x!=='string'||x.length>24)return null;const m=x.replace(/[\s().-]/g,'').match(/^(?:\+?234|0)([789][01]\d{8})$/);return m?'+234'+m[1]:null}
@@ -38,15 +42,60 @@ export function parseAction(b){fields(b,['type','payload','expectedRevision','id
 }
 export function newCareer(season,company,alias){
  const s=createGame({companyName:'Founder League',founderName:'Founder',seed:season.seed,capital:180000,industry:'SaaS',location:'Lagos',difficulty:'Experienced Entrepreneur'});
- s.company.name=label(company);s.founder.name=label(alias);const owner=s.capTable.find(h=>h.role==='Founder');if(owner)owner.name=s.founder.name;return s;
+ s.leagueHorizon=HORIZON;s.sustainedSales=sustainedSales(season);s.requireNegotiation=s.sustainedSales;s.company.name=label(company);s.founder.name=label(alias);const owner=s.capTable.find(h=>h.role==='Founder');if(owner)owner.name=s.founder.name;return s;
 }
-export function publicMetrics(s){const m=metrics(s);return {day:s.day,revenue:m.revenue,profit:m.profit,valuation:m.valuation,cash:m.cash,debt:m.debt,ownership:m.ownership,employees:m.employees,customers:m.customers,score:Math.round(m.valuation*m.ownership),netCash:Math.round((m.cash-m.debt)*100)}}
+export function publicMetrics(s){const m=metrics(s);return {scoringVersion:SCORING_VERSION,valuationRevenue:m.valuationRevenue,multiple:m.valuationMultiple,day:s.day,revenue:m.revenue,profit:m.profit,valuation:m.valuation,cash:m.cash,debt:m.debt,ownership:m.ownership,employees:m.employees,customers:m.customers,score:Math.round(m.valuation*m.ownership),netCash:Math.round((m.cash-m.debt)*100)}}
 // A cash crisis pauses the company (endKind 'liquidity') and can be fixed by borrowing, raising,
 // a rescue round or a deal, exactly as in solo play. Only a closed company or a board removal
 // ends a run early; day 90 then needs cash of zero or more, as the published rules say.
 export function stateStatus(s){const final=s.ended&&['removed','bankrupt'].includes(s.endKind||(String(s.endReason||'').startsWith('Liquidity')?'liquidity':'removed'));return final?'eliminated':s.day>=HORIZON?(metrics(s).cash>=0?'complete':'eliminated'):'active'}
 // Reading advice and archiving stay open during a meeting, exactly as in solo play.
 const MEETING_SAFE=['dealTurn','requestAdvice','archiveMessage'];
+// Legacy entries retain the exact ledger, employee IDs, random stream and
+// accepted actions. Only fill missing calendar dates from a matching replay.
+// Never replace a saved company with a freshly simulated one.
+export function upgradeCareer(season,original,actions){
+ const s=structuredClone(original);
+ s.leagueHorizon=HORIZON;s.sustainedSales=sustainedSales(season);s.requireNegotiation=s.sustainedSales;
+ if(s.history.length!==s.day+1||s.history.some((row,i)=>row.day!==i)){
+  let copy=newCareer(season,s.company.name,s.founder.name);
+  copy.requireNegotiation=false;copy.sustainedSales=false;
+  let index=0;
+  for(const row of actions()){
+   const [type,payload,expected]=JSON.parse(row.request);
+   if(expected!==index||row.revision!==++index)throw Error('History sequence mismatch');
+   // Only the issued, previously validated action log is accepted here.
+   const result=type==='advance'?advance(copy,Math.min(payload.days,HORIZON-copy.day),{interrupt:true})
+    :type==='beginDeal'?beginDeal(copy,payload)
+    :type==='dealTurn'?dealTurn(copy,payload.tactic,payload.concession):act(copy,type,payload);
+   if(!result?.ok)throw Error('History replay failed');
+  }
+  const projection=x=>JSON.stringify(x.ledger.map(t=>[t.day,t.category,t.amount,t.entries]));
+  if(copy.day!==s.day||copy.rng!==s.rng||projection(s)!==projection(copy)
+     ||s.history.some(h=>copy.history[h.day]?.revenue!==h.revenue))throw Error('History reconciliation failed');
+  // Copy just the missing dates. Preserve all original daily reports.
+  const present=new Map(s.history.map(h=>[h.day,h]));
+  s.history=copy.history.map(h=>present.get(h.day)??h);
+ }
+ for(const c of s.customers){
+  if(c.monthly!=null&&Math.abs(c.annualValue-c.monthly*12)>.061){
+   c.signedAnnualValue??=c.annualValue;c.annualValue=Math.round(c.monthly*1200)/100;
+  }
+ }
+ for(const c of s.campaigns){
+  if(c.status==='completed'&&c.deliveredDays==null&&s.day<HORIZON){
+   c.status='active';c.originalEndDay=c.endDay;c.endDay=s.day+1;c.deliveredDays=c.duration-1;
+  }
+ }
+ for(const m of s.messages){
+  if(m.postponed&&!m.resolved&&m.choices?.length){
+   m.revisitDay=Math.min(m.day+7,HORIZON-1);
+   if(m.revisitDay<=s.day){m.critical=true;m.postponed=false;m.wasPostponed=true;m.archived=false;m.read=false;}
+  }
+ }
+ if(!validate(s).ok||s.day!==original.day||s.rng!==original.rng||JSON.stringify(s.accounts)!==JSON.stringify(original.accounts))throw Error('Upgrade integrity check failed');
+ return s;
+}
 export function executeAction(state,action){
  const s=structuredClone(state);if(stateStatus(s)!=='active')reject(409,'This official run has ended.');
  const {type,payload:p}=action;if(s.deal?.status==='active'&&!MEETING_SAFE.includes(type))reject(409,'Complete or leave the meeting first.');
@@ -57,7 +106,7 @@ export function executeAction(state,action){
  if(!r?.ok)reject(422,r?.message||'Action rejected.');
  if(s.day>HORIZON||!validate(s).ok)reject(500,'Simulation integrity check failed; action not saved.');
  if(new TextEncoder().encode(JSON.stringify(s)).length>1000000)reject(409,'Pilot state limit reached.');
- const outcome={message:String(r.message||'Action implemented'),actualDays:r.actualDays??null};
+ const outcome={scoringVersion:SCORING_VERSION,message:String(r.message||'Action implemented'),actualDays:r.actualDays??null};
  // Only small, non-secret navigation hints go back with the result.
  for(const k of ['messageId','reason'])if(typeof r[k]==='string')outcome[k]=r[k].slice(0,100);
  for(const k of ['interrupted','openDeal'])if(typeof r[k]==='boolean')outcome[k]=r[k];
