@@ -71,11 +71,18 @@ function choice(dialog,account,failed){
   ${failed?'<p role="alert">Google sign-in didn’t finish. Try again or use email.</p>':''}
   ${account?.available?`<form method="post" action="/api/player/start?from=league"><button class="provider">${googleMark}Continue with Google</button></form>`:''}
   <button class="${account?.available?'manual':'cta'}" data-manual>Continue with email ${arrow}</button>
+  <div class="google-choice" data-google-prompt hidden>
+   <p>Allow Google Analytics?</p>
+   <span>Optional. Google receives a browser ID, device details, campaign source, visits and game events including league entry. You can change this in Privacy choices.</span>
+   <div><button type="button" data-google-answer="no">No thanks</button><button type="button" data-google-answer="yes">Allow</button></div>
+  </div>
+  <p class="fine" data-google-result role="status" hidden></p>
   <p class="fine">Already entered? <a href="#resume">Resume your run</a></p>
  </div>`;
  const close=()=>dialog.close();
  dialog.querySelector('a').onclick=close;
  dialog.querySelector('[data-manual]').onclick=()=>{close();location.hash='setup'};
+ dialog.dispatchEvent(new Event('league-choices',{bubbles:true}));
  dialog.setAttribute('aria-labelledby','choice-title');
  dialog.addEventListener('close',()=>dialog.removeAttribute('aria-labelledby'),{once:true});
  dialog.showModal();

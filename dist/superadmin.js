@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id);
 const fmt=new Intl.NumberFormat(),number=v=>Number.isFinite(v)?fmt.format(v):'Unavailable';
 let token='',snapshot=null,proposal=null,busy=false,epoch=0,timer,controller,topic='overview';
-const keys=[['sessions','Session starts','Opted-in events'],['careers','Career starts','Includes repeat starts'],['returning','Returning starts','Local returning marker'],['tutorialCompletions','Tutorial completions','Includes replays'],['engaged5m','5-minute engagement','Visible play milestone'],['errors','Runtime error reports','Not a health uptime metric'],['activeRanked','Active ranked entries','Accepted action in last 24h'],['joined','Joined invitations','Verified league records']];
+const keys=[['sessions','Session starts','Anonymous events'],['careers','Career starts','Includes repeat starts'],['returning','Returning starts','Local returning marker'],['tutorialCompletions','Tutorial completions','Includes replays'],['engaged5m','5-minute engagement','Visible play milestone'],['errors','Runtime error reports','Not a health uptime metric'],['activeRanked','Active ranked entries','Accepted action in last 24h'],['joined','Joined invitations','Verified league records']];
 const STAGES=[['visit','Opened the game'],['career','Started a career'],['tutorial','Finished the tutorial'],['day7','Reached game day 7'],['day30','Reached game day 30'],['day90','Reached game day 90'],['day365','Reached game day 365']],EXTRAS=[['signin','Signed in'],['cloud','Turned on cloud save'],['ranked','Joined Founders League']];
 const pct=(a,b)=>b?Math.round(a/b*100)+'%':'–';
 const el=(tag,text,cls)=>{const x=document.createElement(tag);if(text!==undefined)x.textContent=text;if(cls)x.className=cls;return x};
@@ -19,7 +19,7 @@ function updateControls(){
 function touch(){clearTimeout(timer);if(token)timer=setTimeout(()=>lock('Console locked after 10 minutes of inactivity.'),600000)}
 function lock(reason='Console locked.'){
  epoch++;controller?.abort();controller=null;clearTimeout(timer);token='';snapshot=null;topic='overview';busy=false;clearApproval();
- for(const id of ['kpis','brief','daily','breakdown','league-data','audit','event-filter','funnel-totals','funnel-steps','funnel-extras','funnel-return','funnel-daily'])$(id).replaceChildren();
+ for(const id of ['kpis','brief','daily','breakdown','league-data','campaign-data','audit','event-filter','funnel-totals','funnel-steps','funnel-extras','funnel-return','funnel-daily'])$(id)?.replaceChildren();
  for(const id of ['funnel-window','cap','as-of','flag-state','status','proposal-title','proposal-description'])$(id).textContent='';
  $('token').value='';$('login').hidden=false;$('console').hidden=true;$('lock').hidden=true;$('session-status').textContent='Locked';$('login-status').textContent=reason;updateControls();
 }
@@ -77,6 +77,15 @@ function render(){
   $('cap').textContent=g.from+' to '+g.through+' UTC · daily collection cap '+number(g.dailyCap)+' · retention '+g.retentionDays+' days.';
   const events=[...new Set(g.counts.map(x=>x.event))].sort();if(!events.length)filter.append(el('option','No recorded events'));else for(const event of events){const opt=el('option',event.replaceAll('_',' '));opt.value=event;filter.append(opt)}
   if(events.includes(previous))filter.value=previous;
+ }
+ const campaigns=$('campaign-data');
+ if(campaigns){
+  campaigns.replaceChildren();
+  if(!g)message('campaign-data','Campaign counts unavailable.');
+  else for(const [source,label] of [['linkedin','LinkedIn'],['x','X'],['whatsapp','WhatsApp'],['untagged','Untagged']]){
+   const count=event=>g.counts.filter(x=>x.mode==='ranked'&&x.event===event&&x.detail===source).reduce((n,x)=>n+x.count,0);
+   line(campaigns,label,number(count('league_visit'))+' visits · '+number(count('league_entry'))+' entries');
+  }
  }
  renderBreakdown();const league=$('league-data');league.replaceChildren();
  if(j.ranked){line(league,'Invitations issued',number(j.ranked.invites));line(league,'Invitations joined',number(j.ranked.used));line(league,'Accepted actions',number(j.ranked.actions));line(league,'Active entries (24 hours)',number(j.ranked.active24h));for(const item of j.ranked.entries||[])line(league,'Entry status: '+item.status,number(item.count))}
