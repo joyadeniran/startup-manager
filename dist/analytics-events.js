@@ -5,6 +5,8 @@ export const EVENT_DETAILS=Object.freeze({
  career_start:['career','practice'],
  career_resume:['continue','load'],
  ranked_join:['success','rejected'],
+ league_visit:['linkedin','x','whatsapp','untagged'],
+ league_entry:['linkedin','x','whatsapp','untagged'],
  tutorial_start:['start','resume','replay'],
  tutorial_step:['hq','talent','product','sales','inbox','league','time'],
  tutorial_pause:['pause'],tutorial_complete:['complete'],

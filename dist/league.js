@@ -1,5 +1,5 @@
-import {closingTime,playerAccount,renderLobby} from './league-entry.js?v=2';
-import {createTelemetry} from './analytics.js?v=3';
+import {closingTime,playerAccount,renderLobby} from './league-entry.js?v=3';
+import {createTelemetry} from './analytics.js?v=4';
 const telemetry=createTelemetry('ranked');
 
 const root=document.querySelector('#league'),notice=document.querySelector('#notice'),dialog=document.querySelector('#profile');
@@ -138,14 +138,14 @@ async function joinRun(f){
  busy=true;button.disabled=true;button.textContent=resume?'Opening run…':'Starting your run…';error.textContent='';
  try{
   entry=await api('join',data);
-  telemetry.record('ranked_join','success');
+  if(!resume)telemetry.newEntry?.();
   const code=entry.recoveryCode;
   f.reset();account=null;window.scrollTo(0,0);
   history.replaceState(null,'',location.pathname);
   // The game shows the code again from Run & settings during this visit.
   if(code){try{sessionStorage.setItem('sm27:ranked-recovery',code)}catch{}showRecovery(code)}else enterRun();
  }catch(e){
-  telemetry.record('ranked_join','rejected');
+  if(!resume)telemetry.record('ranked_join','rejected');
   error.textContent=e.message;
   error.scrollIntoView({block:'nearest'});
  }finally{

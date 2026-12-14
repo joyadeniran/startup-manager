@@ -56,7 +56,12 @@ assert.equal(gaScripts.length,1);
 ga.event('career_start');
 ga.event('gameplay_action');
 ga.event('player_email@example.test');
-assert.deepEqual(gaWindow.dataLayer.filter(x=>x[0]==='event').map(x=>x[1]),['page_view','career_start','gameplay_action']);
+assert.deepEqual(gaWindow.dataLayer.filter(x=>x[0]==='event').map(x=>x[1]),['career_start','gameplay_action']);
+ga.sync();
+ga.event('page_view');
+assert.equal(gaWindow.dataLayer.filter(x=>x[0]==='config').length,1);
+assert.equal(gaWindow.dataLayer.find(x=>x[0]==='config')[2].send_page_view,undefined);
+assert.equal(gaWindow.dataLayer.filter(x=>x[0]==='event'&&x[1]==='page_view').length,0,'destination owns the initial view');
 assert.ok(gaWindow.dataLayer.filter(x=>x[0]==='event').every(x=>x[2].page_location==='https://startupmanager.app/'&&x[2].page_referrer===''));
 assert.ok(gaWindow.dataLayer.some(x=>x[0]==='consent'&&x[2].ad_storage==='denied'&&x[2].ad_user_data==='denied'&&x[2].ad_personalization==='denied'));
 ga.toggle();
@@ -75,3 +80,45 @@ assert.equal(createGoogleAnalytics({...gaArgs,host:'preview.workers.dev'}).sync(
 assert.equal(createGoogleAnalytics({...gaArgs,id:''}).sync(),false);
 assert.equal(gaScripts.length,1);
 console.log('PASS Google tag stays unloaded without separate opt-in, no ad consent, restricted events, revocation and privacy signals');
+
+const {leagueCampaign,parseCampaign,campaignFields}=await import('../dist/league-campaign.js');
+const session=new Map(),tab={location:{pathname:'/league.html',search:''},sessionStorage:{getItem:k=>session.get(k),setItem:(k,v)=>session.set(k,v),removeItem:k=>session.delete(k)}};
+let now=0;
+const openTab=(query,enabled=true)=>{
+ tab.location.search=query;
+ const attribution=leagueCampaign(tab,()=>enabled,()=>now);
+ attribution.start();return attribution;
+};
+for(const src of ['linkedin','x','whatsapp']){
+ const query='?utm_medium=social&utm_source='+src+'&utm_campaign=founders_league_dec_2026&code=private';
+ assert.equal(parseCampaign(query),src);
+ const c=openTab(query);assert.equal(c.visit(),src);assert.equal(c.visit(),null);
+ assert.equal(openTab(query).visit(),null,'reload');
+ const callback=openTab('?signin=league');assert.equal(callback.visit(),null);
+ assert.equal(callback.source(),src);
+ assert.equal(campaignFields(src).campaign_source,src);
+ assert.equal(JSON.stringify([...session]).includes('private'),false);
+ for(const event of ['league_visit','league_entry']){
+  const row={...e,event,mode:'ranked',detail:src};
+  assert.ok(validEvent(row));assert.ok(!validEvent({...row,detail:'staff@example.org'}));
+  assert.equal((await collectAnalytics(request({events:[row]}),env)).status,204);
+ }
+ now+=1800001;assert.equal(callback.source(),null,'expired campaign');
+}
+assert.equal(openTab('?utm_source=x',false).visit(),null);
+assert.equal(session.size,0);
+for(const search of ['?utm_source=private','?utm_source=x&utm_source=whatsapp','?utm_source=x&utm_medium=secret','?utm_source=linkedin&utm_campaign=private','?utm_source=__proto__'])assert.equal(parseCampaign(search),null);
+assert.deepEqual(campaignFields('account@example.org'),{});
+const gaLive={...gaWindow,location:{...tab.location,search:'?code=private'},navigator:{},dataLayer:[]};
+const leagueGA=createGoogleAnalytics({...gaArgs,mode:'ranked',win:gaLive,source:()=> 'linkedin'});
+leagueGA.sync();leagueGA.sync();leagueGA.event('league_entry');
+const commands=gaLive.dataLayer.map(a=>Array.from(a));
+assert.deepEqual(commands.map(x=>x[0]),['consent','set','js','config','event']);
+assert.equal(commands[1][1].campaign_source,'linkedin');
+assert.equal(commands[4][2].page_location,'https://startupmanager.app/league.html');
+assert.equal(commands[4][2].campaign_name,'founders_league_dec_2026');
+assert.ok(!JSON.stringify(commands).includes('private'));
+const broken=createGoogleAnalytics({...gaArgs,win:{navigator:{},get localStorage(){throw new Error('blocked')}}});
+assert.equal(broken.choose(true),false);assert.equal(broken.permitted(),false);
+console.log('PASS ranked campaign allowlist, deduplication, OAuth return, expiry, blocked storage and single automatic view');
+if(process.env.PLAYER_BROWSER==='1')await import('./league-campaign-browser.mjs');
