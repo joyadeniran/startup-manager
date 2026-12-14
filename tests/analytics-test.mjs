@@ -89,7 +89,7 @@ const openTab=(query,enabled=true)=>{
  const attribution=leagueCampaign(tab,()=>enabled,()=>now);
  attribution.start();return attribution;
 };
-for(const src of ['linkedin','x','whatsapp']){
+for(const src of ['linkedin','x','whatsapp','instagram','facebook','threads','tiktok']){
  const query='?utm_medium=social&utm_source='+src+'&utm_campaign=founders_league_dec_2026&code=private';
  assert.equal(parseCampaign(query),src);
  const c=openTab(query);assert.equal(c.visit(),src);assert.equal(c.visit(),null);

@@ -82,7 +82,7 @@ function render(){
  if(campaigns){
   campaigns.replaceChildren();
   if(!g)message('campaign-data','Campaign counts unavailable.');
-  else for(const [source,label] of [['linkedin','LinkedIn'],['x','X'],['whatsapp','WhatsApp'],['untagged','Untagged']]){
+  else for(const [source,label] of [['linkedin','LinkedIn'],['x','X'],['whatsapp','WhatsApp'],['instagram','Instagram'],['facebook','Facebook'],['threads','Threads'],['tiktok','TikTok'],['untagged','Untagged']]){
    const count=event=>g.counts.filter(x=>x.mode==='ranked'&&x.event===event&&x.detail===source).reduce((n,x)=>n+x.count,0);
    line(campaigns,label,number(count('league_visit'))+' visits · '+number(count('league_entry'))+' entries');
   }

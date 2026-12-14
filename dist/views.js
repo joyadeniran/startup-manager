@@ -1,4 +1,5 @@
 import { metrics, equityCaution, EQUITY_OFFER_LIMIT, rankings, INDUSTRIES, LOCATIONS, ROLES, ACHIEVEMENTS, LOCATION_RULES, advisorActions } from './engine.js?v=2.2.0-beta.5';
+import {shareCard} from './league-share.js?v=1';
 
 // Secondary management screens. The authoritative simulation remains in engine.js.
 const E = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -221,6 +222,7 @@ function standings(s,ui,h){
   :groups.map(([title,rows])=>panel(title,table(['#','Company','Founder value','Revenue / mo','Ownership'],rows.map(row),'v-league-table'),tag(String(rows.length),''))).join('');
  return `${head('Founders League',r.season?.name||'Standings','Real founders, the same starting company and the same market. Your score is your founder equity value at day 90.',btn('Refresh','rankedStandings')+navBtn('AI market league','competitors'))}
  <div class="v-stat-grid">${stat('Your position',mine?.rank?'#'+number(mine.rank):'—',mine?(r.status==='complete'?'Final':'Provisional until the close'):'Not ranked yet')}${stat('Founder value',cash((r.metrics?.score||0)/100),'Valuation × your ownership')}${stat('Run',`Day ${number(r.day)} / ${number(r.horizon||90)}`,closes?'League closes '+E(closes):'')}</div>
+ ${mine?shareCard(mine,{complete:r.status==='complete',endsAt:r.season?.endsAt,origin:globalThis.location?.origin,native:typeof globalThis.navigator?.share==='function'},k=>`data-action="leagueShare" data-kind="${k}"`):''}
  ${body}${b?.asOf?`<p class="v-muted">As of ${E(new Date(b.asOf).toLocaleTimeString('en-GB'))} · Game dollars · Real players only · <a href="./league-rules.html">League rules</a></p>`:''}`;
 }
 // A ranked run keeps one official company on the server: no saves, imports or new careers here.
