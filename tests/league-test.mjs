@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import './fair-play-test.mjs';
 import {newCareer,publicMetrics,parseAction,executeAction,rankRows,HORIZON} from '../server/league-rules.js';
 import {validate} from '../dist/engine.js';
 const season={seed:202701};const a=newCareer(season,'Alpha','Ada'),b=newCareer(season,'Beta','Ben');

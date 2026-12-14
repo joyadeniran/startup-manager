@@ -35,7 +35,7 @@
   window.addEventListener('unhandledrejection',function(){if(!booted)fail('Something went wrong while starting the game. Try again.')});
   setTimeout(function(){fail('Loading is taking longer than expected. Check your connection, then try again.')},25000);})();
   </script>
-  <script type="module" src="./app.js?v=2.2.0-beta.5&ui=league" onerror="window.__smBootFail&&window.__smBootFail('A game file could not be downloaded. Check your connection, then try again.')"></script>
+  <script type="module" src="./app.js?v=2.2.0-beta.5&ui=league&fair=1" onerror="window.__smBootFail&&window.__smBootFail('A game file could not be downloaded. Check your connection, then try again.')"></script>
 </head>
 <body>
   <div id="app"><div class="boot-screen"><img class="brand-mark" src="./brand.svg" width="70" height="60" alt="Startup Manager"><p>Building your business universe…</p></div></div>

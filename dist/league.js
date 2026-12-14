@@ -1,4 +1,4 @@
-import {closingTime,playerAccount,renderLobby} from './league-entry.js?v=3';
+import {closingTime,playerAccount,renderLobby} from './league-entry.js?v=4';
 import {createTelemetry} from './analytics.js?v=4';
 const telemetry=createTelemetry('ranked');
 
@@ -6,7 +6,7 @@ const root=document.querySelector('#league'),notice=document.querySelector('#not
 telemetry.init();telemetry.watch(root);
 let league=null,entry=null,busy=false,online=false;
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const money=x=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(Number(x)||0);
+const money=x=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',minimumFractionDigits:2,maximumFractionDigits:2}).format(Number(x)||0);
 const btn=(type,p,label,style='')=>'<button class="'+style+'" data-act="'+esc(type)+'" data-payload="'+esc(JSON.stringify(p))+'">'+esc(label)+'</button>';
 const block=(title,content)=>'<section class="panel"><h2>'+esc(title)+'</h2>'+content+'</section>';
 const toast=x=>{notice.textContent=x};
@@ -111,7 +111,7 @@ async function confirmGoogle(){
 function board(){
  if(!online||league?.unavailable||!league)return block('Standings','<p>Standings are unavailable. Sync to try again.</p>');
  if(![league.final,league.provisional,league.unranked].some(rows=>rows?.length))return block('No runs yet','<p>The first startup to enter will appear here.</p>');
- return [['Final standings',league?.final||[]],['Provisional standings',league?.provisional||[]],['Incomplete / eliminated',league?.unranked||[]]].filter(([,rows])=>rows.length).map(([title,rows])=>block(title,rows.length?rows.map(r=>'<button class="rank-row '+(entry?.entryId===r.id?'mine':'')+'" data-profile="'+esc(r.id)+'"><span class="rank">'+(r.rank??'—')+'</span><span><strong>'+esc(r.company)+'</strong><small>'+esc(r.alias)+' · Day '+r.metrics.day+' · '+esc(r.status)+'</small></span><span><strong>'+money(r.metrics.score/100)+'</strong><small>'+money(r.metrics.revenue)+'/mo</small></span></button>').join(''):'<p>No entries yet.</p>')).join('')+'<p class="muted">As of '+esc(new Date(league.asOf).toLocaleTimeString())+' · Game USD · No AI companies</p>'}
+ return [[league.season?.certified?'Final standings':'Completed runs',league?.final||[]],['Provisional standings',league?.provisional||[]],['Incomplete / eliminated',league?.unranked||[]]].filter(([,rows])=>rows.length).map(([title,rows])=>block(title,rows.length?rows.map(r=>'<button class="rank-row '+(entry?.entryId===r.id?'mine':'')+'" data-profile="'+esc(r.id)+'"><span class="rank">'+(r.rank??'—')+'</span><span><strong>'+esc(r.company)+'</strong><small>'+esc(r.alias)+' · Day '+r.metrics.day+' · '+esc(r.status)+'</small></span><span><small>Founder value</small><strong>'+money(r.metrics.score/100)+'</strong><small>'+money(r.metrics.revenue)+'/mo</small></span></button>').join(''):'<p>No entries yet.</p>')).join('')+'<p class="muted">As of '+esc(new Date(league.asOf).toLocaleTimeString())+' · Game USD · No AI companies</p>'}
 
 function showRecovery(code){
  dialog.innerHTML='<h2 id="recovery-title">Save your recovery code</h2><p>'+(entry?.googleLinked?'Google recovery is on. Keep this code as a private backup.':'Keep this code private. You can also link Google later in Run & settings.')+'</p><p><code id="recovery-code" style="word-break:break-all;user-select:all">'+esc(code)+'</code></p><form method="dialog"><button type="button" id="copy-recovery">Copy code</button><span role="status"></span><button class="primary">I have saved it</button></form>';
@@ -125,7 +125,7 @@ function showRecovery(code){
  dialog.showModal();
 }
 function render(){document.body.classList.remove('playing');lobby();telemetry.refreshButtons();telemetry.view('setup')}
-root.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b||busy)return;if(b.dataset.profile){const r=[...(league?.final||[]),...(league?.provisional||[]),...(league?.unranked||[])].find(r=>r.id===b.dataset.profile);if(!r)return;dialog.innerHTML='<h2>'+esc(r.company)+'</h2><p>'+esc(r.alias)+' · '+esc(r.status)+' · Day '+r.metrics.day+'</p><dl>'+[['Revenue / mo',money(r.metrics.revenue)],['Profit / mo',money(r.metrics.profit)],['Valuation',money(r.metrics.valuation)],['Founder value',money(r.metrics.score/100)],['Cash',money(r.metrics.cash)],['Debt',money(r.metrics.debt)],['Ownership',r.metrics.ownership.toFixed(1)+'%'],['Employees',r.metrics.employees]].map(([k,v])=>'<dt>'+k+'</dt><dd>'+esc(v)+'</dd>').join('')+'</dl><form method="dialog"><button>Close</button></form>';dialog.showModal();return}if(b.hasAttribute('data-refresh')){busy=true;load().finally(()=>{busy=false})}});
+root.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b||busy)return;if(b.dataset.profile){const r=[...(league?.final||[]),...(league?.provisional||[]),...(league?.unranked||[])].find(r=>r.id===b.dataset.profile);if(!r)return;dialog.innerHTML='<h2>'+esc(r.company)+'</h2><p>'+esc(r.alias)+' · '+esc(r.status)+' · Day '+r.metrics.day+'</p><dl>'+[['Founder value',money(r.metrics.score/100)],['Company valuation',money(r.metrics.valuation)],['Ownership',r.metrics.ownership.toFixed(5)+'%'],['Company cash',money(r.metrics.cash)],['Loan debt',money(r.metrics.debt)],['Net cash · tie-break',money(r.metrics.netCash/100)],['Sales / month',money(r.metrics.revenue)],['Profit / month',money(r.metrics.profit)],['Sales used for value',money(r.metrics.valuationRevenue??r.metrics.revenue)],['Annual sales multiple',Number(r.metrics.multiple||0).toFixed(3)+'×'],['Employees',r.metrics.employees]].map(([k,v])=>'<dt>'+k+'</dt><dd>'+esc(v)+'</dd>').join('')+'</dl><p class="muted">Founder value estimates what the shares are worth. Only company cash is available to spend. Scores use full ownership precision.</p><form method="dialog"><button>Close</button></form>';dialog.showModal();return}if(b.hasAttribute('data-refresh')){busy=true;load().finally(()=>{busy=false})}});
 async function joinRun(f){
  if(busy)return;
  const d=Object.fromEntries(new FormData(f)),resume=f.id==='resume';
