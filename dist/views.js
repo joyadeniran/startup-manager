@@ -1,3 +1,4 @@
+import {shareCard} from './league-share.js?v=1';
 import { metrics, equityCaution, EQUITY_OFFER_LIMIT, rankings, INDUSTRIES, LOCATIONS, ROLES, ACHIEVEMENTS, LOCATION_RULES, advisorActions } from './engine.js?v=2.2.0-beta.5&fair=1';
 
 // Secondary management screens. The authoritative simulation remains in engine.js.
@@ -223,6 +224,7 @@ function standings(s,ui,h){
  return `${head('Founders League',r.season?.name||'Standings','Select a company to compare cash and founder equity. Day 90 determines the score.',btn('Refresh','rankedStandings')+navBtn('AI market league','competitors'))}
  <div class="v-stat-grid">${stat('Your position',mine?.rank?'#'+number(mine.rank):'—',mine?(b?.season?.certified?'Final':'Provisional until review'):'Not ranked yet')}${stat('Founder value',precise((r.metrics?.score||0)/100),'Valuation × your ownership')}${stat('Run',`Day ${number(r.day)} / ${number(r.horizon||90)}`,closes?'League closes '+E(closes):'')}</div>
  <p class="v-muted">${r.season?.sustainedSales?'Valuations use trailing 30-day sales.':'14 Dec · Growth now compares exactly 30 game days for all runs.'} <a href="./league-scoring.html">How scoring works</a></p>
+ ${mine?shareCard(mine,{season:b.season,native:typeof globalThis.navigator?.share==='function'},k=>`data-action="leagueShare" data-kind="${k}"`):''}
  ${body}${b?.asOf?`<p class="v-muted">As of ${E(new Date(b.asOf).toLocaleTimeString('en-GB'))} · Game dollars · Real players only · <a href="./league-rules.html">League rules</a></p>`:''}`;
 }
 // A ranked run keeps one official company on the server: no saves, imports or new careers here.

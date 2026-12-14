@@ -1,10 +1,11 @@
 import {equityCaution,createGame,advance,act,metrics,rankings,beginDeal,dealTurn,advisor,advisorActions,validate,INDUSTRIES,LOCATIONS,ROLES,ACHIEVEMENTS} from './engine.js?v=2.2.0-beta.5&fair=1';
-import {renderPage,renderModal,renderTalentResults} from './views.js?v=2.2.0-beta.5&fair=1';
+import {renderPage,renderModal,renderTalentResults} from './views.js?v=2.2.0-beta.5&fair=1&share=1';
 import {mountCampus,mountBoardroom,portrait,CHARACTER_COUNT} from './scenes.js?v=1.2.0';
 import {openStore,loadAuto,slots,saveSlot,loadSlot,deleteSlot,exportSave,exportRaw,importSave,readStorage,writeStorage,saveActive,replaceActive,activeRevision,damagedActive,onStorageChange,storageStatus,refreshActive,MANUAL_LIMIT} from './persistence.js?v=2.2.0-beta.5';
 import {sound} from './audio.js?v=2.2.0-beta.5';
 import {mountImmersive} from './world3d.js?v=2.2.0-beta.5';
 import {chiefBrief} from './onboarding.js?v=2';
+import {runShare} from './league-share.js?v=1';
 import {createTelemetry} from './analytics.js?v=2';
 import {createCloudEntry} from './cloud-entry.js';
 import {createCloudSync,api as cloudApi,linkCareer} from './cloud-sync.js?v=2.2.0-beta.5';
@@ -312,6 +313,7 @@ const actions={
   rankedReload(){rankedRefresh('Loaded your confirmed run from the league.');},
   rankedStandings(){ranked.standings().then(()=>{if(ui.page==='standings')render();}).catch(e=>toast(e.message,true));},
   rankedProfile(el){openModal('rankedProfile',el.dataset.id);},
+  leagueShare(el){const b=ranked?.board,id=ranked?.info.entryId,row=b&&[...(b.final||[]),...(b.provisional||[])].find(x=>x.id===id);if(!row)return;runShare(el.dataset.kind,row,{season:b.season}).then(t=>{if(t)toast(t);});},
   async rankedLogout(){if(ranked.busy)return;try{await ranked.logout();location.replace('./league.html');}catch(e){toast(e.message,true);}},
   rankedCopyCode(){const code=ui.recoveryCode||'';navigator.clipboard?.writeText(code).then(()=>toast('Recovery code copied.'),()=>toast('Select the code and copy it.',true));},
   rankedLink(){openModal('rankedLink');},

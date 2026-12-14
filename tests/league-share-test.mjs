@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {shareLinks,shareCard,runShare,leagueLink,paintCard} from '../dist/league-share.js';
+import {CHANNELS,parseCampaign} from '../dist/league-campaign.js';
+const row={id:'private-id',company:'Baobab Labs',alias:'private-alias',rank:5,status:'active',metrics:{day:62,score:48510432,cash:394343.39,debt:0}};
+const open={season:{status:'open',endsAt:Date.now()+3600000}};
+const opts={...open,origin:'https://test.invalid'};
+const l=shareLinks(row,opts);
+assert.ok(l.text.includes('Day 62 of 90 at Baobab Labs. My founder stake is worth $485,104.32.'));
+assert.ok(l.text.includes('#5 among active runs'));
+assert.ok(l.text.endsWith('Can you beat me?'));
+const done={...row,status:'complete',metrics:{...row.metrics,day:90}};
+assert.ok(shareLinks(done,open).text.includes('#5 among completed runs'));
+assert.doesNotMatch(shareLinks(done,{season:{status:'expired'}}).text,/beat me|finished #/);
+assert.match(shareLinks(done,{season:{certified:true}}).text,/I finished #5 in Startup Manager/);
+assert.ok(!shareLinks(row,{season:{status:'open',endsAt:1}}).text.includes('beat me'));
+for(const [net,key] of [['whatsapp','text'],['x','url'],['linkedin','url']]){
+ const target=new URL(new URL(l[net]).searchParams.get(key).split(' ').at(-1));
+ assert.equal(target.origin+target.pathname,'https://startupmanager.app/league.html');
+ assert.equal(parseCampaign(target.search),net);
+}
+for(const secret of ['private-alias','private-id','394343','test.invalid'])assert.ok(!Object.values(l).some(v=>v.includes(secret)));
+assert.equal(leagueLink('other'),'https://startupmanager.app/league.html');
+for(const c of ['instagram','facebook','threads','tiktok'])assert.ok(CHANNELS.includes(c));
+const html=shareCard({...row,company:'<img src=x onerror=alert(1)>'},open);
+assert.ok(!html.includes('<img src=x'));
+assert.ok(html.includes('&lt;img src=x'));
+assert.ok(!html.includes('share-more'));
+assert.ok(shareCard(row,{native:true}).includes('share-more'));
+assert.ok(html.includes('rel="noopener noreferrer"'));
+assert.ok(html.includes(l.url));
+const asset='league-assets/share-1200x630.jpg';
+assert.ok(html.includes(asset));
+for(const path of ['league.html','league-play.html']){
+ const page=readFileSync(new URL('../dist/'+path,import.meta.url),'utf8');
+ for(const key of ['og:image','twitter:image'])assert.ok(page.includes(key+'" content="https://startupmanager.app/'+asset+'"'));
+ assert.ok(page.includes('summary_large_image'));
+}
+let copied='',shared=null;
+const nav={clipboard:{writeText:async x=>{copied=x}},share:async x=>{shared=x}};
+assert.equal(await runShare('native',row,opts,nav),'');
+assert.deepEqual(shared,{title:'Startup Manager Founders League',text:l.text,url:l.url});
+await runShare('native',row,opts,{...nav,share:async()=>{throw {name:'AbortError'}}});
+assert.equal(copied,'');
+await runShare('copy',row,opts,nav);
+assert.equal(copied,l.text+' '+l.url);
+assert.match(await runShare('copy',row,opts,{}),/Select the message/);
+const lines=[];
+paintCard({fillRect(){},drawImage(){},measureText:t=>({width:t.length*26}),fillText:t=>lines.push(t)},null,{...row,company:'W'.repeat(48)},open);
+assert.ok(lines[0].endsWith('…'));
+assert.ok(lines.includes('$485,104.32'));
+assert.ok(lines.includes('FOUNDER VALUE'));
+assert.ok(!lines.join(' ').includes('private'));
+console.log('PASS share cover, rank groups, founder value, escaping, links, copy and native cancellation');

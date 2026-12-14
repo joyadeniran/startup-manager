@@ -1,6 +1,6 @@
-// Only three public channel labels can pass from a link to telemetry. No free
+// Only these public channel labels can pass from a link to telemetry. No free
 // text, account keys, form values, click IDs, referrer URLs or player records.
-export const CHANNELS=Object.freeze(['linkedin','x','whatsapp']);
+export const CHANNELS=Object.freeze(['linkedin','x','whatsapp','instagram','facebook','threads','tiktok']);
 export const CAMPAIGN='founders_league_dec_2026';
 const KEY='sm27:league-campaign:v1',TTL=30*60*1000;
 export function parseCampaign(search){
