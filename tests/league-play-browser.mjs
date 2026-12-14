@@ -48,7 +48,7 @@ try{
  const before=(await state(ctx)).revision;await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>document.documentElement.dataset.booted==='true');
  assert.equal((await state(ctx)).revision,before);
  // Deal Day: the cinematic negotiation, played round by round on the server.
- await go('sales');await modal('lead');await click('#modal-root [data-action="beginDeal"]');
+ await go('sales');await modal('lead',(await state(ctx)).state.leads.find(l=>l.stage==='Negotiation').id);await click('#modal-root [data-action="beginDeal"]');
  await page.locator('[data-action="toggleDealWorkspace"],[data-action="dealNext"]').first().waitFor();
  if(!(await page.locator('[data-action="dealNext"]').count()))await click('[data-action="toggleDealWorkspace"]');
  await click('.tactic[data-id="listen"]');await click('[data-action="dealNext"]');
