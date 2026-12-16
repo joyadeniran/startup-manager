@@ -2,6 +2,7 @@
   "name": "startup-manager-league",
   "main": "server/worker.js",
   "compatibility_date": "2025-04-01",
+  "triggers": {"crons":["*/10 * * * *"]},
   "build": {
     "command": "node scripts/build-offline.mjs --site",
     "watch_dir": ["dist", "scripts"]

@@ -18,6 +18,9 @@ function updateControls(){
 }
 function touch(){clearTimeout(timer);if(token)timer=setTimeout(()=>lock('Console locked after 10 minutes of inactivity.'),600000)}
 function lock(reason='Console locked.'){
+ if($('note-report')){
+  $('note-report').replaceChildren();$('note-queue').replaceChildren();$('note-copy').value='';$('note-time').value='';resetPreview();
+ }
  epoch++;controller?.abort();controller=null;clearTimeout(timer);token='';snapshot=null;topic='overview';busy=false;clearApproval();
  for(const id of ['kpis','brief','daily','breakdown','league-data','campaign-data','audit','event-filter','funnel-totals','funnel-steps','funnel-extras','funnel-return','funnel-daily'])$(id)?.replaceChildren();
  for(const id of ['funnel-window','cap','as-of','flag-state','status','proposal-title','proposal-description'])$(id).textContent='';
@@ -113,3 +116,43 @@ $('approval').addEventListener('submit',e=>{e.preventDefault();if(!proposal||bus
 for(const event of ['pointerdown','keydown'])document.addEventListener(event,touch,{passive:true});
 window.addEventListener('pagehide',()=>lock());
 updateControls();
+
+let preview=null;
+function resetPreview(){
+ preview=null;$('note-send').hidden=true;$('note-preview-text').textContent='';
+}
+function showReport(j){
+ const box=$('note-report');box.replaceChildren();$('note-queue').replaceChildren();
+ function line(value){const p=document.createElement('p');p.textContent=value;box.append(p)}
+ line(j.audience+' matching runs before consent and daily limits.');
+ for(const [name,ready] of Object.entries(j.ready)){
+  line(name+' · '+(ready?'configured':'unavailable')+' · '+(j.subscriptions.find(x=>x.channel===name)?.total||0)+' subscribed');
+ }
+ line('Provider acceptance does not confirm delivery. Visits and moves within 24 hours may be organic.');
+ for(const row of j.results)line(row.channel+' · '+row.result+' '+row.total+' · '+row.clicks+' link opens · '+row.visits+' visits · '+row.moves+' resumed runs');
+ for(const c of j.campaigns){
+  const p=document.createElement('p'),button=document.createElement('button');
+  p.textContent=new Date(c.due).toLocaleString()+' · '+c.audience+' · '+c.copy+' ';
+  button.textContent='Cancel remaining';
+  button.onclick=()=>requestNote({action:'cancel',id:c.id});p.append(button);$('note-queue').append(p);
+ }
+}
+function requestNote(payload){
+ const group=$('note-group').value,copy=$('note-copy').value.trim(),when=$('note-time').value;
+ resetPreview();
+ run(async signal=>{
+  const result=await api('notifications',{group,...payload},signal);
+  if(signal.aborted)return;
+  showReport(result);
+  if(payload.action==='stats'&&copy&&copy===$('note-copy').value.trim()&&when===$('note-time').value&&group===$('note-group').value){
+   preview={action:'schedule',id:crypto.randomUUID(),copy,group,due:when?new Date(when).getTime():Date.now()};
+   $('note-preview-text').textContent='Mira · '+copy+' — '+group+' · '+(when?new Date(when).toLocaleString():'next sweep');
+   $('note-send').hidden=false;
+  }else if(payload.action==='schedule')$('note-preview-text').textContent='Scheduled. Refresh counts after the next sweep.';
+ });
+}
+if($('note-preview')){
+ for(const key of ['note-group','note-copy','note-time'])$(key).oninput=resetPreview;
+ $('note-preview').onclick=()=>requestNote({action:'stats'});
+ $('note-send').onclick=()=>{if(preview)requestNote({...preview,due:$('note-time').value?preview.due:Date.now()})};
+}

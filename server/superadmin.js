@@ -32,6 +32,10 @@ export async function handleSuperadmin(req,env){
   const status=await auth(req,env);
   if(status!==200)return fail(status,status===503?'Superadmin not configured.':'Superadmin authorization required.');
   const path=url.pathname.slice('/api/superadmin/'.length),b=await body(req);
+  if(path==='notifications'){
+   const league=env.LEAGUE.get(env.LEAGUE.idFromName(LEAGUE_INSTANCE));
+   return league.fetch('https://internal.invalid/__reminders/manage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});
+  }
   if(path==='snapshot'||path==='mira'){
    if(path==='snapshot'?!valid(b,[]):!valid(b,['topic'])||!topics.includes(b.topic))return fail(400,'Invalid request.');
    const metrics=metricsStub(env),league=env.LEAGUE.get(env.LEAGUE.idFromName(LEAGUE_INSTANCE));
