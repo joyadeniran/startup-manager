@@ -28,7 +28,13 @@ async function body(req){if(!req.headers.get('Content-Type')?.toLowerCase().star
 }
 function publicSeason(s,now){if(!s)return null;return {id:s.id,name:s.name,startsAt:s.startsAt,endsAt:s.endsAt,rulesVersion:s.rulesVersion,scoringVersion:s.scoringVersion||null,sustainedSales:sustainedSales(s),certified:!!s.finalized,status:s.finalized?'closed':now<s.startsAt?'upcoming':now>=s.endsAt?'expired':'open',horizon:HORIZON,capacity:CAPACITY,scoreMethod:'Simulated founder equity value; net cash tie-break',openEntry:true}}
 function assertOpen(s,now){if(!s||s.finalized||now<s.startsAt||now>=s.endsAt)reject(409,'Season is not open.');if(s.rulesVersion!==VERSION)reject(409,'Season engine version unavailable.')}
-export default {async fetch(req,env){const url=new URL(req.url);if(url.pathname.startsWith('/api/player/'))return handlePlayer(req,env);if(url.pathname.startsWith('/api/superadmin/'))return handleSuperadmin(req,env);if(url.pathname==='/api/analytics')return collectAnalytics(req,env);if(url.pathname==='/api/funnel')return collectFunnel(req,env);if(url.pathname==='/'){url.pathname='/index.html';return env.ASSETS.fetch(new Request(url,req))}if(!url.pathname.startsWith('/api/league/'))return env.ASSETS.fetch(req);
+import {install,manage,tick,preferences,record} from './reminders.js';
+export default {
+ async scheduled(_,env){
+  const res=await env.LEAGUE.get(env.LEAGUE.idFromName(LEAGUE_INSTANCE)).fetch('https://internal.invalid/__reminders/tick',{method:'POST'});
+  if(!res.ok)throw Error('League reminder job failed');
+ },
+ async fetch(req,env){const url=new URL(req.url);if(url.pathname.startsWith('/api/player/'))return handlePlayer(req,env);if(url.pathname.startsWith('/api/superadmin/'))return handleSuperadmin(req,env);if(url.pathname==='/api/analytics')return collectAnalytics(req,env);if(url.pathname==='/api/funnel')return collectFunnel(req,env);if(url.pathname==='/'){url.pathname='/index.html';return env.ASSETS.fetch(new Request(url,req))}if(!url.pathname.startsWith('/api/league/'))return env.ASSETS.fetch(req);
  try{if(!['GET','POST'].includes(req.method))reject(405,'Method not allowed.');if(req.method==='POST')sameOrigin(req);if(url.pathname==='/api/league/admin/gameplay'){if(req.method!=='POST')reject(405,'Use POST.');await admin(req,env);fields(await body(req),[]);return await metricsStub(env).fetch('https://internal.invalid/__metrics/read')}if(['/api/league/join','/api/league/link','/api/league/recover'].includes(url.pathname)&&req.method==='POST'&&env.PLAYER_LIMIT?.limit&&!(await env.PLAYER_LIMIT.limit({key:'league-join:'+(req.headers.get('CF-Connecting-IP')||'local')})).success)reject(429,'Too many attempts. Try again in a minute.');return await env.LEAGUE.get(env.LEAGUE.idFromName(LEAGUE_INSTANCE)).fetch(req)}
  catch(e){return json({ok:false,error:e instanceof LeagueError?e.message:'League temporarily unavailable.'},e instanceof LeagueError?e.status:503)}
 }};
@@ -109,7 +115,26 @@ export class FounderLeague extends DurableObject {
    this.sql.exec('DELETE FROM google_links WHERE account_hash=?',key);
    return json({ok:true});
   }
+  if(req.url==='https://internal.invalid/__reminders/manage'&&req.method==='POST'){
+   install(this);return json(manage(this,await body(req),Date.now()));
+  }
+  if(req.url==='https://internal.invalid/__reminders/tick'&&req.method==='POST'){
+   install(this);
+   if(this.season()?.scoringVersion===SCORING_VERSION)this.scoresReady=true;
+   await tick(this,Date.now());return json({ok:true});
+  }
   const path=new URL(req.url).pathname.replace('/api/league/',''),method=req.method;
+  if(path==='reminders'&&method==='POST'){
+   const b=await body(req);
+   install(this);
+   if(b.action==='stop'&&typeof b.token==='string'&&b.token.length===36){
+    this.sql.exec('DELETE FROM subscriptions WHERE stop=?',b.token);
+    return json({ok:true});
+   }
+   const e=this.auth(await this.credential(req));
+   if(b.entryId&&b.entryId!==e.id)reject(409,'Reload your run.');
+   return json(await preferences(this,e,b,Date.now()));
+  }
   if(!path.startsWith('admin/'))this.openSeason();
   if(!this.scoresReady){
    // On failure, keep serving the previous read-only results and allow
@@ -238,6 +263,7 @@ export class FounderLeague extends DurableObject {
     const next=action.type==='applyAdvice'||action.type==='requestAdvice'?withMiraTrace(this.env.MIRA_TRACING==='enabled'?cf.tracing:null,e.id,action.type==='applyAdvice'?'apply_recommendation':'request_recommendation',run):run(),revision=e.revision+1,now=Date.now();
     this.sql.exec('UPDATE entries SET state=?,revision=?,status=?,metrics=?,updated_at=? WHERE id=?',JSON.stringify(next.state),revision,next.status,JSON.stringify(next.metrics),now,e.id);
     this.sql.exec('INSERT INTO actions VALUES(?,?,?,?,?,?)',e.id,action.idempotencyKey,revision,canonical,JSON.stringify(next.outcome),now);
+    try{if(this.first("SELECT 1 FROM sqlite_master WHERE name='notices'"))record(this,e.id,'resumed',now)}catch{}
     return json(this.owner(this.auth(digest),{outcome:next.outcome}))
    })
   }

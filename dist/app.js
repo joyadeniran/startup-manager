@@ -385,6 +385,15 @@ if(!RANKED){cloudSync=createCloudSync({onStatus:s=>{ui.cloudStatus=s;if(s.state=
 setTimeout(()=>cloudSync.flush(),4000);}
 if(RANKED){
  window.__smRankedReady=true;
+ const clicked=new URLSearchParams(location.search).get('reminder')==='1';
+ if(clicked)history.replaceState(null,'',location.pathname+location.hash);
+ fetch('./api/league/reminders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'visit',clicked,entryId:ranked.entry.entryId})})
+ .then(r=>r.json()).then(n=>{
+  if(!n.message)return;
+  ui.leagueNote=n.message;
+  if(ui.page==='inbox'&&!ui.inboxReader)render();
+  if(n.fresh&&!ui.modal&&ranked.info.playable)setTimeout(()=>{if(!ui.modal)toast('Mira · '+n.message)},1500);
+ }).catch(()=>{});
  document.body.dataset.rankedRun=game.company.name;
  const page=location.hash.slice(1);if(page&&(navGroups.some(([,items])=>items.some(([p])=>p===page))||page==='deal')&&!(page==='deal'&&game.deal?.status!=='active'))ui.page=page;
  try{ui.recoveryCode=sessionStorage.getItem('sm27:ranked-recovery')||'';const note=sessionStorage.getItem('sm27:ranked-notice');sessionStorage.removeItem('sm27:ranked-notice');if(note)setTimeout(()=>toast(note),300);}catch{}
