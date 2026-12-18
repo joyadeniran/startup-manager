@@ -40,6 +40,17 @@ const schedule={action:'schedule',group:'idle',copy:'A note',id:crypto.randomUUI
 manage(db,schedule,now);manage(db,schedule,now);
 assert.equal(db.first('SELECT count(*) AS n FROM campaigns').n,1);
 await tick(db,now+2*day);assert.equal(sent.length,3);assert.match(sent[2].opts.body,/A note/);
+const stats=()=>manage(db,{action:'stats',group:'active'},now+2*day);
+assert.equal(stats().reach.limited,1);
+assert.equal(manage(db,{action:'stats',group:'active'},now+3*day).reach.email,1);
+assert.match(sent[2].opts.body,/notice=/);
+const click=notice=>preferences(db,e,{action:'visit',clicked:true,notice},now+2*day+10);
+await click(now);
+assert.equal(stats().results.find(r=>r.channel==='email').clicks,0);
+await click(now+2*day);
+record(db,e.id,'resumed',now+2*day+15);
+assert.equal(stats().results.find(r=>r.channel==='email').afterClick,1);
+assert.equal((await preferences(db,e,{action:'visit'},now+3*day)).message,'');
 await preferences(db,e,{action:'off',channel:'email'},now+2*day);
 assert.equal(db.first('SELECT count(*) AS n FROM subscriptions').n,0);
 assert.match(choose(e,{place:1},'x',now+5*day,now)[0],/^rank/);

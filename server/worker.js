@@ -1,3 +1,4 @@
+import {scoringHealth,allowDuringReview} from './league-health.js';
 import {handlePlayer,PlayerCloud,leaguePlayer,endLeagueSession} from './player-cloud.js';
 export {PlayerCloud};
 import * as cf from 'cloudflare:workers';
@@ -79,7 +80,8 @@ export class FounderLeague extends DurableObject {
   });
  }
  reserveEmail(kind,inTransaction=false){const reserve=()=>{const now=Date.now(),last=this.first('SELECT MAX(created_at) AS last FROM email_attempts').last||0;if(now-last<60000)reject(429,'Wait one minute between organizer emails.');if(this.first('SELECT COUNT(*) AS n FROM email_attempts WHERE created_at>?',now-86400000).n>=20)reject(429,'Daily organizer email limit reached.');this.sql.exec('INSERT INTO email_attempts(kind,created_at) VALUES(?,?)',kind,now)};return inTransaction?reserve():this.ctx.storage.transactionSync(reserve)}
- rankedStats(){const entries=this.sql.exec('SELECT status, COUNT(*) AS count FROM entries GROUP BY status').toArray(),invites=this.first('SELECT COUNT(*) AS n FROM invitations').n,used=this.first('SELECT COUNT(*) AS n FROM invitations WHERE entry_id IS NOT NULL').n,actions=this.first('SELECT COUNT(*) AS n FROM actions').n,active24h=this.first('SELECT COUNT(DISTINCT entry_id) AS n FROM actions WHERE created_at>?',Date.now()-86400000).n,registrations=this.first('SELECT COUNT(*) AS n FROM registrations').n;return {invites,used,entries,actions,active24h,registrations,asOf:Date.now()};}
+ rankedStats(){const entries=this.sql.exec('SELECT status, COUNT(*) AS count FROM entries GROUP BY status').toArray(),invites=this.first('SELECT COUNT(*) AS n FROM invitations').n,used=this.first('SELECT COUNT(*) AS n FROM invitations WHERE entry_id IS NOT NULL').n,actions=this.first('SELECT COUNT(*) AS n FROM actions').n,active24h=this.first('SELECT COUNT(DISTINCT entry_id) AS n FROM actions WHERE created_at>?',Date.now()-86400000).n,registrations=this.first('SELECT COUNT(*) AS n FROM registrations').n;const registrations7d=this.first('SELECT COUNT(*) n FROM registrations WHERE agreed_at>=?',Math.floor(Date.now()/86400000)*86400000-6*86400000).n;
+  return {invites,used,entries,actions,active24h,registrations,registrations7d,health:scoringHealth(this,SCORING_VERSION),asOf:Date.now()};}
  first(q,...p){return this.sql.exec(q,...p).toArray()[0]}
  season(){const r=this.first('SELECT config FROM season WHERE id=1');return r?JSON.parse(r.config):null}
  openSeason(){if(this.ctx.id.toString()!==this.env.LEAGUE.idFromName(LEAGUE_INSTANCE).toString())return;this.ctx.storage.transactionSync(()=>{if(!this.season())this.sql.exec('INSERT INTO season VALUES(1,?)',JSON.stringify({...OPEN_SEASON,autoOpened:true}))})}
@@ -136,12 +138,14 @@ export class FounderLeague extends DurableObject {
    return json(await preferences(this,e,b,Date.now()));
   }
   if(!path.startsWith('admin/'))this.openSeason();
+  let recoveryBody;
   if(!this.scoresReady){
    // On failure, keep serving the previous read-only results and allow
    // recovery. Do not mix rule sets or accept moves until reconciled.
    try{this.correctScores();this.scoresReady=!!this.season()}
    catch(err){console.error('Scoring review required',err?.name);
-    if(method!=='GET'&&!['link','recover','admin/stats','admin/registrations'].includes(path))reject(503,'Scoring review in progress. Your last confirmed move is safe.');
+    if(path==='join'&&method==='POST')recoveryBody=await body(req);
+    if(!allowDuringReview(method,path,recoveryBody))reject(503,'Scoring review in progress. Your last confirmed move is safe.');
    }
   }
   if(path==='season'&&method==='GET')return json({ok:true,season:publicSeason(this.season(),Date.now())});
@@ -220,7 +224,7 @@ export class FounderLeague extends DurableObject {
    });
   }
   if(path==='join'&&method==='POST'){
-   sameOrigin(req);const b=await body(req);fields(b,['code','alias','company','consent','fullName','email','phone','state','adult','resident','agree','google'],[]);
+   sameOrigin(req);const b=recoveryBody??await body(req);fields(b,['code','alias','company','consent','fullName','email','phone','state','adult','resident','agree','google'],[]);
    if(b.code===undefined||b.code===''){
     const reg=parseRegistration(b);if(b.consent!==true)reject(400,'Confirm public profile visibility.');const alias=label(b.alias),company=label(b.company),code=secret(),digest=await hash(code);
     let player=null;
@@ -250,7 +254,7 @@ export class FounderLeague extends DurableObject {
   if(path==='state'&&method==='GET')return json(this.owner(this.auth(digest)));
   if(path==='advisor'&&method==='GET'){const e=this.auth(digest);return withMiraTrace(this.env.MIRA_TRACING==='enabled'?cf.tracing:null,e.id,'review_company',()=>json({ok:true,revision:e.revision,brief:chiefBrief(JSON.parse(e.state))}));}
   if(path==='actions'&&method==='POST'){
-   sameOrigin(req);const raw=await body(req),expectedEntry=raw.entryId;delete raw.entryId;
+   sameOrigin(req);const raw=await body(req),expectedEntry=raw.entryId,clientScoring=raw.scoringVersion;delete raw.entryId;delete raw.scoringVersion;
    const action=parseAction(raw);
    return this.ctx.storage.transactionSync(()=>{
     const e=this.auth(digest);
@@ -258,12 +262,13 @@ export class FounderLeague extends DurableObject {
     const prior=this.first('SELECT request,outcome FROM actions WHERE entry_id=? AND action_key=?',e.id,action.idempotencyKey);
     const canonical=JSON.stringify([action.type,Object.fromEntries(Object.entries(action.payload).sort(([a],[b])=>a.localeCompare(b))),action.expectedRevision]);
     if(prior){if(prior.request!==canonical)reject(409,'Action key already used with different content.');return json(this.owner(e,{outcome:JSON.parse(prior.outcome),duplicate:true}))}
+    if(clientScoring!==undefined&&clientScoring!==SCORING_VERSION)reject(409,'Close all game tabs and reopen Founders League to update. Your confirmed moves are safe.');
     assertOpen(this.season(),Date.now());if(e.status!=='active')reject(409,'This run is no longer active.');if(action.expectedRevision!==e.revision)reject(409,'State changed. Reload and review.');if(e.revision>=MAX_ACTIONS)reject(409,'Pilot action budget reached.');
     const run=()=>executeAction(JSON.parse(e.state),action);
     const next=action.type==='applyAdvice'||action.type==='requestAdvice'?withMiraTrace(this.env.MIRA_TRACING==='enabled'?cf.tracing:null,e.id,action.type==='applyAdvice'?'apply_recommendation':'request_recommendation',run):run(),revision=e.revision+1,now=Date.now();
     this.sql.exec('UPDATE entries SET state=?,revision=?,status=?,metrics=?,updated_at=? WHERE id=?',JSON.stringify(next.state),revision,next.status,JSON.stringify(next.metrics),now,e.id);
     this.sql.exec('INSERT INTO actions VALUES(?,?,?,?,?,?)',e.id,action.idempotencyKey,revision,canonical,JSON.stringify(next.outcome),now);
-    try{if(this.first("SELECT 1 FROM sqlite_master WHERE name='notices'"))record(this,e.id,'resumed',now)}catch{}
+    try{if(this.reminderInstalled||this.first("SELECT 1 FROM sqlite_master WHERE name='notices'"))record(this,e.id,'resumed',now)}catch{}
     return json(this.owner(this.auth(digest),{outcome:next.outcome}))
    })
   }

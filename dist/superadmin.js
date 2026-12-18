@@ -91,7 +91,18 @@ function render(){
   }
  }
  renderBreakdown();const league=$('league-data');league.replaceChildren();
- if(j.ranked){line(league,'Invitations issued',number(j.ranked.invites));line(league,'Invitations joined',number(j.ranked.used));line(league,'Accepted actions',number(j.ranked.actions));line(league,'Active entries (24 hours)',number(j.ranked.active24h));for(const item of j.ranked.entries||[])line(league,'Entry status: '+item.status,number(item.count))}
+ if(j.ranked){const h=j.ranked.health;
+  if(h){
+   line(league,'Scoring · '+h.version,(h.ready?'Current':'Review required')+' · '+h.current+' of '+h.total+' entries current');
+   line(league,'Historical checkpoints',h.checkpoints+' · '+h.invalid+' inconsistent');
+  }
+  line(league,'Registered runs',number(j.ranked.registrations));
+  if(g&&Number.isInteger(j.ranked.registrations7d)){
+   const tracked=g.counts.filter(x=>x.mode==='ranked'&&x.event==='league_entry').reduce((n,x)=>n+x.count,0);
+   line(league,'Last 7 UTC days',j.ranked.registrations7d+' registrations · '+tracked+' reported entries');
+   line(league,'Coverage','Privacy choices and blocked requests affect counts. GA4 requires separate consent and is reported separately.');
+  }
+  line(league,'Accepted actions',number(j.ranked.actions));line(league,'Active entries (24 hours)',number(j.ranked.active24h));for(const item of j.ranked.entries||[])line(league,'Entry status: '+item.status,number(item.count))}
  else message('league-data','Ranked participation unavailable.');
  line(league,'Season',j.season?j.season.name+' / '+j.season.status:'No verified season information');
  const control=j.control;$('flag-state').textContent=control?'Optional analytics: '+(control.paused?'PAUSED':'ENABLED')+' · revision '+control.revision:'Control unavailable';
@@ -125,11 +136,16 @@ function showReport(j){
  const box=$('note-report');box.replaceChildren();$('note-queue').replaceChildren();
  function line(value){const p=document.createElement('p');p.textContent=value;box.append(p)}
  line(j.audience+' matching runs before consent and daily limits.');
+ if(j.reach){
+  const r=j.reach;
+  line('Estimated now · '+r.push+' push · '+r.email+' email · '+r.whatsapp+' WhatsApp · '+r.inbox+' inbox only · '+r.limited+' on cooldown');
+  line('External sends run from 8 am to 9 pm WAT, up to 15 every 10 minutes. Eligibility is checked again at send time.');
+ }
  for(const [name,ready] of Object.entries(j.ready)){
   line(name+' · '+(ready?'configured':'unavailable')+' · '+(j.subscriptions.find(x=>x.channel===name)?.total||0)+' subscribed');
  }
- line('Provider acceptance does not confirm delivery. Visits and moves within 24 hours may be organic.');
- for(const row of j.results)line(row.channel+' · '+row.result+' '+row.total+' · '+row.clicks+' link opens · '+row.visits+' visits · '+row.moves+' resumed runs');
+ line('All campaigns · Delivery is unverified. Visits and moves within 24 hours may be organic. Failed or uncertain sends are never retried automatically.');
+ for(const row of j.results)line(row.channel+' · '+row.result+' '+row.total+' · '+row.clicks+' link opens · '+row.visits+' visits · '+row.moves+' runs with activity · '+(row.afterClick??'—')+' with a move after a link open');
  for(const c of j.campaigns){
   const p=document.createElement('p'),button=document.createElement('button');
   p.textContent=new Date(c.due).toLocaleString()+' · '+c.audience+' · '+c.copy+' ';

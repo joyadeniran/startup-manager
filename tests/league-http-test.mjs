@@ -15,6 +15,8 @@ await call('state',{status:401});await call('advisor',{status:401});await call('
 const briefing=await call('advisor',{cookie:a.cookie});assert.equal(briefing.j.revision,0);assert.equal(briefing.j.brief.steps.length,6);assert.ok(briefing.j.brief.actions.some(x=>x.key==='infrastructure'));
 assert.equal((await call('state',{cookie:a.cookie})).j.revision,0);
 const action={type:'applyAdvice',payload:{messageId:null,key:'infrastructure'},expectedRevision:0,idempotencyKey:crypto.randomUUID()};
+await call('actions',{data:{...action,scoringVersion:'old'},cookie:a.cookie,status:409});
+assert.equal((await call('state',{cookie:a.cookie})).j.revision,0);
 const first=await call('actions',{data:action,cookie:a.cookie});assert.equal(first.j.metrics.cash,a.j.metrics.cash-6000);
 const duplicate=await call('actions',{data:action,cookie:a.cookie});assert.ok(duplicate.j.duplicate);assert.equal(duplicate.j.revision,1);
 await call('actions',{data:{...action,type:'research',payload:{}},cookie:a.cookie,status:409});await call('actions',{data:{...action,idempotencyKey:crypto.randomUUID()},cookie:a.cookie,status:409});

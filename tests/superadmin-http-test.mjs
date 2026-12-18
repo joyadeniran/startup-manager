@@ -9,7 +9,10 @@ const funnelPost=(stages,id='a'.repeat(32),origin=base)=>fetch(base+'/api/funnel
 const stageOf=(snap,name)=>snap.funnel.stages.find(x=>x.stage===name).players;
 const collect=()=>fetch(base+'/api/analytics',{method:'POST',headers:{Origin:base,'Content-Type':'application/json'},body:JSON.stringify({events:[{mode:'offline',event:'tutorial_step',detail:'hq',viewport:'small'}]})});
 await call('snapshot',{},null,401);await call('snapshot',{},organizer,401);await call('snapshot',{},token,403,'https://other.test');
-const initial=await call('snapshot');assert.ok(initial.gameplay&&initial.ranked&&initial.control);assert.equal(initial.control.paused,false);
+const initial=await call('snapshot');assert.ok(initial.gameplay&&initial.ranked&&initial.control);assert.equal(initial.ranked.health.ready,true);
+assert.equal(initial.ranked.health.current,2);
+assert.equal(initial.ranked.registrations7d,2);
+assert.equal(initial.control.paused,false);
 assert.ok(initial.funnel&&Array.isArray(initial.funnel.stages));
 assert.equal((await funnelPost(['visit','career'])).status,204);assert.equal((await funnelPost(['tutorial'])).status,204);assert.equal((await funnelPost(['visit'],'b'.repeat(32))).status,204);
 assert.equal((await funnelPost(['visit'],'c'.repeat(32),'https://other.test')).status,403);assert.equal((await funnelPost(['private'])).status,400);
