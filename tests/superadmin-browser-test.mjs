@@ -11,7 +11,7 @@ const configs=[
 const login=async(page,key)=>{await page.locator('#token').fill(key);await page.locator('#login-form button').click()};
 const waitStatus=(page,text)=>page.waitForFunction(text=>document.querySelector('#status').textContent.includes(text),text);
 const assertLayout=async(page)=>{
- const layout=await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth,kpis:[...document.querySelectorAll('.kpi')].map(e=>({width:e.getBoundingClientRect().width,left:e.getBoundingClientRect().left,right:e.getBoundingClientRect().right})),button:document.querySelector('#refresh').getBoundingClientRect().height}));
+ const layout=await page.evaluate(()=>({width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,kpis:[...document.querySelectorAll('.kpi')].map(e=>({width:e.getBoundingClientRect().width,left:e.getBoundingClientRect().left,right:e.getBoundingClientRect().right})),button:document.querySelector('#refresh').getBoundingClientRect().height}));
  assert.ok(layout.scroll<=layout.width+1,JSON.stringify(layout));assert.equal(layout.kpis.length,8);assert.ok(layout.kpis.every(k=>k.width>0&&k.left>=0&&k.right<=layout.width+1));assert.ok(layout.button>=44);
 };
 for(const {name,engine,options} of configs){
@@ -31,6 +31,7 @@ for(const {name,engine,options} of configs){
   for(const value of Object.values(privateState))assert.ok(!value.includes(token),'Credential retained in browser-visible data');
   assert.equal((await context.cookies()).length,0);
   await assertLayout(page);
+  await page.locator('nav a[href="#mira"]').click();
   await page.locator('[data-topic="tutorial"]').click();
   await page.waitForFunction(()=>document.querySelector('[data-topic="tutorial"]').getAttribute('aria-pressed')==='true');
   assert.match(await page.locator('#brief').innerText(),/tutorial/i);

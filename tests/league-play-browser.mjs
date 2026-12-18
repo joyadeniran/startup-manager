@@ -90,6 +90,15 @@ try{
  const png=(await import('node:fs')).readFileSync(await file.path());
  assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[1200,1200]);
  assert.equal((await state(phone)).revision,beforeShare);
+ await mp.goto(base+'/league-play.html#inbox',{waitUntil:'domcontentloaded'});
+ await mp.locator('.v-message').first().tap();
+ const body=mp.locator('.v-message-detail .v-message-body');
+ await body.waitFor({state:'visible'});
+ await body.scrollIntoViewIfNeeded();
+ assert.ok((await body.innerText()).trim());
+ await mp.getByRole('button',{name:'Back to inbox'}).tap();
+ assert.ok(await mp.locator('.v-message-list').isVisible());
+ assert.equal((await state(phone)).revision,beforeShare);
  await mp.goto(base+'/league-play.html?v=1#settings',{waitUntil:'domcontentloaded'});await mp.waitForFunction(()=>document.documentElement.dataset.booted==='true');await mp.locator('[data-action="rankedLogout"]').click();await mp.waitForURL(/league\.html/);
  await mp.goto(base+'/league-play.html',{waitUntil:'commit'});await mp.waitForURL(/league\.html#resume/);
  await phone.close();

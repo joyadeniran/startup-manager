@@ -25,10 +25,9 @@ export function choose(row,prior,leader,ends,now,deal){
  return null;
 }
 const latest=(db,id)=>db.first('SELECT * FROM notices WHERE player=? ORDER BY created DESC LIMIT 1',id);
-export function record(db,id,kind,now){
+export function record(db,id,kind,now,n=latest(db,id)){
  if(!['opened','returned','resumed'].includes(kind))return;
- const n=latest(db,id);
- if(n&&now-n.created<day&&!n[kind])db.sql.exec('UPDATE notices SET '+kind+'=? WHERE player=? AND event=?',now,id,n.event);
+ if(n&&now>=n.created&&now-n.created<day&&!n[kind])db.sql.exec('UPDATE notices SET '+kind+'=? WHERE player=? AND event=?',now,id,n.event);
 }
 function open(s,now){return s&&!s.finalized&&now>=s.startsAt&&now<s.endsAt}
 export async function preferences(db,e,b,now){
@@ -36,13 +35,14 @@ export async function preferences(db,e,b,now){
  const run=(q,...args)=>db.sql.exec(q,...args);
  if(b.action==='visit'){
   const n=latest(db,id);
-  if(n&&b.clicked===true)record(db,id,'opened',now);
-  if(n)record(db,id,'returned',now);
-  return {ok:true,message:n?.copy||'',fresh:!!n&&!n.returned};
+  if(!n||now<n.created||now-n.created>=day)return {ok:true,message:'',fresh:false};
+  if(b.clicked===true&&b.notice===n.created&&n.result==='accepted')record(db,id,'opened',now,n);
+  record(db,id,'returned',now,n);
+  return {ok:true,message:n.copy,fresh:!n.returned};
  }
  if(b.action==='pushMessage'){
   const n=latest(db,id);
-  return {ok:true,message:n?.channel==='push'&&now-n.created<hour&&db.first("SELECT 1 FROM subscriptions WHERE player=? AND channel='push'",id)?n.copy:''};
+  return {ok:true,notice:n?.created,message:n?.channel==='push'&&now-n.created<hour&&db.first("SELECT 1 FROM subscriptions WHERE player=? AND channel='push'",id)?n.copy:''};
  }
  if(b.action!=='read'){
   if(!channels.includes(c))reject(400,'Choose a channel.');
@@ -60,7 +60,11 @@ export async function preferences(db,e,b,now){
     const pin=String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000);
     run('INSERT OR REPLACE INTO confirmations VALUES(?,?,?,?,0)',id,c,pin,now);
     const response=await deliver(db,c,address,'Founders League reminder code: '+pin+'. Expires in 10 minutes. Ignore if you did not request this.',true);
-    if(!response.ok)reject(503,'Could not send verification.');
+    if(!response.ok){
+     // Only a definite rejection gets a shorter cooldown. Never resend automatically.
+     run('UPDATE confirmations SET code=NULL,created=? WHERE player=? AND channel=? AND created=?',now-hour+60000,id,c,now);
+     reject(503,'Verification failed. Request another code in a minute.');
+    }
     return {ok:true,pending:true};
    }
    if(b.action!=='enable')reject(400,'Invalid action.');
@@ -76,6 +80,24 @@ export async function preferences(db,e,b,now){
  const subscribed=run('SELECT channel FROM subscriptions WHERE player=?',id).toArray().map(x=>x.channel);
  return {ok:true,ready,subscribed,key:(await keys(db)).pub};
 }
+function pick(options,ready,allowWhatsApp){
+ return channels.map(c=>options.find(x=>x.channel===c&&ready[c]&&(c!=='whatsapp'||allowWhatsApp))).find(Boolean);
+}
+function preview(db,rows,now,ready){
+ const counts={push:0,email:0,whatsapp:0,inbox:0,limited:0};
+ const recent=new Set(db.sql.exec('SELECT DISTINCT player FROM notices WHERE created>?',now-day).toArray().map(x=>x.player));
+ const byPlayer=new Map();
+ for(const row of db.sql.exec('SELECT player,channel FROM subscriptions').toArray()){
+  if(!byPlayer.has(row.player))byPlayer.set(row.player,[]);
+  byPlayer.get(row.player).push(row);
+ }
+ for(const row of rows){
+  if(recent.has(row.id)){counts.limited++;continue}
+  const sub=pick(byPlayer.get(row.id)||[],ready,true);
+  counts[sub?.channel||'inbox']++;
+ }
+ return counts;
+}
 function matches(group,r,now){return group==='active'||group==='idle'&&now-r.updatedAt>=day||group==='finalStretch'&&r.metrics.day>=80}
 export function manage(db,b,now){
  const rows=db.list(now).provisional;
@@ -84,10 +106,11 @@ export function manage(db,b,now){
   db.sql.exec('INSERT OR IGNORE INTO campaigns VALUES(?,?,?,?)',b.id,b.group,b.copy.trim(),Math.max(b.due,now));
  }else if(b.action==='cancel'&&typeof b.id==='string')db.sql.exec('DELETE FROM campaigns WHERE id=?',b.id);
  else if(b.action!=='stats')reject(400,'Invalid request.');
- return {ok:true,audience:rows.filter(r=>matches(b.group,r,now)).length,
-  ready:available(db.env),subscriptions:db.sql.exec('SELECT channel,count(*) AS total FROM subscriptions GROUP BY channel').toArray(),
+ const matched=rows.filter(r=>matches(b.group,r,now)),ready=available(db.env);
+ return {ok:true,audience:matched.length,reach:preview(db,matched,now,ready),
+  ready,subscriptions:db.sql.exec('SELECT channel,count(*) AS total FROM subscriptions GROUP BY channel').toArray(),
   campaigns:db.sql.exec('SELECT * FROM campaigns WHERE due>? ORDER BY due',now-day).toArray(),
-  results:db.sql.exec('SELECT channel,result,count(*) AS total,count(opened) AS clicks,count(returned) AS visits,count(resumed) AS moves FROM notices GROUP BY channel,result').toArray()};
+  results:db.sql.exec("SELECT channel,result,count(*) AS total,count(opened) AS clicks,count(returned) AS visits,count(resumed) AS moves,count(CASE WHEN opened IS NOT NULL AND resumed>=opened AND result='accepted' THEN 1 END) AS afterClick FROM notices GROUP BY channel,result").toArray()};
 }
 export async function tick(db,now){
  const s=db.season(),run=(q,...args)=>db.sql.exec(q,...args);
@@ -116,7 +139,7 @@ export async function tick(db,now){
   if(!event||db.first('SELECT 1 FROM notices WHERE player=? AND event=?',id,event[0])){remember();continue}
   const [key,copy]=event;
   const options=run('SELECT * FROM subscriptions WHERE player=?',id).toArray();
-  const sub=!welcome&&channels.map(c=>options.find(x=>x.channel===c&&ready[c]&&(c!=='whatsapp'||manual||key==='closing'||key.startsWith('lead-')))).find(Boolean);
+  const sub=!welcome&&pick(options,ready,manual||key==='closing'||key.startsWith('lead-'));
   if(sub&&(wat<8||wat>=21||batch.length>=15))continue;
   remember();
   // Reserve synchronously before any network I/O. Ambiguous results are never retried.
@@ -126,7 +149,7 @@ export async function tick(db,now){
  await Promise.all(batch.map(async({id,key,copy,sub})=>{
   let result='unknown';
   try{
-   const message=copy+'\nResume: '+site+'league-play.html?reminder=1\nStop these reminders: '+site+'reminders.html#stop='+sub.stop;
+   const message=copy+'\nResume: '+site+'league-play.html?reminder=1&notice='+now+'\nStop these reminders: '+site+'reminders.html#stop='+sub.stop;
    const res=await deliver(db,sub.channel,sub.address,message);
    result=res.ok?'accepted':'failed';
    if(sub.channel==='push'&&[404,410].includes(res.status))run('DELETE FROM subscriptions WHERE stop=?',sub.stop);

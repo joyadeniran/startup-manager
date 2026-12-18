@@ -5,6 +5,7 @@
 // confirmed state, so reading your inbox never spends a move.
 import {canonicalAction,validPayload,LOCAL_ONLY,HORIZON} from './ranked-actions.js';
 export {HORIZON};
+const SCORING_VERSION='daily-close-2026-12-14';
 
 export class RankedError extends Error{constructor(message,status=0,kind='server'){super(message);this.status=status;this.kind=kind}}
 
@@ -34,7 +35,10 @@ export function createRankedClient(){
   remember(state){if(!entry)return;const read=new Set(overlay.read);for(const m of state.messages||[])if(m.read)read.add(m.id);overlay={read:[...read],settings:Object.fromEntries(SETTING_KEYS.filter(k=>state.settings&&k in state.settings).map(k=>[k,state.settings[k]]))};writeOverlay(entry.entryId,overlay)},
   async load(){
    const [s,e]=await Promise.all([api('season'),api('state').catch(err=>{if(err.status===401)return null;throw err})]);
-   season=s.season||null;entry=e;if(entry)overlay=readOverlay(entry.entryId);return entry;
+   if(e&&s.season?.scoringVersion&&s.season.scoringVersion!==SCORING_VERSION)
+    throw new RankedError('Close all game tabs and reopen Founders League to update.',409);
+   if(entry&&e&&entry.entryId!==e.entryId)throw new RankedError('The active run changed. Reopen the league to continue.',409);
+   season=s.season||null;entry=e;board=null;if(entry)overlay=readOverlay(entry.entryId);return entry;
   },
   // Season status comes from /season only; a refused move (409) reloads it, so it cannot go stale.
   async standings(){board=await api('leaderboard');return board},
@@ -51,18 +55,30 @@ export function createRankedClient(){
    busy=true;pending=action;
    try{
     const before=entry;
-    entry=await api('actions',{...action,entryId:entry.entryId});
+    entry=await api('actions',{...action,entryId:entry.entryId,scoringVersion:SCORING_VERSION});
     pending=null;
     const outcome=entry.outcome||{};
     return {ok:true,...outcome,message:outcome.message||'Move confirmed.',duplicate:!!entry.duplicate,before:before.state,state:entry.state};
    }catch(e){
     // A clear refusal never changed the run; anything else might have, so keep it for retry.
-    if(e.kind==='rejected'){pending=null;if(e.status===409){try{await client.load()}catch{}}return {ok:false,message:e.message,status:e.status,refreshed:e.status===409}}
+    if(e.kind==='rejected'){
+     pending=null;
+     if(e.status===409){
+      try{if(!await client.load())return {ok:false,status:401,message:'Resume your league run.'}}
+      catch(err){return {ok:false,status:err.status,message:err.message}}
+     }
+     return {ok:false,message:e.message,status:e.status,refreshed:e.status===409};
+    }
     return {ok:false,message:e.message,uncertain:true};
    }finally{busy=false}
   },
-  async reload(){pending=null;return client.load()},
-  async logout(){await api('logout',{});entry=null},
+  async reload(){
+   if(busy)throw new RankedError('Wait for move confirmation.');
+   const confirmed=await client.load();
+   if(!confirmed)throw new RankedError('Resume your league run.',401);
+   pending=null;return confirmed;
+  },
+  async logout(){await api('logout',{});entry=null;pending=null;try{sessionStorage.removeItem('sm27:ranked-recovery')}catch{}},
   async link(email){await api('link',{entryId:entry.entryId,email});if(entry)entry.googleLinked=true},
   forgetPending(){pending=null}
  };

@@ -143,7 +143,7 @@ async function joinRun(f){
   f.reset();account=null;window.scrollTo(0,0);
   history.replaceState(null,'',location.pathname);
   // The game shows the code again from Run & settings during this visit.
-  if(code){try{sessionStorage.setItem('sm27:ranked-recovery',code)}catch{}showRecovery(code)}else enterRun();
+  if(code){try{sessionStorage.setItem('sm27:ranked-recovery',JSON.stringify({id:entry.entryId,code}))}catch{}showRecovery(code)}else enterRun();
  }catch(e){
   if(!resume)telemetry.record('ranked_join','rejected');
   error.textContent=e.message;
