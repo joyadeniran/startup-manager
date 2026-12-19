@@ -16,10 +16,12 @@ export function createGoogleAnalytics({id=GOOGLE_MEASUREMENT_ID,win=globalThis.w
  const path=mode==='ranked'?(win?.location?.pathname==='/league-play.html'?'/league-play.html':'/league.html'):'/';
  const fields=()=>({page_location:'https://'+LIVE_HOST+path,page_referrer:'',page_title:mode==='ranked'?'Founders League · Startup Manager':'Startup Manager',...campaignFields(source())});
  function tag(){(win.dataLayer||=[]).push(arguments)}
- function sync(){
+ function sync({remote=false,eventOnly=false}={}){
   if(!enabled)return false;
   try{
    if(!permitted()){win['ga-disable-'+id]=true;return false}
+   // Storage broadcasts update consent, but do not create visits in other tabs.
+   if(remote&&!loaded)return false;
    win['ga-disable-'+id]=false;
    if(loaded)return true;
    beforeLoad();
@@ -27,6 +29,8 @@ export function createGoogleAnalytics({id=GOOGLE_MEASUREMENT_ID,win=globalThis.w
    script.async=true;script.referrerPolicy='no-referrer';script.src=SCRIPT+'?id='+encodeURIComponent(id);
    tag('consent','default',{analytics_storage:'granted',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
    const settings={...fields(),allow_google_signals:false,allow_ad_personalization_signals:false};
+   // A previously open tab can still report its next real event.
+   if(eventOnly)settings.send_page_view=false;
    // Queue sanitized settings before initialization. Google's destination owns
    // the single initial page view, including with upgraded GTM containers.
    tag('set',settings);
@@ -37,7 +41,8 @@ export function createGoogleAnalytics({id=GOOGLE_MEASUREMENT_ID,win=globalThis.w
   }catch{return false}
  }
  function event(name){
-  if(!permitted()||!loaded||!['career_start','gameplay_action','league_entry'].includes(name))return;
+  if(!permitted()||!['career_start','gameplay_action','league_entry'].includes(name))return;
+  if(!loaded&&!sync({eventOnly:true}))return;
   try{tag('event',name,{send_to:id,...fields()})}catch{}
  }
  function choose(yes){

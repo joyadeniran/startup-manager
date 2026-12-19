@@ -35,6 +35,12 @@ try{
    if(!/^\/[a-z0-9_/-]+\.(svg|html|woff2|js|css|png)$/i.test(p))return r.abort();
    return r.fulfill({path:'dist'+p});
   });
+  // An existing peer receives the opt-in through storage. It must not count a visit.
+  const peer=answer==='yes'?await context.newPage():null;
+  if(peer){
+   await peer.goto(base+'/league.html');
+   await peer.waitForFunction(()=>document.querySelector('[data-google-analytics-preference]')?.getAttribute('aria-pressed')==='false');
+  }
   const page=await context.newPage();
   page.setDefaultTimeout(10000);
   page.on('pageerror',e=>errors.push(e.message));
@@ -51,6 +57,11 @@ try{
   assert.equal(loads.length,0);
   assert.equal(await page.locator('[data-google-prompt]').isVisible(),answer!=='private');
   if(enabled||answer==='no')await click('[data-google-answer="'+(enabled?'yes':'no')+'"]');
+  if(peer){
+   await peer.waitForFunction(()=>document.querySelector('[data-google-analytics-preference]')?.getAttribute('aria-pressed')==='true');
+   assert.equal(await peer.evaluate(()=>document.querySelectorAll('script[src*="googletagmanager"]').length),0);
+   assert.equal(await peer.evaluate(()=>window.dataLayer?.length??0),0);
+  }
   await click('[data-manual]');
   await field('company').fill('Lagoon Labs');await field('alias').fill('Lola');
   await click('#join .cta');
@@ -72,6 +83,11 @@ try{
   for(const key of ['league_visit','league_entry'])assert.deepEqual(events.filter(e=>e.event===key).map(e=>e.detail),sent?['linkedin']:[]);
   assert.doesNotMatch(JSON.stringify([events,funnel,tags]),/secret|Lagoon|Lola|Test Founder|other@|08031234591|a{64}/);
   assert.deepEqual(errors,[]);
+  if(peer){
+   await peer.evaluate(()=>localStorage.setItem('sm27:google-analytics:v1','no'));
+   await page.waitForFunction(()=>window['ga-disable-G-TB8V6N3ND8']===true);
+   console.log('PASS cross-tab opt-in counts one visit and remote revocation disables GA4');
+  }
   await context.close();
   console.log('PASS isolated league registration and campaign privacy',answer);
  }
