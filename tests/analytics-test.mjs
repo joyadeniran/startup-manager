@@ -122,3 +122,31 @@ const broken=createGoogleAnalytics({...gaArgs,win:{navigator:{},get localStorage
 assert.equal(broken.choose(true),false);assert.equal(broken.permitted(),false);
 console.log('PASS ranked campaign allowlist, deduplication, OAuth return, expiry, blocked storage and single automatic view');
 if(process.env.PLAYER_BROWSER==='1')await import('./league-campaign-browser.mjs');
+
+// A consent update from a different tab is not a navigation.
+{
+ const shared=new Map(),scripts=[];
+ const make=pathname=>{
+  const win={navigator:{},location:{pathname},localStorage:{getItem:k=>shared.get(k),setItem:(k,v)=>shared.set(k,v)}};
+  const doc={createElement:()=>({}),head:{append:s=>scripts.push(s)}};
+  return {win,ga:createGoogleAnalytics({...gaArgs,win,doc,mode:'ranked'})};
+ };
+ const lobby=make('/league.html'),game=make('/league-play.html');
+ lobby.ga.sync();game.ga.sync();
+ lobby.ga.choose(true);
+ game.ga.sync({remote:true});game.ga.sync({remote:true});
+ assert.equal(game.ga.permitted(),true);
+ assert.equal(scripts.length,1,'only the tab granting consent should initialize');
+ assert.equal(game.win.dataLayer,undefined);
+ game.ga.event('not_allowed');
+ assert.equal(scripts.length,1);
+ game.ga.event('gameplay_action');
+ const configs=[...lobby.win.dataLayer,...game.win.dataLayer].filter(x=>x[0]==='config');
+ assert.equal(configs.filter(x=>x[2].send_page_view!==false).length,1);
+ assert.equal(game.win.dataLayer.filter(x=>x[0]==='event').length,1);
+ lobby.ga.choose(false);game.ga.sync({remote:true});
+ assert.equal(game.win['ga-disable-G-TEST123'],true);
+ game.ga.event('gameplay_action');
+ assert.equal(game.win.dataLayer.filter(x=>x[0]==='event').length,1);
+ console.log('PASS lobby and game share consent without a second automatic view');
+}
