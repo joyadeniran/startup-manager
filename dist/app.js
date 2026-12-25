@@ -16,6 +16,7 @@ const telemetry=createTelemetry(RANKED?'ranked':'offline'),cloudEntry=RANKED?{mo
 const meaningfulMove=type=>{if(!game.warRoom)cloudEntry.move(type)};
 import {tourStore,tutorialStep,tourLabel,showTour,clearTour,revealTourTarget,attachFieldHints,SETUP_HINTS} from './tutorial.js?v=1';
 import {campusProfile,districtProfile,WORKSPACE_SCENES} from './world-state.js';
+import {greetOnce} from './seasonal-greeting.js?v=1';
 
 const $=(q)=>document.querySelector(q);
 const root=$('#app'),modalRoot=$('#modal-root');telemetry.init();telemetry.watch(root);
@@ -412,5 +413,7 @@ if(RANKED){
 render();
 updateSaveChip();
 document.documentElement.dataset.booted='true';window.__smBooted?.();
+// One Christmas greeting from Mira, solo and league alike. Waits until no dialog, tour or other message is open.
+try{greetOnce({store:window.localStorage,show:toast,ready:()=>ui.screen==='game'&&!game.ended&&!ui.modal&&offlineTour.state.status!=='active'&&!document.hidden&&!$('#toast-root').firstChild})}catch{}
 // Offline support: cache the game so it opens without a connection (solo play). Never caches /api/.
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js',{scope:'./'}).then(reg=>{reg.addEventListener('updatefound',()=>{const w=reg.installing;w?.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller){ui.updateReady=reg;toast('An update is ready. It will load the next time you open the game.');}});});}).catch(e=>console.warn('Offline support unavailable',e));

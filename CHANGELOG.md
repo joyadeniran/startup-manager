@@ -4,6 +4,9 @@ All notable user-visible changes to Startup Manager 2027 are tracked here. Versi
 
 ## [Unreleased]
 
+### Added
+- Mira wishes you a merry Christmas once, on 25 or 26 December, in solo play and in the league. It is only a message: it never counts as a move and changes nothing in your company.
+
 ### Founders League
 - Your league run now plays in the full game: the same 3D headquarters, every department screen, Deal Day, rivals, the market wire, the calendar, trophies and Mira. Time can move by a day, a week, a month or to the next event, and decisions can be put off for seven days, exactly as in solo play.
 - Every solo move works in the league: scouting, assignments, promises and renewals, product launches and retirements, campaigns, budgets, compliance, research, press, partnerships, acquisitions, expansion, dividends, rescue rounds and winding down. Saves, imports, War Room and new careers stay solo-only.
