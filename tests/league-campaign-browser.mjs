@@ -98,4 +98,70 @@ try{
   await context.close();
   console.log('PASS isolated league registration and campaign privacy',answer);
  }
+ // Actual paid ad final URL is the game homepage. Prove the complete
+ // home -> League -> confirmed registration path without any external requests.
+ for(const answer of ['accept','skip','revoke']){
+  const context=await browser.newContext({serviceWorkers:'block',viewport:{width:390,height:844},reducedMotion:'reduce'});
+  const loads=[],joins=[];
+  await context.route('**/*',async r=>{
+   const req=r.request(),u=new URL(req.url()),p=u.pathname;
+   if(u.hostname==='www.googletagmanager.com'){loads.push(req.url());return r.fulfill({contentType:'application/javascript',body:'/* stub */'})}
+   if(u.origin!==base)return r.abort();
+   if(p==='/api/league/season')return r.fulfill({json:{ok:true,season:{...OPEN_SEASON,status:'open'}}});
+   if(p==='/api/league/state')return r.fulfill({status:401,json:{ok:false,error:'Signed out'}});
+   if(p==='/api/player/available')return r.fulfill({json:{ok:true,publicEntry:true}});
+   if(p==='/api/player/league-status')return r.fulfill({json:{ok:true}});
+   if(p==='/api/league/join'){joins.push(req.postDataJSON());return r.fulfill({status:201,json:{ok:true,recoveryCode:'b'.repeat(64)}})}
+   if(p==='/api/analytics'||p==='/api/funnel'){assert.doesNotMatch(req.postData()||'',/opaque-click|unrelated-secret/);return r.fulfill({status:204})}
+   if(p==='/')return r.fulfill({path:'dist/index.html'});
+   if(!/^\/[a-z0-9_./-]+\.(svg|html|woff2|js|css|png|webmanifest|json|jpg|webp)$/i.test(p))return r.abort();
+   return r.fulfill({path:'dist'+p});
+  });
+  const page=await context.newPage();
+  page.setDefaultTimeout(20000);
+  await page.goto(base+'/?utm_source=google&utm_medium=cpc&utm_campaign=sm27_nigeria_launch&gclid=opaque-click&extra=unrelated-secret');
+  await page.locator('.title-menu a[href="./league.html"]').waitFor();
+  assert.equal(loads.length,0);
+  assert.equal(await page.evaluate(()=>sessionStorage.getItem('sm27:ads-click:v1')),null);
+  if(answer!=='skip'){
+   page.once('dialog',d=>d.accept());
+   await page.locator('.title-menu [data-ads-measurement-preference]').click();
+   await page.waitForFunction(()=>document.querySelector('.title-menu [data-ads-measurement-preference]')?.getAttribute('aria-pressed')==='true');
+   const data=await page.evaluate(()=>Array.from(window.dataLayer||[],x=>Array.from(x)));
+   assert.equal(data.filter(x=>x[0]==='event'&&x[1]==='conversion').length,0);
+   assert.match(data.find(x=>x[0]==='config')[2].page_location,/gclid=opaque-click/);
+   assert.doesNotMatch(JSON.stringify(data),/unrelated-secret/);
+  }
+  await page.locator('.title-menu a[href="./league.html"]').click();
+  await page.locator('#enter').click();
+  await page.locator('[data-manual]').waitFor();
+  if(answer==='revoke'){
+   await page.locator('[data-manual]').click();
+   await page.locator('#preferences').click();
+   await page.locator('[data-ads-measurement-preference]').click();
+   await page.locator('#privacy-choices form button').click();
+   assert.equal(await page.evaluate(()=>sessionStorage.getItem('sm27:ads-click:v1')),null);
+  }
+  if(answer==='skip'){
+   await page.locator('[data-ads-answer="no"]').click();
+   assert.equal(await page.evaluate(()=>sessionStorage.getItem('sm27:ads-click:v1')),null);
+  }
+  if(answer!=='revoke')await page.locator('[data-manual]').click();
+  const field=name=>page.locator('#join [name="'+name+'"]'),next=()=>page.locator('#join .cta').click();
+  await field('company').fill('Lagoon Labs');await field('alias').fill('Lola');await next();
+  await field('fullName').fill('Test Founder');await field('email').fill('other@example.test');
+  await field('phone').fill('08031234591');await field('state').selectOption('Lagos');await next();
+  for(const item of ['eligible','consent','agree'])await field(item).check();
+  assert.equal(await page.evaluate(()=>Array.from(window.dataLayer||[],x=>Array.from(x)).filter(x=>x[0]==='event'&&x[1]==='conversion').length),0);
+  await next();await page.locator('#recovery-code').waitFor();
+  const tags=await page.evaluate(()=>Array.from(window.dataLayer||[],x=>Array.from(x)));
+  const conversion=tags.filter(x=>x[0]==='event'&&x[1]==='conversion');
+  assert.equal(joins.length,1);assert.equal(conversion.length,answer==='accept'?1:0);
+  if(conversion.length){assert.match(conversion[0][2].page_location,/\/league.html\?gclid=opaque-click$/);assert.equal(conversion[0][2].send_to,'AW-18664443401/h9QHCKOO5NcdEImc88NF')}
+  assert.equal(await page.evaluate(()=>sessionStorage.getItem('sm27:ads-click:v1')),null);
+  assert.doesNotMatch(JSON.stringify([joins,tags]),/unrelated-secret/);
+  if(answer==='skip')assert.equal(loads.length,0);
+  await context.close();
+  console.log('PASS paid ad actual landing path, confirmed signup and consent',answer);
+ }
 }finally{await browser.close()}

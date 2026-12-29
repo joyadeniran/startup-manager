@@ -194,3 +194,31 @@ if(process.env.PLAYER_BROWSER==='1')await import('./league-campaign-browser.mjs'
  assert.equal(failed.measurement.choose(false),false);assert.equal(failed.measurement.signup(true),false);
  console.log('PASS registration-only Google Ads destination, separate consent, GPC/DNT, revocation, no data leakage and GA coexistence');
 }
+
+// Consented ad identifiers survive same-tab navigation, but not revocation,
+// expiry, invalid or duplicate query fields, or privacy signals.
+{
+ const {createGoogleAdsRegistration,ADS_CHOICE}=await import('../dist/google-analytics.js');
+ const prefs=new Map(),cache=new Map(),key='sm27:ads-click:v1';let now=100;
+ const storage=m=>({getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)});
+ const page=(pathname,search='',signal={})=>{
+  const win={navigator:signal,location:{pathname,search},localStorage:storage(prefs),sessionStorage:storage(cache),crypto:globalThis.crypto};
+  const doc={createElement:()=>({}),head:{append:()=>{}}};
+  return {win,ads:createGoogleAdsRegistration({host:'startupmanager.app',win,doc,clock:()=>now})};
+ };
+ const landing=page('/','?gclid=opaque-click&wbraid=opaque-w&email=secret');
+ landing.ads.sync();assert.equal(cache.size,0);assert.equal(landing.win.dataLayer,undefined);
+ landing.ads.choose(true);assert.match(cache.get(key),/opaque-click/);assert.doesNotMatch(cache.get(key),/secret/);
+ const league=page('/league.html','?signin=league');league.ads.sync();
+ const cfg=league.win.dataLayer.find(x=>x[0]==='config')[2];assert.match(cfg.page_location,/gclid=opaque-click/);assert.match(cfg.page_location,/wbraid=opaque-w/);
+ league.ads.signup(true);assert.equal(cache.size,0);
+ landing.ads.sync(); // reload is not a conversion
+ const fresh=page('/','?gclid=new-click');fresh.ads.sync();now+=30*60*1000+1;
+ const expired=page('/league.html');expired.ads.sync();assert.doesNotMatch(expired.win.dataLayer.find(x=>x[0]==='config')[2].page_location,/gclid/);assert.equal(cache.size,0);
+ page('/','?gclid=another-click').ads.sync();const invalid=page('/league.html','?gclid=bad%20value&gclid=duplicate');invalid.ads.sync();assert.equal(cache.size,0);
+ const beforeRevoke=page('/','?gclid=another-click');beforeRevoke.ads.sync();assert.equal(cache.size,1);
+ prefs.set(ADS_CHOICE,'no');beforeRevoke.ads.sync({remote:true});assert.equal(cache.size,0);assert.equal(beforeRevoke.ads.signup(true),false);
+ prefs.set(ADS_CHOICE,'yes');page('/','?gclid=another-click').ads.sync();assert.equal(cache.size,1);
+ page('/league.html','',{globalPrivacyControl:true}).ads.sync();assert.equal(cache.size,0);
+ console.log('PASS consented same-tab click context, expiry, invalid query, revocation and GPC');
+}

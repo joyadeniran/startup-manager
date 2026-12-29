@@ -6,6 +6,9 @@ export const ADS_CHOICE='sm27:google-ads-measurement:v1';
 export const GOOGLE_ADS_ID='AW-18664443401';
 export const SIGNUP_CONVERSION=GOOGLE_ADS_ID+'/h9QHCKOO5NcdEImc88NF';
 const LIVE_HOST='startupmanager.app';
+const ADS_CLICK_KEY='sm27:ads-click:v1',ADS_CLICK_TTL=30*60*1000;
+const CLICK_KEYS=['gclid','gbraid','wbraid'];
+const validClick=value=>typeof value==='string'&&/^[A-Za-z0-9_-]{1,256}$/.test(value);
 const SCRIPT='https://www.googletagmanager.com/gtag/js';
 const restricted=win=>win.navigator?.globalPrivacyControl===true||String(win.navigator?.doNotTrack)==='1'||String(win.doNotTrack)==='1';
 const explicit=(win,key)=>{try{return !restricted(win)&&win.localStorage.getItem(key)==='yes'}catch{return false}};
@@ -77,7 +80,7 @@ export function createGoogleAnalytics({id=GOOGLE_MEASUREMENT_ID,win=globalThis.w
 // Ad measurement is separate from first-party analytics and GA4. Basic consent:
 // no Ads destination or conversion before affirmative permission, no enhanced
 // conversions, no audience data, and no conversion on navigation or login.
-export function createGoogleAdsRegistration({id=GOOGLE_ADS_ID,destination=SIGNUP_CONVERSION,win=globalThis.window,doc=globalThis.document,host=globalThis.location?.hostname}={}){
+export function createGoogleAdsRegistration({id=GOOGLE_ADS_ID,destination=SIGNUP_CONVERSION,win=globalThis.window,doc=globalThis.document,host=globalThis.location?.hostname,clock=Date.now}={}){
  const enabled=host===LIVE_HOST&&/^AW-[0-9]+$/.test(id)&&destination.startsWith(id+'/')&&!!win&&!!doc;
  const read=()=>{try{return win.localStorage.getItem(ADS_CHOICE)}catch{return null}};
  let blocked=false,loaded=false,granted=false,registered=false;
@@ -85,18 +88,35 @@ export function createGoogleAdsRegistration({id=GOOGLE_ADS_ID,destination=SIGNUP
  const undecided=()=>enabled&&!restricted(win)&&read()===null;
  const label=()=>permitted()?'Google Ads measurement: on':'Google Ads measurement: off';
  const tag=enqueue(win);
+ function clearClick(){try{win.sessionStorage.removeItem(ADS_CLICK_KEY)}catch{}}
+ function clickFields(){
+  // Never read or persist identifiers before affirmative permission. Preserve the
+  // consented click briefly across the home-to-league and Google-sign-in navigation.
+  if(!permitted()){clearClick();return {}}
+  const query=new URLSearchParams(win.location?.search||''),now=clock();
+  const fromQuery={};for(const key of CLICK_KEYS){const values=query.getAll(key);if(values.length===1&&validClick(values[0]))fromQuery[key]=values[0]}
+  let prior=null;try{prior=JSON.parse(win.sessionStorage.getItem(ADS_CLICK_KEY))}catch{}
+  const valid=prior&&Number.isSafeInteger(prior.time)&&now>=prior.time&&now-prior.time<ADS_CLICK_TTL&&prior.ids&&typeof prior.ids==='object'&&CLICK_KEYS.some(k=>validClick(prior.ids[k]));
+  if(Object.keys(fromQuery).length){
+   const same=valid&&CLICK_KEYS.every(k=>fromQuery[k]===prior.ids[k]);
+   if(!same)try{win.sessionStorage.setItem(ADS_CLICK_KEY,JSON.stringify({time:now,ids:fromQuery}))}catch{}
+   return fromQuery;
+  }
+  // A malformed/new click query must not inherit an unrelated prior click.
+  if(CLICK_KEYS.some(k=>query.has(k))||!valid){clearClick();return {}}
+  return Object.fromEntries(CLICK_KEYS.filter(k=>validClick(prior.ids[k])).map(k=>[k,prior.ids[k]]));
+ }
  function locationFields(){
   const path=win.location?.pathname==='/league.html'?'/league.html':win.location?.pathname==='/league-play.html'?'/league-play.html':'/';
-  // Only Google's opaque click identifiers, when the player explicitly opts in.
-  // Never copy arbitrary query parameters, referrers, names or recovery codes.
-  const url=new URL('https://'+LIVE_HOST+path),query=new URLSearchParams(win.location?.search||'');
-  for(const key of ['gclid','gbraid','wbraid']){const values=query.getAll(key);if(values.length===1&&/^[A-Za-z0-9_-]{1,256}$/.test(values[0]))url.searchParams.set(key,values[0])}
+  const url=new URL('https://'+LIVE_HOST+path);
+  for(const [key,value] of Object.entries(clickFields()))url.searchParams.set(key,value);
   return {page_location:url.href,page_referrer:'',page_title:'Startup Manager'};
  }
  function sync({remote=false}={}){
   if(!enabled)return false;
   try{
    if(!permitted()){
+    clearClick();
     win['ga-disable-'+id]=true;
     if(granted){tag('consent','update',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});granted=false}
     return false;
@@ -118,7 +138,7 @@ export function createGoogleAdsRegistration({id=GOOGLE_ADS_ID,destination=SIGNUP
  function toggle(){
   if(!enabled||restricted(win))return;
   if(permitted())choose(false);
-  else if(win.confirm('Allow optional Google Ads measurement? Google can use advertising cookies and click identifiers to measure whether an ad led to a completed league registration. No names, emails, phone numbers, account IDs or saves are sent with the conversion. Advertising personalization is off. You can turn this off at any time.'))choose(true);
+  else if(win.confirm('Allow optional Google Ads measurement? Google can use advertising cookies and click identifiers to measure whether an ad led to a completed league registration. With your permission, the game can use click identifiers from this tab for 30 minutes from capture. No names, emails, phone numbers, account IDs or saves are sent with the conversion. Advertising personalization is off. You can turn this off at any time.'))choose(true);
  }
  function signup(confirmed){
   // A server-confirmed new registration is the only caller. No backfill.
@@ -126,7 +146,7 @@ export function createGoogleAdsRegistration({id=GOOGLE_ADS_ID,destination=SIGNUP
   registered=true;
   try{
    // Random conversion identifier, not the player/entry ID; no value or PII.
-   tag('event','conversion',{send_to:destination,transaction_id:win.crypto.randomUUID(),...locationFields()});return true;
+   tag('event','conversion',{send_to:destination,transaction_id:win.crypto.randomUUID(),...locationFields()});clearClick();return true;
   }catch{return false}
  }
  return {enabled,permitted,undecided,label,sync,choose,toggle,signup};
