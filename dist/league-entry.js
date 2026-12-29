@@ -77,6 +77,11 @@ function choice(dialog,account,failed){
    <div><button type="button" data-google-answer="no">No thanks</button><button type="button" data-google-answer="yes">Allow</button></div>
   </div>
   <p class="fine" data-google-result role="status" hidden></p>
+  <div class="google-choice" data-ads-prompt hidden>
+   <p>Allow Google Ads measurement?</p>
+   <span>Optional. Advertising cookies and click IDs help us measure completed league registrations from ads. We never send your name, contact details or player ID. No personalized ads. Change this in Privacy choices.</span>
+   <div><button type="button" data-ads-answer="no">No thanks</button><button type="button" data-ads-answer="yes">Allow</button></div>
+  </div>
   <p class="fine">Already entered? <a href="#resume">Resume your run</a></p>
  </div>`;
  const close=()=>dialog.close();

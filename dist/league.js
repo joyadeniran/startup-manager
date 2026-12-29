@@ -1,5 +1,5 @@
-import {closingTime,playerAccount,renderLobby} from './league-entry.js?v=4';
-import {createTelemetry} from './analytics.js?v=4';
+import {closingTime,playerAccount,renderLobby} from './league-entry.js?v=5';
+import {createTelemetry} from './analytics.js?v=5';
 const telemetry=createTelemetry('ranked');
 
 const root=document.querySelector('#league'),notice=document.querySelector('#notice'),dialog=document.querySelector('#profile');
@@ -10,8 +10,8 @@ const money=x=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',mi
 const btn=(type,p,label,style='')=>'<button class="'+style+'" data-act="'+esc(type)+'" data-payload="'+esc(JSON.stringify(p))+'">'+esc(label)+'</button>';
 const block=(title,content)=>'<section class="panel"><h2>'+esc(title)+'</h2>'+content+'</section>';
 const toast=x=>{notice.textContent=x};
-async function api(path,data){let r;try{r=await fetch('./api/league/'+path,{method:data===undefined?'GET':'POST',credentials:'same-origin',cache:'no-store',headers:data===undefined?{}:{'Content-Type':'application/json'},body:data===undefined?undefined:JSON.stringify(data)})}catch{throw Error('Network unavailable. Your confirmed career is safe.')}
- let j;try{j=await r.json()}catch{throw Error('Online league is not available on this host.')}if(!r.ok||!j.ok){const e=Error(j.error||'League unavailable.');e.status=r.status;throw e}return j}
+async function api(path,data,{withStatus=false}={}){let r;try{r=await fetch('./api/league/'+path,{method:data===undefined?'GET':'POST',credentials:'same-origin',cache:'no-store',headers:data===undefined?{}:{'Content-Type':'application/json'},body:data===undefined?undefined:JSON.stringify(data)})}catch{throw Error('Network unavailable. Your confirmed career is safe.')}
+ let j;try{j=await r.json()}catch{throw Error('Online league is not available on this host.')}if(!r.ok||!j.ok){const e=Error(j.error||'League unavailable.');e.status=r.status;throw e}return withStatus?{payload:j,status:r.status}:j}
 // The lobby only discovers, registers and resumes. An open run plays in the full game
 // (league-play.html), which loads the engine and 3D world itself.
 const enterRun=()=>{location.replace('./league-play.html')};
@@ -137,8 +137,8 @@ async function joinRun(f){
  const button=f.querySelector('.cta'),label=button.innerHTML,error=f.querySelector('[role=alert]');
  busy=true;button.disabled=true;button.textContent=resume?'Opening run…':'Starting your run…';error.textContent='';
  try{
-  entry=await api('join',data);
-  if(!resume)telemetry.newEntry?.();
+  const joined=await api('join',data,{withStatus:true});entry=joined.payload;
+  if(!resume&&joined.status===201)telemetry.newEntry?.(true);
   const code=entry.recoveryCode;
   f.reset();account=null;window.scrollTo(0,0);
   history.replaceState(null,'',location.pathname);

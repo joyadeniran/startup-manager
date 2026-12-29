@@ -1,7 +1,7 @@
 import {openStore,refreshActive,loadAuto,activeRevision,activeSavedAt} from './persistence.js?v=2.2.0-beta.5';
 import {installCloudCareer} from './cloud-career.js?v=2.2.0-beta.5';
 import {linkCareer,autoSyncEnabled,setAutoSync,getLink} from './cloud-sync.js?v=2.2.0-beta.5';
-import {funnel} from './analytics.js?v=2';
+import {funnel} from './analytics.js?v=5';
 await openStore();
 const $=id=>document.getElementById(id),status=$('cloud-status'),settings=$('cloud-settings'),signin=$('cloud-signin');
 const saveButton=$('cloud-save'),restoreButton=$('cloud-restore'),dialog=$('cloud-confirm'),word=$('cloud-delete-word'),yes=$('cloud-confirm-yes');

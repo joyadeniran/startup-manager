@@ -7,7 +7,7 @@ import {OPEN_SEASON} from '../server/league-rules.js';
 const base='https://startupmanager.app';
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox']});
 try{
- for(const answer of ['yes','no','skip','private','google-only']){
+ for(const answer of ['yes','no','skip','private','google-only','ads-only','ads-and-ga','ads-revoked','ads-rejected','ads-200']){
   const context=await browser.newContext({serviceWorkers:'block',viewport:{width:360,height:740},reducedMotion:'reduce'});
   const errors=[],events=[],loads=[],funnel=[],joins=[];
   await context.route('**/*',async r=>{
@@ -23,7 +23,8 @@ try{
    if(p==='/api/player/league-status')return r.fulfill({json:{ok:true}});
    if(p==='/api/league/join'){
     joins.push(req.postDataJSON());
-    return r.fulfill({json:{ok:true,recoveryCode:'a'.repeat(64)}});
+    if(answer==='ads-rejected'&&joins.length===1)return r.fulfill({status:409,json:{ok:false,error:'Test rejection'}});
+    return r.fulfill({status:answer==='ads-200'?200:201,json:{ok:true,recoveryCode:'a'.repeat(64)}});
    }
    if(p==='/api/analytics'||p==='/api/funnel'){
     if(req.headers().origin!==base)errors.push('missing same-origin header on '+p);
@@ -53,16 +54,19 @@ try{
   const click=selector=>page.locator(selector).click(),field=name=>page.locator('#join [name="'+name+'"]');
   await click('#enter');
   await page.locator('[data-manual]').waitFor();
-  const enabled=answer==='yes'||answer==='google-only';
+  const enabled=['yes','google-only','ads-and-ga'].includes(answer);
+  const adsEnabled=answer.startsWith('ads-'),adsActive=adsEnabled&&answer!=='ads-revoked';
   assert.equal(loads.length,0);
   assert.equal(await page.locator('[data-google-prompt]').isVisible(),answer!=='private');
   if(enabled||answer==='no')await click('[data-google-answer="'+(enabled?'yes':'no')+'"]');
+  if(adsEnabled)await click('[data-ads-answer="yes"]');
   if(peer){
    await peer.waitForFunction(()=>document.querySelector('[data-google-analytics-preference]')?.getAttribute('aria-pressed')==='true');
    assert.equal(await peer.evaluate(()=>document.querySelectorAll('script[src*="googletagmanager"]').length),0);
    assert.equal(await peer.evaluate(()=>window.dataLayer?.length??0),0);
   }
   await click('[data-manual]');
+  if(answer==='ads-revoked'){await click('#preferences');await click('[data-ads-measurement-preference]');await click('#privacy-choices form button')}
   await field('company').fill('Lagoon Labs');await field('alias').fill('Lola');
   await click('#join .cta');
   await field('fullName').fill('Test Founder');await field('email').fill('other@example.test');
@@ -70,17 +74,20 @@ try{
   await click('#join .cta');
   for(const item of ['eligible','consent','agree'])await field(item).check();
   const sent=answer!=='private'&&answer!=='google-only';
-  const recorded=sent?page.waitForRequest(r=>r.url()===base+'/api/analytics'&&r.postData().includes('league_entry')):null;
-  await click('#join .cta');await page.locator('#recovery-code').waitFor();await recorded;
-  assert.equal(joins.length,1);
+  const recorded=sent&&answer!=='ads-200'?page.waitForRequest(r=>r.url()===base+'/api/analytics'&&r.postData().includes('league_entry')):null;
+  await click('#join .cta');if(answer==='ads-rejected'){await page.getByText('Test rejection').waitFor();assert.equal(await page.evaluate(()=>Array.from(window.dataLayer||[]).filter(t=>t[0]==='event'&&t[1]==='conversion').length),0);await click('#join .cta')}await page.locator('#recovery-code').waitFor();await recorded;
+  assert.equal(joins.length,answer==='ads-rejected'?2:1);
   assert.doesNotMatch(JSON.stringify(joins),/linkedin|campaign|analytics/);
   assert.equal(await page.evaluate(()=>sessionStorage.getItem('sm27:ranked-notice')),'unchanged');
   const tags=await page.evaluate(()=>(window.dataLayer||[]).map(t=>Array.from(t)));
-  assert.deepEqual(loads,enabled?['https://www.googletagmanager.com/gtag/js?id=G-TB8V6N3ND8']:[]);
-  assert.equal(tags.filter(t=>t[0]==='config').length,Number(enabled));
-  assert.deepEqual(tags.filter(t=>t[0]==='event').map(t=>[t[1],t[2].campaign_source]),enabled?[['league_entry','linkedin']]:[]);
+  assert.deepEqual(loads,enabled?['https://www.googletagmanager.com/gtag/js?id=G-TB8V6N3ND8']:adsEnabled?['https://www.googletagmanager.com/gtag/js?id=AW-18664443401']:[]);
+  assert.equal(tags.filter(t=>t[0]==='config').length,Number(enabled)+Number(adsEnabled));
+  assert.deepEqual(tags.filter(t=>t[0]==='event'&&t[1]!=='conversion').map(t=>[t[1],t[2].campaign_source]),enabled?[['league_entry','linkedin']]:[]);
+  const conversions=tags.filter(t=>t[0]==='event'&&t[1]==='conversion');assert.equal(conversions.length,adsActive&&answer!=='ads-200'?1:0);
+  if(conversions.length)assert.equal(conversions[0][2].send_to,'AW-18664443401/h9QHCKOO5NcdEImc88NF');
   assert.equal(funnel.length>0,sent);
-  for(const key of ['league_visit','league_entry'])assert.deepEqual(events.filter(e=>e.event===key).map(e=>e.detail),sent?['linkedin']:[]);
+  if(answer==='ads-200')assert.equal(events.filter(e=>e.event==='league_entry').length,0);
+  else for(const key of ['league_visit','league_entry'])assert.deepEqual(events.filter(e=>e.event===key).map(e=>e.detail),sent?['linkedin']:[]);
   assert.doesNotMatch(JSON.stringify([events,funnel,tags]),/secret|Lagoon|Lola|Test Founder|other@|08031234591|a{64}/);
   assert.deepEqual(errors,[]);
   if(peer){

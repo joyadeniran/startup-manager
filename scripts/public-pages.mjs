@@ -21,7 +21,7 @@ export function publicPage(name,buffer){
  if(name===privacy){
   s=s.replace('GTBank 737 account number','bank account number')
    .replace('Proof of identity and 737 account details','Proof of identity and bank account details')
-   .replace('has its own switch beside Gameplay analytics.', 'has its own switch beside Gameplay analytics. On the league page both switches are under Privacy choices in the footer.')
+   .replace('has its own switch beside Gameplay analytics.', 'has its own switch beside Gameplay analytics. On the league page these switches are under Privacy choices in the footer.')
    .replace('only so the Cloud saves page can show which account is signed in.',
     'to show which account is signed in and to fill in the email field if you choose to use it for the league. The league keeps the email you submit with your entry separately. If you enter with Google or link an existing run, we use a private recovery key and its hashed counterpart to reconnect your account to that run. Deleting your cloud account disables Google recovery. Your league entry, results and original recovery code remain separate.')
    .replace('Signing out removes it for that device, deleting your cloud account removes it everywhere,','Signing out clears the session email for that device, deleting your cloud account clears all session emails,');

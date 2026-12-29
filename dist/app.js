@@ -6,7 +6,7 @@ import {sound} from './audio.js?v=2.2.0-beta.5';
 import {mountImmersive} from './world3d.js?v=2.2.0-beta.5';
 import {chiefBrief} from './onboarding.js?v=2';
 import {runShare} from './league-share.js?v=1';
-import {createTelemetry} from './analytics.js?v=2';
+import {createTelemetry} from './analytics.js?v=5';
 import {createCloudEntry} from './cloud-entry.js';
 import {createCloudSync,api as cloudApi,linkCareer} from './cloud-sync.js?v=2.2.0-beta.5';
 import {createRankedClient,HORIZON as RANKED_HORIZON} from './ranked-client.js?v=1';
@@ -403,7 +403,7 @@ if(RANKED){
    try{const item=JSON.parse(saved);if(item.id===ranked.entry.entryId&&/^[a-f0-9]{64}$/.test(item.code))ui.recoveryCode=item.code}catch{}
   }
   const note=sessionStorage.getItem('sm27:ranked-notice');sessionStorage.removeItem('sm27:ranked-notice');if(note)setTimeout(()=>toast(note),300);}catch{}
- if(!ranked.entry.googleLinked)import('./league-entry.js?v=2').then(m=>m.playerAccount()).then(info=>{ui.linkAvailable=!!info?.available;if(ui.page==='settings')render();}).catch(()=>{});
+ if(!ranked.entry.googleLinked)import('./league-entry.js?v=5').then(m=>m.playerAccount()).then(info=>{ui.linkAvailable=!!info?.available;if(ui.page==='settings')render();}).catch(()=>{});
  ranked.standings().then(()=>{if(ui.page==='standings')render();}).catch(()=>{});
  addEventListener('hashchange',()=>{const p=location.hash.slice(1);if(p&&p!==ui.page&&navGroups.some(([,items])=>items.some(([x])=>x===p)))navigate(p);});
  if(!ranked.info.playable)setTimeout(()=>toast(rankedClosed()),400);
