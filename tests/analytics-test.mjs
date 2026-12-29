@@ -150,3 +150,75 @@ if(process.env.PLAYER_BROWSER==='1')await import('./league-campaign-browser.mjs'
  assert.equal(game.win.dataLayer.filter(x=>x[0]==='event').length,1);
  console.log('PASS lobby and game share consent without a second automatic view');
 }
+
+
+// Ads uses its own explicit opt-in, sends no GTAG conversion for GA/gameplay
+// permission, and emits exactly once after confirmed new registration.
+{
+ const {createGoogleAdsRegistration,ADS_CHOICE,SIGNUP_CONVERSION,GOOGLE_ADS_ID}=await import('../dist/google-analytics.js');
+ const make=({ga=false,ads=false,signal={}}={})=>{
+  const prefs=new Map([['sm27:gameplay-analytics:v1','yes']]),scripts=[];
+  if(ga)prefs.set(GOOGLE_CHOICE,'yes');if(ads)prefs.set(ADS_CHOICE,'yes');
+  const win={navigator:signal,location:{pathname:'/league.html',search:'?gclid=opaque-test&email=private%40example.test&code=secret'},localStorage:{getItem:k=>prefs.get(k)??null,setItem:(k,v)=>prefs.set(k,v)},crypto:globalThis.crypto,confirm:()=>true};
+  const doc={createElement:()=>({}),head:{append:s=>scripts.push(s)}};
+  const measurement=createGoogleAdsRegistration({host:'startupmanager.app',win,doc});
+  return {measurement,win,doc,prefs,scripts,commands:()=>Array.from(win.dataLayer||[],x=>Array.from(x))};
+ };
+ const no=make({ga:true});
+ assert.equal(no.measurement.sync(),false);assert.equal(no.measurement.signup(true),false);assert.equal(no.scripts.length,0);assert.equal(no.win.dataLayer,undefined);
+ const yes=make();
+ assert.equal(yes.measurement.signup(false),false);assert.equal(yes.measurement.choose(true),true);
+ assert.equal(yes.prefs.get(GOOGLE_CHOICE),undefined);assert.equal(yes.scripts.length,1);
+ assert.equal(yes.commands().find(x=>x[0]==='config')[2].send_page_view,false);
+ assert.equal(yes.commands().find(x=>x[0]==='consent')[2].analytics_storage,'denied');
+ assert.equal(yes.commands().find(x=>x[0]==='consent')[2].ad_personalization,'denied');
+ assert.equal(yes.commands().filter(x=>x[0]==='event').length,0);
+ assert.equal(yes.measurement.signup(true),true);assert.equal(yes.measurement.signup(true),false);
+ const [event]=yes.commands().filter(x=>x[0]==='event');
+ assert.equal(event[1],'conversion');assert.equal(event[2].send_to,SIGNUP_CONVERSION);
+ assert.ok(/^[a-f0-9-]{36}$/.test(event[2].transaction_id));assert.match(event[2].page_location,/gclid=opaque-test/);
+ assert.doesNotMatch(JSON.stringify(yes.commands()),/private|secret|playerId|accountId|value/);
+ assert.equal(yes.measurement.choose(false),true);assert.equal(yes.win['ga-disable-'+GOOGLE_ADS_ID],true);
+ assert.equal(yes.commands().at(-1)[2].ad_storage,'denied');assert.equal(yes.measurement.signup(true),false);
+ const gaAndAds=make({ga:true,ads:true});
+ const ga=createGoogleAnalytics({host:'startupmanager.app',win:gaAndAds.win,doc:gaAndAds.doc});
+ assert.equal(ga.sync(),true);assert.equal(gaAndAds.measurement.sync(),true);assert.equal(gaAndAds.scripts.length,1);
+ assert.equal(gaAndAds.commands().filter(x=>x[0]==='config').length,2);
+ ga.event('league_entry');gaAndAds.measurement.signup(true);
+ assert.deepEqual(gaAndAds.commands().filter(x=>x[0]==='event').map(x=>x[2].send_to),['G-TB8V6N3ND8',SIGNUP_CONVERSION]);
+ for(const signal of [{globalPrivacyControl:true},{doNotTrack:'1'}]){
+  const privateTab=make({ads:true,signal});assert.equal(privateTab.measurement.choose(true),false);assert.equal(privateTab.measurement.signup(true),false);assert.equal(privateTab.scripts.length,0);
+ }
+ const preview=make({ads:true});assert.equal(createGoogleAdsRegistration({host:'preview.workers.dev',win:preview.win,doc:preview.doc}).signup(true),false);
+ const failed=make({ads:true});failed.measurement.sync();failed.win.localStorage.setItem=()=>{throw Error('blocked')};
+ assert.equal(failed.measurement.choose(false),false);assert.equal(failed.measurement.signup(true),false);
+ console.log('PASS registration-only Google Ads destination, separate consent, GPC/DNT, revocation, no data leakage and GA coexistence');
+}
+
+// Consented ad identifiers survive same-tab navigation, but not revocation,
+// expiry, invalid or duplicate query fields, or privacy signals.
+{
+ const {createGoogleAdsRegistration,ADS_CHOICE}=await import('../dist/google-analytics.js');
+ const prefs=new Map(),cache=new Map(),key='sm27:ads-click:v1';let now=100;
+ const storage=m=>({getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)});
+ const page=(pathname,search='',signal={})=>{
+  const win={navigator:signal,location:{pathname,search},localStorage:storage(prefs),sessionStorage:storage(cache),crypto:globalThis.crypto};
+  const doc={createElement:()=>({}),head:{append:()=>{}}};
+  return {win,ads:createGoogleAdsRegistration({host:'startupmanager.app',win,doc,clock:()=>now})};
+ };
+ const landing=page('/','?gclid=opaque-click&wbraid=opaque-w&email=secret');
+ landing.ads.sync();assert.equal(cache.size,0);assert.equal(landing.win.dataLayer,undefined);
+ landing.ads.choose(true);assert.match(cache.get(key),/opaque-click/);assert.doesNotMatch(cache.get(key),/secret/);
+ const league=page('/league.html','?signin=league');league.ads.sync();
+ const cfg=league.win.dataLayer.find(x=>x[0]==='config')[2];assert.match(cfg.page_location,/gclid=opaque-click/);assert.match(cfg.page_location,/wbraid=opaque-w/);
+ league.ads.signup(true);assert.equal(cache.size,0);
+ landing.ads.sync(); // reload is not a conversion
+ const fresh=page('/','?gclid=new-click');fresh.ads.sync();now+=30*60*1000+1;
+ const expired=page('/league.html');expired.ads.sync();assert.doesNotMatch(expired.win.dataLayer.find(x=>x[0]==='config')[2].page_location,/gclid/);assert.equal(cache.size,0);
+ page('/','?gclid=another-click').ads.sync();const invalid=page('/league.html','?gclid=bad%20value&gclid=duplicate');invalid.ads.sync();assert.equal(cache.size,0);
+ const beforeRevoke=page('/','?gclid=another-click');beforeRevoke.ads.sync();assert.equal(cache.size,1);
+ prefs.set(ADS_CHOICE,'no');beforeRevoke.ads.sync({remote:true});assert.equal(cache.size,0);assert.equal(beforeRevoke.ads.signup(true),false);
+ prefs.set(ADS_CHOICE,'yes');page('/','?gclid=another-click').ads.sync();assert.equal(cache.size,1);
+ page('/league.html','',{globalPrivacyControl:true}).ads.sync();assert.equal(cache.size,0);
+ console.log('PASS consented same-tab click context, expiry, invalid query, revocation and GPC');
+}
