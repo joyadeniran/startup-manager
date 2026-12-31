@@ -9,7 +9,7 @@ import {join,relative} from 'node:path';
 import {createHash} from 'node:crypto';
 const dist=new URL('../dist/',import.meta.url).pathname;
 // Operator consoles require the network and are deliberately not cached offline.
-const EXCLUDE=new Set(['sw.js','superadmin.html','superadmin.js','superadmin.css','league-admin.html','league-admin.js']);
+const EXCLUDE=new Set(['sw.js','superadmin.html','superadmin.js','superadmin.css','league-admin.html','league-admin.js','league-players.html','league-players.js']);
 const walk=d=>readdirSync(d).flatMap(f=>{const p=join(d,f);return statSync(p).isDirectory()?walk(p):[p]});
 const files=walk(dist).map(p=>relative(dist,p).split('\\').join('/')).filter(f=>!EXCLUDE.has(f)&&!f.endsWith('.txt')).sort();
 const render=f=>publicPage(f,readFileSync(join(dist,f)));
